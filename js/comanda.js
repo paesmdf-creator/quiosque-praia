@@ -214,6 +214,7 @@ function renderizarGestaoCardapio() {
           <button type="button" class="btn btn-sm ${item.disponivel ? "btn-destaque" : "btn-principal"}" data-toggle-item="${item.id}">
             ${item.disponivel ? "Pausar" : "Ativar"}
           </button>
+          <button type="button" class="btn btn-sm" data-del-item="${item.id}">Remover</button>
         </div>
       </div>
     `
@@ -455,6 +456,20 @@ el.listaGestaoCardapio.addEventListener("click", (e) => {
     salvarEstado();
     renderizarCardapioCliente();
     renderizarGestaoCardapio();
+    return;
+  }
+
+  const btnDel = e.target.closest("[data-del-item]");
+  if (btnDel) {
+    const item = estado.cardapio.find((p) => p.id === btnDel.dataset.delItem);
+    if (!item) return;
+    if (!confirm(`Remover "${item.nome}" do cardápio?`)) return;
+    estado.cardapio = estado.cardapio.filter((p) => p.id !== item.id);
+    estado.carrinhoQR = estado.carrinhoQR.filter((c) => c.id !== item.id);
+    salvarEstado();
+    renderizarCardapioCliente();
+    renderizarGestaoCardapio();
+    renderizarCarrinhoQR();
   }
 });
 
