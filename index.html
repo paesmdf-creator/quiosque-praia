@@ -1,1 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiosque &amp; Bar — Comanda e Cardápio</title>
+  <link rel="stylesheet" href="css/estilo.css" />
+</head>
+<body class="bg-praia">
+  <div class="overlay-praia">
+    <header class="topo-quiosque">
+      <div class="marca-quiosque">
+        <div id="logo-quiosque-box" class="logo-box" title="Logo do quiosque">
+          <span id="logo-quiosque-texto">QB</span>
+        </div>
+        <div>
+          <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
+          <p id="subtitulo-quiosque">Cardápio digital, QR Code e comanda compartilhada</p>
+        </div>
+      </div>
 
+      <div class="controles-topo">
+        <label class="campo-inline">
+          <span>Mesa:</span>
+          <select id="seletor-mesa"></select>
+        </label>
+        <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
+          Ver Painel do Quiosque
+        </button>
+      </div>
+    </header>
+
+    <main class="container-principal">
+      <section id="visao-cliente" class="painel-ativo">
+        <div class="barra-categorias" id="barra-categorias">
+          <button type="button" class="cat-btn ativa" data-cat="Todas">Todas</button>
+          <button type="button" class="cat-btn" data-cat="Bebidas">Bebidas</button>
+          <button type="button" class="cat-btn" data-cat="Coquetéis">Coquetéis</button>
+          <button type="button" class="cat-btn" data-cat="Porções">Porções</button>
+          <button type="button" class="cat-btn" data-cat="Lanches">Lanches</button>
+        </div>
+
+        <div class="grade-conteudo">
+          <div class="coluna-cardapio">
+            <h2>Cardápio</h2>
+            <div id="lista-cardapio" class="lista-itens"></div>
+          </div>
+
+          <aside class="coluna-comanda">
+            <div class="cartao-bloco">
+              <h2>Seu Pedido Atual (QR)</h2>
+              <div id="carrinho-cliente" class="lista-simples"></div>
+              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio">
+                Enviar Pedido para a Comanda
+              </button>
+            </div>
+
+            <div class="cartao-bloco">
+              <h2>Comanda Compartilhada da Mesa</h2>
+              <p class="dica-transparencia">
+                Inclui pedidos enviados pelo QR Code e lançamentos físicos da equipe.
+              </p>
+              <div id="comanda-cliente-lista" class="lista-simples"></div>
+              <div class="total-comanda">
+                <span>Total da Mesa:</span>
+                <strong id="comanda-cliente-total">R$ 0,00</strong>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="visao-quiosque" class="painel-oculto">
+        <div class="grade-conteudo">
+          <div class="cartao-bloco">
+            <h2>Identidade, Logo e QR Code Central</h2>
+            <div class="form-stack">
+              <label class="campo">
+                <span>Nome do Quiosque ou Bar</span>
+                <input type="text" id="input-nome-quiosque" placeholder="Ex: Quiosque Sol &amp; Mar" />
+              </label>
+              <label class="campo">
+                <span>URL da Imagem / Logo da Marca</span>
+                <input type="url" id="input-url-logo" placeholder="https://..." />
+              </label>
+              <label class="campo">
+                <span>URL da Foto de Praia (Fundo estilo WhatsApp)</span>
+                <input type="url" id="input-url-praia" placeholder="https://..." />
+              </label>
+              <button type="button" id="btn-salvar-identidade" class="btn btn-principal">
+                Salvar Identidade Visual
+              </button>
+            </div>
+            <div id="box-qr-central" class="box-qr"></div>
+          </div>
+
+          <div class="cartao-bloco">
+            <h2>Lançamento Físico na Comanda da Mesa</h2>
+            <p class="dica-transparencia">
+              Itens lançados aqui entram na mesma comanda visível ao cliente.
+            </p>
+            <form id="form-lancamento-fisico" class="form-stack">
+              <label class="campo">
+                <span>Item do Cardápio ou Serviço</span>
+                <select id="select-item-fisico"></select>
+              </label>
+              <label class="campo">
+                <span>Quantidade</span>
+                <input type="number" id="input-qtd-fisico" min="1" value="1" required />
+              </label>
+              <label class="campo">
+                <span>Responsável / Atendente</span>
+                <input type="text" id="input-atendente-fisico" placeholder="Ex: Balcão / Caixa" />
+              </label>
+              <button type="submit" class="btn btn-destaque">
+                Lançar na Comanda da Mesa
+              </button>
+            </form>
+
+            <h3 style="margin-top: 20px;">Comanda Espelhada da Mesa</h3>
+            <div id="comanda-quiosque-lista" class="lista-simples"></div>
+            <div class="total-comanda">
+              <span>Total da Mesa:</span>
+              <strong id="comanda-quiosque-total">R$ 0,00</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/comanda.js"></script>
+</body>
+</html>
