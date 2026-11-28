@@ -18,8 +18,7 @@
   padding: 0;
 }
 
-body.bg-praia,
-body {
+body.bg-praia {
   min-height: 100vh;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--texto);
@@ -53,7 +52,6 @@ body {
   justify-content: space-between;
 }
 
-.identidade-box,
 .marca-quiosque {
   display: flex;
   align-items: center;
@@ -87,7 +85,6 @@ body {
   color: var(--mar-escuro);
 }
 
-.subtitulo-topo,
 #subtitulo-quiosque {
   font-size: 0.88rem;
   color: var(--texto-suave);
@@ -100,18 +97,15 @@ body {
   align-items: center;
 }
 
-.select-mesa,
 .campo-inline {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
-  color: var(--mar-escuro);
+  font-weight: 600;
   background: #ffffff;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-radius: 10px;
   border: 1px solid var(--borda);
-  font-size: 0.95rem;
 }
 
 .campo-inline select {
@@ -125,9 +119,6 @@ body {
 .container-principal {
   max-width: 1160px;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 
 .painel-oculto {
@@ -144,6 +135,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 14px;
 }
 
 .cat-btn {
@@ -171,8 +163,7 @@ body {
 
 .coluna-cardapio,
 .coluna-comanda,
-.cartao-bloco,
-.card-bloco {
+.cartao-bloco {
   background: var(--areia-cartao);
   border: 1px solid var(--borda);
   border-radius: 16px;
@@ -182,8 +173,7 @@ body {
 
 .coluna-cardapio h2,
 .cartao-bloco h2,
-.card-bloco h2,
-.card-bloco h3 {
+.cartao-bloco h3 {
   font-size: 1.1rem;
   color: var(--mar-escuro);
   margin-bottom: 12px;
@@ -199,8 +189,7 @@ body {
   gap: 16px;
 }
 
-.lista-itens,
-.grid-cardapio {
+.lista-itens {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
@@ -334,10 +323,6 @@ body {
   font-weight: 700;
   cursor: pointer;
   font-size: 0.9rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
 }
 
 .btn:disabled {
@@ -369,18 +354,6 @@ body {
   padding-top: 12px;
   border-top: 1px solid var(--borda);
   text-align: center;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 @media (max-width: 860px) {
