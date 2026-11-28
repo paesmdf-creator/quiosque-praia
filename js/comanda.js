@@ -60,6 +60,18 @@ const COLABORADORES_INICIAIS = [
   { id: "col-1", nome: "Balcão / Caixa", funcao: "Atendimento Geral", ativo: true }
 ];
 
+const PRECOS_PADRAO_PLANOS = {
+  essencial: 69,
+  addComanda: 45,
+  addCompleto: 48
+};
+
+const NOMES_PLANOS_MONTADOR = {
+  essencial: "Essencial",
+  comanda: "Comanda na Mesa",
+  completo: "Completo"
+};
+
 function sanitizarIdEstabelecimento(raw) {
   const limpo = String(raw || "")
     .trim()
@@ -132,6 +144,22 @@ function criarComandasVazias() {
   return comandas;
 }
 
+function assinaturaPadrao() {
+  return {
+    plano: "Starter",
+    status: "ativo",
+    dataRenovacao: dataMais30DiasISO(),
+    planoChave: "essencial",
+    planoMontado: "Essencial",
+    valorMensalMontado: PRECOS_PADRAO_PLANOS.essencial,
+    indicacoesValidas: 0,
+    voucherFidelidade: false,
+    mesesGratisVoucher: 0,
+    economiaVoucherMensal: 0,
+    valoresTabela: { ...PRECOS_PADRAO_PLANOS }
+  };
+}
+
 function estadoPadrao() {
   return {
     identidade: {
@@ -140,11 +168,7 @@ function estadoPadrao() {
       praiaUrl: "",
       ativo: true
     },
-    assinatura: {
-      plano: "Starter",
-      status: "ativo",
-      dataRenovacao: dataMais30DiasISO()
-    },
+    assinatura: assinaturaPadrao(),
     categorias: [...CATEGORIAS_INICIAIS],
     cardapio: [...CARDAPIO_INICIAL],
     colaboradores: [...COLABORADORES_INICIAIS],
@@ -170,6 +194,10 @@ function normalizarDadosDocumento(raw = {}) {
     comandasBase[mesa] = Array.isArray(comandasRecebidas[mesa]) ? comandasRecebidas[mesa] : [];
   });
 
+  const assRaw = raw.assinatura && typeof raw.assinatura === "object" ? raw.assinatura : {};
+  const valoresTabRaw =
+    assRaw.valoresTabela && typeof assRaw.valoresTabela === "object" ? assRaw.valoresTabela : {};
+
   return {
     identidade: {
       ...base.identidade,
@@ -177,7 +205,11 @@ function normalizarDadosDocumento(raw = {}) {
     },
     assinatura: {
       ...base.assinatura,
-      ...(raw.assinatura && typeof raw.assinatura === "object" ? raw.assinatura : {})
+      ...assRaw,
+      valoresTabela: {
+        ...base.assinatura.valoresTabela,
+        ...valoresTabRaw
+      }
     },
     categorias: categoriasUnificadas,
     cardapio: Array.isArray(raw.cardapio) && raw.cardapio.length ? raw.cardapio : base.cardapio,
@@ -246,8 +278,116 @@ const el = {
   inputQtdFisico: document.getElementById("input-qtd-fisico"),
   selectColaboradorFisico: document.getElementById("select-colaborador-fisico"),
   comandaQuiosqueLista: document.getElementById("comanda-quiosque-lista"),
-  comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total")
+  comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total"),
+  // Montador de Plano Mensal + Vouchers
+  valEssencial: document.getElementById("val-essencial"),
+  valComanda: document.getElementById("val-comanda"),
+  valCompleto: document.getElementById("val-completo"),
+  precoEssencial: document.getElementById("preco-essencial"),
+  precoComanda: document.getElementById("preco-comanda"),
+  precoCompleto: document.getElementById("preco-completo"),
+  qtdIndicacoesAdm: document.getElementById("qtd-indicacoes-adm"),
+  voucherFidelidadeAdm: document.getElementById("voucher-fidelidade-adm"),
+  nomePlanoResumo: document.getElementById("nome-plano-resumo"),
+  valorPlanoResumo: document.getElementById("valor-plano-resumo"),
+  mesesGratisResumo: document.getElementById("meses-gratis-resumo"),
+  economiaVoucherResumo: document.getElementById("economia-voucher-resumo")
 };
+
+function obterPrecosPlanos() {
+  const essencial = Math.max(
+    0,
+    Number(el.valEssencial?.value ?? estado.assinatura?.valoresTabela?.essencial ?? PRECOS_PADRAO_PLANOS.essencial)
+  );
+  const addComanda = Math.max(
+    0,
+    Number(el.valComanda?.value ?? estado.assinatura?.valoresTabela?.addComanda ?? PRECOS_PADRAO_PLANOS.addComanda)
+  );
+  const addCompleto = Math.max(
+    0,
+    Number(el.valCompleto?.value ?? estado.assinatura?.valoresTabela?.addCompleto ?? PRECOS_PADRAO_PLANOS.addCompleto)
+  );
+
+  const comanda = essencial + addComanda;
+  const completo = comanda + addCompleto;
+
+  return { essencial, addComanda, addCompleto, comanda, completo };
+}
+
+function obterDadosMontador() {
+  const precos = obterPrecosPlanos();
+  const selecionado =
+    document.querySelector('input[name="planoSelecionado"]:checked')?.value || "essencial";
+  const nomePlano = NOMES_PLANOS_MONTADOR[selecionado] || "Essencial";
+  const valorMensal = precos[selecionado] ?? precos.essencial;
+
+  const indicacoes = Math.max(0, Number(el.qtdIndicacoesAdm?.value || 0));
+  const mesesIndicacao = Math.floor(indicacoes / 3);
+  const voucherFidelidade = Boolean(el.voucherFidelidadeAdm?.checked);
+  const mesesFidelidade = voucherFidelidade ? 1 : 0;
+  const mesesGratis = mesesIndicacao + mesesFidelidade;
+  const economiaMensal = mesesGratis * valorMensal;
+
+  return {
+    selecionado,
+    nomePlano,
+    valorMensal,
+    indicacoes,
+    voucherFidelidade,
+    mesesGratis,
+    economiaMensal,
+    precos
+  };
+}
+
+function sincronizarMontadorComAssinatura() {
+  const ass = estado.assinatura || assinaturaPadrao();
+  const valoresTab = ass.valoresTabela || PRECOS_PADRAO_PLANOS;
+
+  if (el.valEssencial && document.activeElement !== el.valEssencial) {
+    el.valEssencial.value = valoresTab.essencial ?? PRECOS_PADRAO_PLANOS.essencial;
+  }
+  if (el.valComanda && document.activeElement !== el.valComanda) {
+    el.valComanda.value = valoresTab.addComanda ?? PRECOS_PADRAO_PLANOS.addComanda;
+  }
+  if (el.valCompleto && document.activeElement !== el.valCompleto) {
+    el.valCompleto.value = valoresTab.addCompleto ?? PRECOS_PADRAO_PLANOS.addCompleto;
+  }
+  if (el.qtdIndicacoesAdm && document.activeElement !== el.qtdIndicacoesAdm) {
+    el.qtdIndicacoesAdm.value = ass.indicacoesValidas ?? 0;
+  }
+  if (el.voucherFidelidadeAdm && document.activeElement !== el.voucherFidelidadeAdm) {
+    el.voucherFidelidadeAdm.checked = Boolean(ass.voucherFidelidade);
+  }
+
+  const chavePlano =
+    ass.planoChave ||
+    (ass.planoMontado === "Comanda na Mesa"
+      ? "comanda"
+      : ass.planoMontado === "Completo"
+      ? "completo"
+      : "essencial");
+
+  const radio = document.querySelector(`input[name="planoSelecionado"][value="${chavePlano}"]`);
+  if (radio && document.activeElement !== radio) {
+    radio.checked = true;
+  }
+}
+
+function atualizarPainelPlanos() {
+  const dados = obterDadosMontador();
+
+  if (el.precoEssencial) el.precoEssencial.textContent = formatarMoeda(dados.precos.essencial);
+  if (el.precoComanda) el.precoComanda.textContent = formatarMoeda(dados.precos.comanda);
+  if (el.precoCompleto) el.precoCompleto.textContent = formatarMoeda(dados.precos.completo);
+
+  if (el.nomePlanoResumo) el.nomePlanoResumo.textContent = dados.nomePlano;
+  if (el.valorPlanoResumo) el.valorPlanoResumo.textContent = formatarMoeda(dados.valorMensal);
+  if (el.mesesGratisResumo) el.mesesGratisResumo.textContent = `${dados.mesesGratis} mês(es)`;
+  if (el.economiaVoucherResumo) {
+    el.economiaVoucherResumo.textContent = formatarMoeda(dados.economiaMensal);
+  }
+}
 
 function refEstabelecimento(id = estabelecimentoId) {
   return doc(db, "estabelecimentos", id);
@@ -280,6 +420,9 @@ async function carregarTodosEstabelecimentos() {
         id: docSnap.id,
         nome: dados.identidade.nome || docSnap.id,
         plano: dados.assinatura.plano || "Starter",
+        planoMontado: dados.assinatura.planoMontado || "Essencial",
+        valorMensalMontado:
+          dados.assinatura.valorMensalMontado ?? PRECOS_PADRAO_PLANOS.essencial,
         status: dados.assinatura.status || "ativo",
         dataRenovacao: dados.assinatura.dataRenovacao || ""
       });
@@ -316,6 +459,7 @@ function renderizarListaEstabelecimentosAdmin() {
             <strong>${item.nome}</strong>
             <div class="dica-transparencia" style="margin: 2px 0 0;">
               ID: <code>${item.id}</code> • Plano: <strong>${item.plano}</strong>
+              (${item.planoMontado} — ${formatarMoeda(item.valorMensalMontado)}/mês)
             </div>
             <div class="dica-transparencia" style="margin: 2px 0 0;">
               Renovação: <strong>${formatarDataBR(item.dataRenovacao)}</strong> •
@@ -368,10 +512,24 @@ async function salvarIdentidadeExclusiva() {
     praiaUrl: el.inputUrlPraia.value.trim(),
     ativo: (el.selectStatusAssinatura.value || "ativo") === "ativo"
   };
+
+  const montador = obterDadosMontador();
   const novaAssinatura = {
     plano: el.selectPlanoAdmin.value || "Starter",
     status: el.selectStatusAssinatura.value || "ativo",
-    dataRenovacao: el.inputDataRenovacao.value || dataMais30DiasISO()
+    dataRenovacao: el.inputDataRenovacao.value || dataMais30DiasISO(),
+    planoChave: montador.selecionado,
+    planoMontado: montador.nomePlano,
+    valorMensalMontado: montador.valorMensal,
+    indicacoesValidas: montador.indicacoes,
+    voucherFidelidade: montador.voucherFidelidade,
+    mesesGratisVoucher: montador.mesesGratis,
+    economiaVoucherMensal: montador.economiaMensal,
+    valoresTabela: {
+      essencial: montador.precos.essencial,
+      addComanda: montador.precos.addComanda,
+      addCompleto: montador.precos.addCompleto
+    }
   };
 
   if (novoId !== estabelecimentoId) {
@@ -769,6 +927,8 @@ function renderizarTudo() {
   garantirBotaoFecharMesa();
   atualizarPainelAuth();
   aplicarIdentidade();
+  sincronizarMontadorComAssinatura();
+  atualizarPainelPlanos();
   renderizarMesas();
   renderizarCategorias();
   renderizarCardapioCliente();
@@ -780,6 +940,7 @@ function renderizarTudo() {
   renderizarListaEstabelecimentosAdmin();
 }
 
+// --- EVENTOS DE AUTENTICAÇÃO E ADMINISTRAÇÃO ---
 if (el.btnEntrarGoogle) {
   el.btnEntrarGoogle.addEventListener("click", async () => {
     try {
@@ -830,6 +991,22 @@ if (el.listaEstabelecimentosAdmin) {
   });
 }
 
+// --- EVENTOS DO MONTADOR DE PLANOS E VOUCHERS ---
+const camposMontador = [
+  el.valEssencial,
+  el.valComanda,
+  el.valCompleto,
+  el.qtdIndicacoesAdm,
+  el.voucherFidelidadeAdm,
+  ...document.querySelectorAll('input[name="planoSelecionado"]')
+].filter(Boolean);
+
+camposMontador.forEach((campo) => {
+  campo.addEventListener("input", atualizarPainelPlanos);
+  campo.addEventListener("change", atualizarPainelPlanos);
+});
+
+// --- EVENTOS DE MESAS, MODO E CARDÁPIO ---
 if (el.seletorMesa) {
   el.seletorMesa.addEventListener("change", (e) => {
     estado.mesaAtual = e.target.value;
@@ -901,14 +1078,19 @@ if (el.listaCardapio) {
   el.listaCardapio.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-add-id]");
     if (!btn) return;
-    const produto = estado.cardapio.find((p) => p.id === btn.dataset.addId && p.disponivel);
-    if (!produto) return;
+    const item = estado.cardapio.find((i) => i.id === btn.dataset.addId && i.disponivel);
+    if (!item) return;
 
-    const existente = estado.carrinhoQR.find((c) => c.id === produto.id);
+    const existente = estado.carrinhoQR.find((c) => c.id === item.id);
     if (existente) {
       existente.quantidade += 1;
     } else {
-      estado.carrinhoQR.push({ id: produto.id, nome: produto.nome, preco: produto.preco, quantidade: 1 });
+      estado.carrinhoQR.push({
+        id: item.id,
+        nome: item.nome,
+        preco: Number(item.preco) || 0,
+        quantidade: 1
+      });
     }
     renderizarCarrinhoQR();
   });
@@ -919,35 +1101,40 @@ if (el.carrinhoCliente) {
     const btn = e.target.closest("[data-rem-idx]");
     if (!btn) return;
     const idx = Number(btn.dataset.remIdx);
-    estado.carrinhoQR.splice(idx, 1);
-    renderizarCarrinhoQR();
+    if (!Number.isNaN(idx)) {
+      estado.carrinhoQR.splice(idx, 1);
+      renderizarCarrinhoQR();
+    }
   });
 }
 
 if (el.btnEnviarPedidoQR) {
   el.btnEnviarPedidoQR.addEventListener("click", async () => {
     if (!estado.carrinhoQR.length) {
-      alert("Adicione ao menos um item antes de enviar o pedido.");
+      alert("Adicione ao menos um item ao pedido antes de enviar.");
       return;
     }
+
     const mesa = estado.mesaAtual;
-    const atuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
-    const novos = estado.carrinhoQR.map((item, i) => ({
-      id: `qr-${Date.now()}-${i}`,
+    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+    const novosLancamentos = estado.carrinhoQR.map((item, idx) => ({
+      id: `qr-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       nome: item.nome,
-      preco: item.preco,
-      quantidade: item.quantidade,
+      preco: Number(item.preco) || 0,
+      quantidade: Number(item.quantidade) || 1,
+      responsavel: "Cliente (QR Code)",
       origem: "qr_cliente",
-      responsavel: `Cliente (${mesa})`,
-      hora: horaAtual(),
-      status: "ativo"
+      status: "ativo",
+      hora: horaAtual()
     }));
+
     estado.carrinhoQR = [];
     renderizarCarrinhoQR();
+
     await salvarCamposOperacionais({
       comandas: {
         ...estado.comandas,
-        [mesa]: [...atuais, ...novos]
+        [mesa]: [...atualMesa, ...novosLancamentos]
       }
     });
   });
@@ -957,23 +1144,29 @@ if (el.formNovoItem) {
   el.formNovoItem.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nome = el.inputNomeItem.value.trim();
-    const categoria = el.selectCatItem ? el.selectCatItem.value : "Bebidas";
+    const categoria = normalizarCategoria(el.selectCatItem.value) || "Bebidas";
     const preco = Number(el.inputPrecoItem.value);
-    if (!nome || Number.isNaN(preco) || preco < 0) return;
+    if (!nome || Number.isNaN(preco) || preco <= 0) return;
 
-    const novoCardapio = [
-      ...estado.cardapio,
-      {
-        id: `item-${Date.now()}`,
-        categoria,
-        nome,
-        preco,
-        disponivel: true
-      }
-    ];
+    const novoItem = {
+      id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      categoria,
+      nome,
+      preco,
+      disponivel: true
+    };
+
+    const novasCategorias = estado.categorias.includes(categoria)
+      ? estado.categorias
+      : [...estado.categorias, categoria];
+
     el.inputNomeItem.value = "";
     el.inputPrecoItem.value = "";
-    await salvarCamposOperacionais({ cardapio: novoCardapio });
+
+    await salvarCamposOperacionais({
+      categorias: novasCategorias,
+      cardapio: [...estado.cardapio, novoItem]
+    });
   });
 }
 
@@ -981,17 +1174,17 @@ if (el.listaGestaoCardapio) {
   el.listaGestaoCardapio.addEventListener("click", async (e) => {
     const btnPreco = e.target.closest("[data-edit-preco]");
     if (btnPreco) {
-      const item = estado.cardapio.find((p) => p.id === btnPreco.dataset.editPreco);
+      const item = estado.cardapio.find((i) => i.id === btnPreco.dataset.editPreco);
       if (!item) return;
-      const digitado = prompt(`Novo preço para "${item.nome}":`, String(item.preco));
-      if (digitado === null) return;
-      const novoPreco = Number(String(digitado).replace(",", "."));
-      if (Number.isNaN(novoPreco) || novoPreco < 0) {
-        alert("Preço inválido.");
+      const novoValorStr = prompt(`Novo valor (R$) para "${item.nome}":`, String(item.preco));
+      if (novoValorStr === null) return;
+      const novoValor = Number(String(novoValorStr).replace(",", "."));
+      if (Number.isNaN(novoValor) || novoValor <= 0) {
+        alert("Informe um valor válido maior que zero.");
         return;
       }
-      const novoCardapio = estado.cardapio.map((p) =>
-        p.id === item.id ? { ...p, preco: novoPreco } : p
+      const novoCardapio = estado.cardapio.map((i) =>
+        i.id === item.id ? { ...i, preco: novoValor } : i
       );
       await salvarCamposOperacionais({ cardapio: novoCardapio });
       return;
@@ -999,8 +1192,8 @@ if (el.listaGestaoCardapio) {
 
     const btnToggle = e.target.closest("[data-toggle-item]");
     if (btnToggle) {
-      const novoCardapio = estado.cardapio.map((p) =>
-        p.id === btnToggle.dataset.toggleItem ? { ...p, disponivel: !p.disponivel } : p
+      const novoCardapio = estado.cardapio.map((i) =>
+        i.id === btnToggle.dataset.toggleItem ? { ...i, disponivel: !i.disponivel } : i
       );
       await salvarCamposOperacionais({ cardapio: novoCardapio });
       return;
@@ -1008,7 +1201,10 @@ if (el.listaGestaoCardapio) {
 
     const btnDel = e.target.closest("[data-del-item]");
     if (btnDel) {
-      const novoCardapio = estado.cardapio.filter((p) => p.id !== btnDel.dataset.delItem);
+      const item = estado.cardapio.find((i) => i.id === btnDel.dataset.delItem);
+      if (!item) return;
+      if (!confirm(`Remover "${item.nome}" do cardápio?`)) return;
+      const novoCardapio = estado.cardapio.filter((i) => i.id !== item.id);
       await salvarCamposOperacionais({ cardapio: novoCardapio });
     }
   });
@@ -1018,16 +1214,21 @@ if (el.formNovoColaborador) {
   el.formNovoColaborador.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nome = el.inputNomeColaborador.value.trim();
-    const funcao = el.inputFuncaoColaborador.value.trim() || "Atendimento";
-    if (!nome) return;
+    const funcao = el.inputFuncaoColaborador.value.trim();
+    if (!nome || !funcao) return;
 
-    const novosCols = [
-      ...estado.colaboradores,
-      { id: `col-${Date.now()}`, nome, funcao, ativo: true }
-    ];
+    const novoCol = {
+      id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      nome,
+      funcao,
+      ativo: true
+    };
+
     el.inputNomeColaborador.value = "";
     el.inputFuncaoColaborador.value = "";
-    await salvarCamposOperacionais({ colaboradores: novosCols });
+    await salvarCamposOperacionais({
+      colaboradores: [...estado.colaboradores, novoCol]
+    });
   });
 }
 
@@ -1046,52 +1247,35 @@ if (el.formLancamentoFisico) {
   el.formLancamentoFisico.addEventListener("submit", async (e) => {
     e.preventDefault();
     const itemId = el.selectItemFisico.value;
-    const qtd = Math.max(1, Number(el.inputQtdFisico.value) || 1);
-    const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
-    const produto = estado.cardapio.find((p) => p.id === itemId && p.disponivel);
-    if (!produto) return;
+    const item = estado.cardapio.find((i) => i.id === itemId && i.disponivel);
+    if (!item) {
+      alert("Selecione um item disponível no cardápio.");
+      return;
+    }
 
+    const quantidade = Math.max(1, Number(el.inputQtdFisico.value) || 1);
+    const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
     const mesa = estado.mesaAtual;
-    const atuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
-    const novoItem = {
-      id: `fis-${Date.now()}`,
-      nome: produto.nome,
-      preco: produto.preco,
-      quantidade: qtd,
-      origem: "atendimento_fisico",
+    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+
+    const lancamento = {
+      id: `fis-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      nome: item.nome,
+      preco: Number(item.preco) || 0,
+      quantidade,
       responsavel,
-      hora: horaAtual(),
-      status: "ativo"
+      origem: "equipe_fisico",
+      status: "ativo",
+      hora: horaAtual()
     };
+
     el.inputQtdFisico.value = "1";
     await salvarCamposOperacionais({
       comandas: {
         ...estado.comandas,
-        [mesa]: [...atuais, novoItem]
+        [mesa]: [...atualMesa, lancamento]
       }
     });
-  });
-}
-
-function cancelarItemDaComanda(itemId) {
-  const mesa = estado.mesaAtual;
-  const atuais = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
-  const motivo = prompt("Motivo do cancelamento (opcional):") || "Cancelado pelo quiosque";
-  const atualizados = atuais.map((it) =>
-    it.id === itemId
-      ? {
-          ...it,
-          status: "cancelado",
-          motivoCancelamento: motivo.trim() || "Cancelado pelo quiosque",
-          canceladoEm: horaAtual()
-        }
-      : it
-  );
-  return salvarCamposOperacionais({
-    comandas: {
-      ...estado.comandas,
-      [mesa]: atualizados
-    }
   });
 }
 
@@ -1099,15 +1283,51 @@ if (el.comandaQuiosqueLista) {
   el.comandaQuiosqueLista.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-cancel-comanda]");
     if (!btn) return;
-    await cancelarItemDaComanda(btn.dataset.cancelComanda);
+    const idItem = btn.dataset.cancelComanda;
+    const mesa = estado.mesaAtual;
+    const atualMesa = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
+    const alvo = atualMesa.find((it) => it.id === idItem);
+    if (!alvo || alvo.status === "cancelado") return;
+
+    const motivo = prompt("Motivo do cancelamento (opcional):", "Cancelado pelo quiosque");
+    if (motivo === null) return;
+
+    const novaMesa = atualMesa.map((it) =>
+      it.id === idItem
+        ? {
+            ...it,
+            status: "cancelado",
+            motivoCancelamento: motivo.trim() || "Cancelado pelo quiosque",
+            canceladoEm: horaAtual()
+          }
+        : it
+    );
+
+    await salvarCamposOperacionais({
+      comandas: {
+        ...estado.comandas,
+        [mesa]: novaMesa
+      }
+    });
   });
 }
 
 document.addEventListener("click", async (e) => {
   const btnFechar = e.target.closest("#btn-fechar-comanda-mesa");
   if (!btnFechar) return;
+
   const mesa = estado.mesaAtual;
-  if (!confirm(`Fechar e limpar a comanda da ${mesa}?`)) return;
+  const itensMesa = estado.comandas[mesa] || [];
+  if (!itensMesa.length) return;
+
+  const total = itensMesa
+    .filter((it) => it.status !== "cancelado")
+    .reduce((acc, it) => acc + it.preco * it.quantidade, 0);
+
+  if (!confirm(`Fechar e limpar todos os lançamentos da ${mesa} (Total: ${formatarMoeda(total)})?`)) {
+    return;
+  }
+
   await salvarCamposOperacionais({
     comandas: {
       ...estado.comandas,
@@ -1116,6 +1336,7 @@ document.addEventListener("click", async (e) => {
   });
 });
 
+// --- INICIALIZAÇÃO E AUTENTICAÇÃO ---
 onAuthStateChanged(auth, async (user) => {
   usuarioAdmin = user || null;
   atualizarPainelAuth();
