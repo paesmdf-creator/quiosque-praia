@@ -306,6 +306,11 @@ body.bg-praia {
   font-size: 0.9rem;
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn-principal {
   background: var(--mar-escuro);
   color: #ffffff;
@@ -335,5 +340,13 @@ body.bg-praia {
 @media (max-width: 860px) {
   .grade-conteudo {
     grid-template-columns: 1fr;
+  }
+
+  .overlay-praia {
+    padding: 10px;
+  }
+
+  .topo-quiosque {
+    padding: 12px;
   }
 }
