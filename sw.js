@@ -1,4 +1,4 @@
-const CACHE_NAME = "quiosque-praia-v4";
+const CACHE_NAME = "quiosque-praia-v5";
 const CORE_ASSETS = [
   "/quiosque-praia/",
   "/quiosque-praia/index.html",
