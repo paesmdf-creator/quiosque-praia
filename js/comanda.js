@@ -34,10 +34,8 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 const db = getFirestore(app);
 
-const MESAS_PADRAO = Array.from({ length: 12 }, (_, i) => {
-  const num = String(i + 1).padStart(2, "0");
-  return `Mesa ${num}`;
-});
+const LIMITE_MAX_MESAS = 100;
+const MESA_PADRAO_INICIAL = "Mesa 01";
 
 const CATEGORIAS_INICIAIS = ["Bebidas", "Coquetéis", "Porções", "Lanches"];
 
@@ -118,10 +116,44 @@ function statusRenovacao(iso, statusAssinatura) {
   return { texto: "Em dia", cor: "#166534" };
 }
 
+// --- SUPORTE ATÉ 100 MESAS (SEM TETO FIXO DE 12 E SOB DEMANDA) ---
+function formatarNomeMesa(numeroOuTexto) {
+  if (typeof numeroOuTexto === "number" && Number.isFinite(numeroOuTexto)) {
+    const num = Math.min(LIMITE_MAX_MESAS, Math.max(1, Math.floor(numeroOuTexto)));
+    return `Mesa ${String(num).padStart(2, "0")}`;
+  }
+  const texto = String(numeroOuTexto || "").trim();
+  if (!texto) return MESA_PADRAO_INICIAL;
+  const matchNum = texto.match(/^mesa\s*0*(\d+)$/i);
+  if (matchNum) {
+    const n = Math.min(LIMITE_MAX_MESAS, Math.max(1, Number(matchNum[1])));
+    return `Mesa ${String(n).padStart(2, "0")}`;
+  }
+  return texto;
+}
+
+function obterMesasDisponiveis(comandasObj = {}) {
+  const base = Array.from({ length: LIMITE_MAX_MESAS }, (_, idx) => formatarNomeMesa(idx + 1));
+  const extras = Object.keys(comandasObj && typeof comandasObj === "object" ? comandasObj : {}).filter(
+    (mesa) => !base.includes(mesa)
+  );
+  return [...base, ...extras];
+}
+
+function garantirMesaNasComandas(comandasObj = {}, nomeMesa) {
+  const mesaFormatada = formatarNomeMesa(nomeMesa);
+  const copia = comandasObj && typeof comandasObj === "object" ? { ...comandasObj } : {};
+  if (!Array.isArray(copia[mesaFormatada])) {
+    copia[mesaFormatada] = [];
+  }
+  return { comandas: copia, mesa: mesaFormatada };
+}
+
 let estabelecimentoId = obterEstabelecimentoInicial();
 let usuarioAdmin = null;
 let unsubscribeDoc = null;
 let listaEstabelecimentos = [];
+let ultimoQrEstabId = "";
 
 function horaAtual() {
   const agora = new Date();
@@ -134,14 +166,6 @@ function formatarMoeda(valor) {
 
 function normalizarCategoria(nome) {
   return String(nome || "").trim().replace(/\s+/g, " ");
-}
-
-function criarComandasVazias() {
-  const comandas = {};
-  MESAS_PADRAO.forEach((mesa) => {
-    comandas[mesa] = [];
-  });
-  return comandas;
 }
 
 function assinaturaPadrao() {
@@ -172,7 +196,7 @@ function estadoPadrao() {
     categorias: [...CATEGORIAS_INICIAIS],
     cardapio: [...CARDAPIO_INICIAL],
     colaboradores: [...COLABORADORES_INICIAIS],
-    comandas: criarComandasVazias()
+    comandas: {}
   };
 }
 
@@ -188,10 +212,11 @@ function normalizarDadosDocumento(raw = {}) {
     new Set([...CATEGORIAS_INICIAIS, ...categoriasSalvas, ...categoriasDoCardapio])
   );
 
-  const comandasBase = criarComandasVazias();
+  const comandasNormalizadas = {};
   const comandasRecebidas = raw.comandas && typeof raw.comandas === "object" ? raw.comandas : {};
-  Object.keys(comandasBase).forEach((mesa) => {
-    comandasBase[mesa] = Array.isArray(comandasRecebidas[mesa]) ? comandasRecebidas[mesa] : [];
+  Object.entries(comandasRecebidas).forEach(([mesa, itens]) => {
+    const chaveMesa = formatarNomeMesa(mesa);
+    comandasNormalizadas[chaveMesa] = Array.isArray(itens) ? itens : [];
   });
 
   const assRaw = raw.assinatura && typeof raw.assinatura === "object" ? raw.assinatura : {};
@@ -217,13 +242,13 @@ function normalizarDadosDocumento(raw = {}) {
       Array.isArray(raw.colaboradores) && raw.colaboradores.length
         ? raw.colaboradores
         : base.colaboradores,
-    comandas: comandasBase
+    comandas: comandasNormalizadas
   };
 }
 
 let estado = {
   ...estadoPadrao(),
-  mesaAtual: "Mesa 01",
+  mesaAtual: MESA_PADRAO_INICIAL,
   categoriaAtiva: "Todas",
   modoQuiosque: false,
   carrinhoQR: []
@@ -483,7 +508,7 @@ async function salvarCamposOperacionais(campos) {
     });
   } catch (err) {
     const snap = await getDoc(refEstabelecimento());
-    if (!snap.exists() && usuarioAdmin) {
+    if (!snap.exists()) {
       const base = estadoPadrao();
       await setDoc(refEstabelecimento(), {
         ...base,
@@ -491,7 +516,9 @@ async function salvarCamposOperacionais(campos) {
         criadoEm: serverTimestamp(),
         atualizadoEm: serverTimestamp()
       });
-      await carregarTodosEstabelecimentos();
+      if (usuarioAdmin) {
+        await carregarTodosEstabelecimentos();
+      }
     } else {
       console.error("Erro ao salvar no Firestore:", err);
       alert("Não foi possível salvar no Firestore. Verifique a conexão e as regras.");
@@ -576,9 +603,13 @@ function assinarEstabelecimento() {
     (snap) => {
       if (snap.exists()) {
         const dados = normalizarDadosDocumento(snap.data());
+        const mesasValidas = obterMesasDisponiveis(dados.comandas);
         estado = {
           ...estado,
           ...dados,
+          mesaAtual: mesasValidas.includes(estado.mesaAtual)
+            ? estado.mesaAtual
+            : MESA_PADRAO_INICIAL,
           categoriaAtiva:
             estado.categoriaAtiva === "Todas" || dados.categorias.includes(estado.categoriaAtiva)
               ? estado.categoriaAtiva
@@ -679,20 +710,28 @@ function aplicarIdentidade() {
     el.inputDataRenovacao.value = dataRenovacao || "";
   }
 
-  const urlEstab = new URL(window.location.href);
-  urlEstab.searchParams.set("loja", estabelecimentoId);
-  const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(urlEstab.toString())}`;
-  el.boxQrCentral.innerHTML = `
-    <p style="font-weight:700;margin-bottom:8px;">QR Code Central (${estabelecimentoId})</p>
-    <img src="${qrImg}" alt="QR Code Central" width="160" height="160" />
-    <p class="dica-transparencia" style="margin-top:6px;">Aponte a câmera para abrir o cardápio e a comanda.</p>
-  `;
+  if (el.boxQrCentral && ultimoQrEstabId !== estabelecimentoId) {
+    ultimoQrEstabId = estabelecimentoId;
+    const urlEstab = new URL(window.location.href);
+    urlEstab.searchParams.set("loja", estabelecimentoId);
+    const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(urlEstab.toString())}`;
+    el.boxQrCentral.innerHTML = `
+      <p style="font-weight:700;margin-bottom:8px;">QR Code Central (${estabelecimentoId})</p>
+      <img src="${qrImg}" alt="QR Code Central" width="160" height="160" />
+      <p class="dica-transparencia" style="margin-top:6px;">Aponte a câmera para abrir o cardápio e a comanda.</p>
+    `;
+  }
 }
 
 function renderizarMesas() {
-  el.seletorMesa.innerHTML = MESAS_PADRAO.map(
-    (m) => `<option value="${m}" ${m === estado.mesaAtual ? "selected" : ""}>${m}</option>`
-  ).join("");
+  if (!el.seletorMesa) return;
+  const mesas = obterMesasDisponiveis(estado.comandas);
+  if (!mesas.includes(estado.mesaAtual)) {
+    estado.mesaAtual = mesas[0] || MESA_PADRAO_INICIAL;
+  }
+  el.seletorMesa.innerHTML = mesas
+    .map((m) => `<option value="${m}" ${m === estado.mesaAtual ? "selected" : ""}>${m}</option>`)
+    .join("");
 }
 
 function renderizarCategorias() {
@@ -1009,7 +1048,7 @@ camposMontador.forEach((campo) => {
 // --- EVENTOS DE MESAS, MODO E CARDÁPIO ---
 if (el.seletorMesa) {
   el.seletorMesa.addEventListener("change", (e) => {
-    estado.mesaAtual = e.target.value;
+    estado.mesaAtual = formatarNomeMesa(e.target.value);
     renderizarComandaCompartilhada();
   });
 }
@@ -1115,8 +1154,11 @@ if (el.btnEnviarPedidoQR) {
       return;
     }
 
-    const mesa = estado.mesaAtual;
-    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+    const { comandas: comandasAtualizadas, mesa } = garantirMesaNasComandas(
+      estado.comandas,
+      estado.mesaAtual
+    );
+    const atualMesa = [...comandasAtualizadas[mesa]];
     const novosLancamentos = estado.carrinhoQR.map((item, idx) => ({
       id: `qr-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       nome: item.nome,
@@ -1133,7 +1175,7 @@ if (el.btnEnviarPedidoQR) {
 
     await salvarCamposOperacionais({
       comandas: {
-        ...estado.comandas,
+        ...comandasAtualizadas,
         [mesa]: [...atualMesa, ...novosLancamentos]
       }
     });
@@ -1255,8 +1297,11 @@ if (el.formLancamentoFisico) {
 
     const quantidade = Math.max(1, Number(el.inputQtdFisico.value) || 1);
     const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
-    const mesa = estado.mesaAtual;
-    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+    const { comandas: comandasAtualizadas, mesa } = garantirMesaNasComandas(
+      estado.comandas,
+      estado.mesaAtual
+    );
+    const atualMesa = [...comandasAtualizadas[mesa]];
 
     const lancamento = {
       id: `fis-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1272,7 +1317,7 @@ if (el.formLancamentoFisico) {
     el.inputQtdFisico.value = "1";
     await salvarCamposOperacionais({
       comandas: {
-        ...estado.comandas,
+        ...comandasAtualizadas,
         [mesa]: [...atualMesa, lancamento]
       }
     });
@@ -1284,7 +1329,7 @@ if (el.comandaQuiosqueLista) {
     const btn = e.target.closest("[data-cancel-comanda]");
     if (!btn) return;
     const idItem = btn.dataset.cancelComanda;
-    const mesa = estado.mesaAtual;
+    const mesa = formatarNomeMesa(estado.mesaAtual);
     const atualMesa = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
     const alvo = atualMesa.find((it) => it.id === idItem);
     if (!alvo || alvo.status === "cancelado") return;
@@ -1316,7 +1361,7 @@ document.addEventListener("click", async (e) => {
   const btnFechar = e.target.closest("#btn-fechar-comanda-mesa");
   if (!btnFechar) return;
 
-  const mesa = estado.mesaAtual;
+  const mesa = formatarNomeMesa(estado.mesaAtual);
   const itensMesa = estado.comandas[mesa] || [];
   if (!itensMesa.length) return;
 
