@@ -278,24 +278,43 @@ function renderizarCarrinhoQR() {
 
 function renderizarComandaCompartilhada() {
   const itensMesa = estado.comandas[estado.mesaAtual] || [];
-  const total = itensMesa.reduce((acc, it) => acc + it.preco * it.quantidade, 0);
+  const total = itensMesa
+    .filter((it) => it.status !== "cancelado")
+    .reduce((acc, it) => acc + it.preco * it.quantidade, 0);
 
   const htmlItens = itensMesa.length
     ? itensMesa
         .map((it) => {
+          const cancelado = it.status === "cancelado";
           const ehQR = it.origem === "qr_cliente";
           const rotuloOrigem = ehQR ? "Via QR Cliente" : "Atendimento Físico";
           const classeTag = ehQR ? "tag-qr" : "tag-equipe";
+          const infoCancel = cancelado
+            ? `<div class="dica-transparencia" style="margin:2px 0 0;color:#991b1b;font-weight:600;">
+                 CANCELADO (${it.motivoCancelamento || "Sem motivo informado"}${it.canceladoEm ? ` • ${it.canceladoEm}` : ""})
+               </div>`
+            : "";
+
+          const botaoCancelar = cancelado
+            ? `<span class="dica-transparencia" style="margin:0;font-weight:700;">Cancelado</span>`
+            : `<button type="button" class="btn btn-sm" data-cancel-comanda="${it.id}">Cancelar</button>`;
+
           return `
-            <div class="linha-comanda">
+            <div class="linha-comanda" style="${cancelado ? "opacity:0.78;" : ""}">
               <div>
-                <strong>${it.quantidade}x ${it.nome}</strong>
+                <strong style="${cancelado ? "text-decoration:line-through;" : ""}">${it.quantidade}x ${it.nome}</strong>
                 <div class="dica-transparencia" style="margin:0;">
                   ${it.responsavel} • ${it.hora}
                 </div>
                 <span class="tag-origem ${classeTag}">${rotuloOrigem}</span>
+                ${infoCancel}
               </div>
-              <strong>${formatarMoeda(it.preco * it.quantidade)}</strong>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                <strong style="${cancelado ? "text-decoration:line-through;color:#64748b;" : ""}">
+                  ${cancelado ? "R$ 0,00" : formatarMoeda(it.preco * it.quantidade)}
+                </strong>
+                ${botaoCancelar}
+              </div>
             </div>
           `;
         })
@@ -389,7 +408,8 @@ el.btnEnviarPedidoQR.addEventListener("click", () => {
       quantidade: item.quantidade,
       origem: "qr_cliente",
       responsavel: `Cliente (${mesa})`,
-      hora
+      hora,
+      status: "ativo"
     });
   });
 
@@ -516,12 +536,37 @@ el.formLancamentoFisico.addEventListener("submit", (e) => {
     quantidade: qtd,
     origem: "equipe_fisica",
     responsavel,
-    hora: horaAtual()
+    hora: horaAtual(),
+    status: "ativo"
   });
 
   el.inputQtdFisico.value = "1";
   salvarEstado();
   renderizarComandaCompartilhada();
 });
+
+function tratarCancelamentoNaComanda(e) {
+  const btn = e.target.closest("[data-cancel-comanda]");
+  if (!btn) return;
+  const itensMesa = estado.comandas[estado.mesaAtual] || [];
+  const item = itensMesa.find((it) => it.id === btn.dataset.cancelComanda);
+  if (!item || item.status === "cancelado") return;
+
+  const motivo = prompt(
+    `Motivo do cancelamento de "${item.nome}" (ex.: Erro de digitação, Desistência por demora):`,
+    "Erro de digitação"
+  );
+  if (motivo === null) return;
+
+  item.status = "cancelado";
+  item.motivoCancelamento = motivo.trim() || "Cancelado no atendimento";
+  item.canceladoEm = horaAtual();
+
+  salvarEstado();
+  renderizarComandaCompartilhada();
+}
+
+el.comandaClienteLista.addEventListener("click", tratarCancelamentoNaComanda);
+el.comandaQuiosqueLista.addEventListener("click", tratarCancelamentoNaComanda);
 
 renderizarTudo();
