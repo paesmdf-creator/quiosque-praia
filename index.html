@@ -145,6 +145,86 @@
                   Salvar Estabelecimento e Plano
                 </button>
 
+                <!-- MONTADOR DE PLANO MENSAL + VOUCHERS (AJUSTE MANUAL) -->
+                <section id="montador-plano-adm" class="form-stack" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(15, 23, 42, 0.12);">
+                  <h3 style="margin: 0;">Montar Plano Mensal + Vouchers (Ajuste Manual)</h3>
+
+                  <div class="form-stack">
+                    <label class="campo">
+                      <span>Essencial (R$/mês)</span>
+                      <input type="number" id="val-essencial" min="0" step="1" value="69" />
+                    </label>
+                    <label class="campo">
+                      <span>Adicional Comanda (R$/mês)</span>
+                      <input type="number" id="val-comanda" min="0" step="1" value="45" />
+                    </label>
+                    <label class="campo">
+                      <span>Adicional Completo (R$/mês)</span>
+                      <input type="number" id="val-completo" min="0" step="1" value="48" />
+                    </label>
+                  </div>
+
+                  <table id="tabela-planos-mensal" style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem;">
+                    <thead>
+                      <tr>
+                        <th style="text-align: left; padding: 6px;">Plano</th>
+                        <th style="text-align: left; padding: 6px;">O que contém</th>
+                        <th style="text-align: right; padding: 6px;">Valor / mês</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td style="padding: 6px;">
+                          <label>
+                            <input type="radio" name="planoSelecionado" value="essencial" checked />
+                            Essencial
+                          </label>
+                        </td>
+                        <td style="padding: 6px;">Cardápio digital + QR Code + categorias e pausa de itens</td>
+                        <td id="preco-essencial" style="text-align: right; padding: 6px;">R$ 69,00</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px;">
+                          <label>
+                            <input type="radio" name="planoSelecionado" value="comanda" />
+                            Comanda na Mesa
+                          </label>
+                        </td>
+                        <td style="padding: 6px;">Essencial + comanda compartilhada por mesa e lançamento rápido</td>
+                        <td id="preco-comanda" style="text-align: right; padding: 6px;">R$ 114,00</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 6px;">
+                          <label>
+                            <input type="radio" name="planoSelecionado" value="completo" />
+                            Completo
+                          </label>
+                        </td>
+                        <td style="padding: 6px;">Comanda na mesa + equipe/colaboradores + visual personalizado</td>
+                        <td id="preco-completo" style="text-align: right; padding: 6px;">R$ 162,00</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <div class="form-stack" style="margin-top: 8px;">
+                    <label class="campo">
+                      <span>Indicações válidas (3 = 1 mês grátis)</span>
+                      <input type="number" id="qtd-indicacoes-adm" min="0" step="1" value="0" />
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px;">
+                      <input type="checkbox" id="voucher-fidelidade-adm" />
+                      <span>Voucher fidelidade (+1 mês grátis)</span>
+                    </label>
+                  </div>
+
+                  <div class="dica-transparencia" style="margin-top: 8px;">
+                    <p style="margin: 2px 0;"><strong>Plano selecionado:</strong> <span id="nome-plano-resumo">Essencial</span></p>
+                    <p style="margin: 2px 0;"><strong>Mensalidade atual:</strong> <span id="valor-plano-resumo">R$ 69,00</span></p>
+                    <p style="margin: 2px 0;"><strong>Meses grátis em voucher:</strong> <span id="meses-gratis-resumo">0 mês(es)</span></p>
+                    <p style="margin: 2px 0;"><strong>Economia em vouchers:</strong> <span id="economia-voucher-resumo">R$ 0,00</span></p>
+                  </div>
+                </section>
+
                 <div style="margin-top: 14px;">
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
                     <h3 style="margin: 0;">Estabelecimentos Cadastrados</h3>
