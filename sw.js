@@ -1,24 +1,24 @@
-const CACHE_NAME = 'quiosque-praia-cache-v3';
+const CACHE_NAME = "quiosque-praia-v4";
 const CORE_ASSETS = [
-  '/quiosque-praia/',
-  '/quiosque-praia/index.html',
-  '/quiosque-praia/manifest.json',
-  '/quiosque-praia/css/estilo.css',
-  '/quiosque-praia/js/comanda.js'
+  "/quiosque-praia/",
+  "/quiosque-praia/index.html",
+  "/quiosque-praia/manifest.json",
+  "/quiosque-praia/css/estilo.css",
+  "/quiosque-praia/js/comanda.js"
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       await cache.addAll(CORE_ASSETS);
-      for (const asset of [
-        '/quiosque-praia/icon-192.png',
-        '/quiosque-praia/icon-512.png'
+      for (const icon of [
+        "/quiosque-praia/icon-192.png",
+        "/quiosque-praia/icon-512.png"
       ]) {
         try {
-          const resp = await fetch(asset, { cache: 'no-store' });
+          const resp = await fetch(icon, { cache: "no-store" });
           if (resp.ok) {
-            await cache.put(asset, resp);
+            await cache.put(icon, resp);
           }
         } catch (_) {}
       }
@@ -27,7 +27,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
@@ -40,15 +40,15 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (response && response.status === 200 && response.type === "basic") {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
       })
