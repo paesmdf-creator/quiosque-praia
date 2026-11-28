@@ -31,6 +31,7 @@
     </header>
 
     <main class="container-principal">
+      <!-- VISÃO DO CLIENTE (QR CODE / MESA) -->
       <section id="visao-cliente" class="painel-ativo">
         <div class="barra-categorias" id="barra-categorias">
           <button type="button" class="cat-btn ativa" data-cat="Todas">Todas</button>
@@ -70,28 +71,80 @@
         </div>
       </section>
 
+      <!-- VISÃO DO QUIOSQUE / EQUIPE -->
       <section id="visao-quiosque" class="painel-oculto">
         <div class="grade-conteudo">
-          <div class="cartao-bloco">
-            <h2>Identidade, Logo e QR Code Central</h2>
-            <div class="form-stack">
-              <label class="campo">
-                <span>Nome do Quiosque ou Bar</span>
-                <input type="text" id="input-nome-quiosque" placeholder="Ex: Quiosque Sol &amp; Mar" />
-              </label>
-              <label class="campo">
-                <span>URL da Imagem / Logo da Marca</span>
-                <input type="url" id="input-url-logo" placeholder="https://..." />
-              </label>
-              <label class="campo">
-                <span>URL da Foto de Praia (Fundo estilo WhatsApp)</span>
-                <input type="url" id="input-url-praia" placeholder="https://..." />
-              </label>
-              <button type="button" id="btn-salvar-identidade" class="btn btn-principal">
-                Salvar Identidade Visual
-              </button>
+          <div class="coluna-comanda">
+            <div class="cartao-bloco">
+              <h2>Identidade, Logo e QR Code Central</h2>
+              <div class="form-stack">
+                <label class="campo">
+                  <span>Nome do Quiosque ou Bar</span>
+                  <input type="text" id="input-nome-quiosque" placeholder="Ex: Quiosque Sol &amp; Mar" />
+                </label>
+                <label class="campo">
+                  <span>URL da Imagem / Logo da Marca</span>
+                  <input type="url" id="input-url-logo" placeholder="https://..." />
+                </label>
+                <label class="campo">
+                  <span>URL da Foto de Praia (Fundo estilo WhatsApp)</span>
+                  <input type="url" id="input-url-praia" placeholder="https://..." />
+                </label>
+                <button type="button" id="btn-salvar-identidade" class="btn btn-principal">
+                  Salvar Identidade Visual
+                </button>
+              </div>
+              <div id="box-qr-central" class="box-qr"></div>
             </div>
-            <div id="box-qr-central" class="box-qr"></div>
+
+            <div class="cartao-bloco">
+              <h2>Personalizar Cardápio (Produtos e Valores)</h2>
+              <form id="form-novo-item" class="form-stack">
+                <label class="campo">
+                  <span>Nome do Produto ou Serviço</span>
+                  <input type="text" id="input-nome-item" placeholder="Ex: Porção de Lula a Dorê" required />
+                </label>
+                <label class="campo">
+                  <span>Categoria</span>
+                  <select id="select-cat-item">
+                    <option value="Bebidas">Bebidas</option>
+                    <option value="Coquetéis">Coquetéis</option>
+                    <option value="Porções">Porções</option>
+                    <option value="Lanches">Lanches</option>
+                  </select>
+                </label>
+                <label class="campo">
+                  <span>Valor (R$)</span>
+                  <input type="number" id="input-preco-item" step="0.50" min="0.50" placeholder="38.00" required />
+                </label>
+                <button type="submit" class="btn btn-principal">
+                  Adicionar ao Cardápio
+                </button>
+              </form>
+
+              <h3 style="margin-top: 18px; margin-bottom: 8px;">Itens Cadastrados</h3>
+              <div id="lista-gestao-cardapio" class="lista-simples"></div>
+            </div>
+
+            <div class="cartao-bloco">
+              <h2>Catalogar Colaboradores</h2>
+              <form id="form-novo-colaborador" class="form-stack">
+                <label class="campo">
+                  <span>Nome do Colaborador</span>
+                  <input type="text" id="input-nome-colaborador" placeholder="Ex: Rafael" required />
+                </label>
+                <label class="campo">
+                  <span>Função / Setor</span>
+                  <input type="text" id="input-funcao-colaborador" placeholder="Ex: Garçom, Barman, Caixa" required />
+                </label>
+                <button type="submit" class="btn btn-principal">
+                  Cadastrar Colaborador
+                </button>
+              </form>
+
+              <h3 style="margin-top: 18px; margin-bottom: 8px;">Equipe do Quiosque</h3>
+              <div id="lista-colaboradores" class="lista-simples"></div>
+            </div>
           </div>
 
           <div class="cartao-bloco">
@@ -109,15 +162,15 @@
                 <input type="number" id="input-qtd-fisico" min="1" value="1" required />
               </label>
               <label class="campo">
-                <span>Responsável / Atendente</span>
-                <input type="text" id="input-atendente-fisico" placeholder="Ex: Balcão / Caixa" />
+                <span>Colaborador Responsável</span>
+                <select id="select-colaborador-fisico"></select>
               </label>
               <button type="submit" class="btn btn-destaque">
                 Lançar na Comanda da Mesa
               </button>
             </form>
 
-            <h3 style="margin-top: 20px;">Comanda Espelhada da Mesa</h3>
+            <h3 style="margin-top: 20px; margin-bottom: 8px;">Comanda Espelhada da Mesa</h3>
             <div id="comanda-quiosque-lista" class="lista-simples"></div>
             <div class="total-comanda">
               <span>Total da Mesa:</span>
