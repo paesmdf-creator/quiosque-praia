@@ -20,7 +20,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCTJoIPCG0X6pNYZhk4c71rJYEkXRBBhvE",
+  apiKey: "AIzaSyCTJoIPCG0X6pNYZhk4c71rJYEkXRBbhvE",
   authDomain: "quiosque-praia-adm.firebaseapp.com",
   projectId: "quiosque-praia-adm",
   storageBucket: "quiosque-praia-adm.firebasestorage.app",
