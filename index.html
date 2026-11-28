@@ -70,9 +70,9 @@
         <div class="grade-conteudo">
           <div class="coluna-comanda">
             <div class="cartao-bloco">
-              <h2>Acesso Exclusivo — Identidade do Estabelecimento</h2>
+              <h2>Acesso Exclusivo — Administração Geral</h2>
               <p id="status-auth-admin" class="dica-transparencia">
-                Status: Desconectado (apenas o administrador autenticado pode alterar a identidade).
+                Status: Desconectado (apenas o administrador autenticado pode gerenciar lojas e planos).
               </p>
 
               <form id="form-login-admin" class="form-stack">
@@ -111,9 +111,41 @@
                   <span>URL da Foto de Praia (Fundo estilo WhatsApp)</span>
                   <input type="url" id="input-url-praia" placeholder="https://..." />
                 </label>
+
+                <hr style="border: 0; border-top: 1px solid rgba(15, 23, 42, 0.12); margin: 4px 0;" />
+
+                <label class="campo">
+                  <span>Plano Contratado (Controle Interno)</span>
+                  <select id="select-plano-admin">
+                    <option value="Starter">Starter</option>
+                    <option value="Profissional">Profissional</option>
+                    <option value="Empresarial">Empresarial</option>
+                    <option value="Premium">Premium</option>
+                  </select>
+                </label>
+                <label class="campo">
+                  <span>Status da Assinatura</span>
+                  <select id="select-status-assinatura">
+                    <option value="ativo">Ativo</option>
+                    <option value="inativo">Inativo / Suspenso</option>
+                  </select>
+                </label>
+                <label class="campo">
+                  <span>Data de Renovação</span>
+                  <input type="date" id="input-data-renovacao" />
+                </label>
+
                 <button type="button" id="btn-salvar-identidade" class="btn btn-principal">
-                  Salvar Identidade no Firebase
+                  Salvar Estabelecimento e Plano
                 </button>
+
+                <div style="margin-top: 14px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 style="margin: 0;">Estabelecimentos Cadastrados</h3>
+                    <button type="button" id="btn-atualizar-lista-estab" class="btn btn-sm">Atualizar Lista</button>
+                  </div>
+                  <div id="lista-estabelecimentos-admin" class="lista-simples"></div>
+                </div>
               </div>
 
               <div id="box-qr-central" class="box-qr"></div>
