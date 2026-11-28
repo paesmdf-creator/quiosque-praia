@@ -984,7 +984,6 @@ function renderizarTudo() {
   renderizarListaEstabelecimentosAdmin();
 }
 
-// --- EVENTOS DE INTERFACE, AUTH E GESTÃO ---
 if (el.btnAlternarModo) {
   el.btnAlternarModo.addEventListener("click", () => {
     estado.modoQuiosque = !estado.modoQuiosque;
@@ -1382,12 +1381,43 @@ document.addEventListener("click", async (e) => {
   });
 });
 
-// --- PWA E SERVICE WORKER ---
 let eventoInstalacaoPwa = null;
+const btnInstalarApp = document.getElementById("btn-instalar-app");
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   eventoInstalacaoPwa = event;
+  if (btnInstalarApp) {
+    btnInstalarApp.disabled = false;
+    btnInstalarApp.textContent = "Instalar Aplicativo";
+  }
+});
+
+if (btnInstalarApp) {
+  btnInstalarApp.addEventListener("click", async () => {
+    if (!eventoInstalacaoPwa) {
+      alert(
+        "O navegador ainda não liberou o prompt automático de instalação. Confira se manifest.json, sw.js, icon-192.png e icon-512.png estão publicados na raiz do repositório e teste pelo menu do navegador (⋮)."
+      );
+      return;
+    }
+
+    eventoInstalacaoPwa.prompt();
+    const escolha = await eventoInstalacaoPwa.userChoice;
+    if (escolha.outcome === "accepted") {
+      btnInstalarApp.textContent = "Aplicativo Instalado";
+      btnInstalarApp.disabled = true;
+    }
+    eventoInstalacaoPwa = null;
+  });
+}
+
+window.addEventListener("appinstalled", () => {
+  eventoInstalacaoPwa = null;
+  if (btnInstalarApp) {
+    btnInstalarApp.textContent = "Aplicativo Instalado";
+    btnInstalarApp.disabled = true;
+  }
 });
 
 if ("serviceWorker" in navigator) {
@@ -1403,7 +1433,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-// --- INICIALIZAÇÃO E AUTENTICAÇÃO ---
 onAuthStateChanged(auth, async (user) => {
   usuarioAdmin = user || null;
   atualizarPainelAuth();
