@@ -1,6 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import {
   getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
@@ -28,6 +30,8 @@ const FIREBASE_CONFIG = {
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 const db = getFirestore(app);
 
 const MESAS_PADRAO = Array.from({ length: 12 }, (_, i) => {
@@ -207,6 +211,7 @@ const el = {
   comandaClienteLista: document.getElementById("comanda-cliente-lista"),
   comandaClienteTotal: document.getElementById("comanda-cliente-total"),
   statusAuthAdmin: document.getElementById("status-auth-admin"),
+  btnEntrarGoogle: document.getElementById("btn-entrar-google"),
   formLoginAdmin: document.getElementById("form-login-admin"),
   inputEmailAdmin: document.getElementById("input-email-admin"),
   inputSenhaAdmin: document.getElementById("input-senha-admin"),
@@ -438,6 +443,9 @@ function assinarEstabelecimento() {
 
 function atualizarPainelAuth() {
   const logado = Boolean(usuarioAdmin);
+  if (el.btnEntrarGoogle) {
+    el.btnEntrarGoogle.style.display = logado ? "none" : "block";
+  }
   if (el.formLoginAdmin) {
     el.formLoginAdmin.style.display = logado ? "none" : "flex";
   }
@@ -770,6 +778,17 @@ function renderizarTudo() {
   renderizarComandaCompartilhada();
   renderizarModo();
   renderizarListaEstabelecimentosAdmin();
+}
+
+if (el.btnEntrarGoogle) {
+  el.btnEntrarGoogle.addEventListener("click", async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      console.error("Falha no login com Google:", err);
+      alert("Não foi possível entrar com o Google. Verifique se popups não estão bloqueados e tente novamente.");
+    }
+  });
 }
 
 if (el.formLoginAdmin) {
