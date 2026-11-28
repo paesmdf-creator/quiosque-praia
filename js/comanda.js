@@ -795,7 +795,9 @@ if (el.btnSairAdmin) {
   });
 }
 
-el.btnSalvarIdentidade.addEventListener("click", salvarIdentidadeExclusiva);
+if (el.btnSalvarIdentidade) {
+  el.btnSalvarIdentidade.addEventListener("click", salvarIdentidadeExclusiva);
+}
 
 if (el.btnAtualizarListaEstab) {
   el.btnAtualizarListaEstab.addEventListener("click", carregarTodosEstabelecimentos);
@@ -809,23 +811,29 @@ if (el.listaEstabelecimentosAdmin) {
   });
 }
 
-el.seletorMesa.addEventListener("change", (e) => {
-  estado.mesaAtual = e.target.value;
-  renderizarComandaCompartilhada();
-});
+if (el.seletorMesa) {
+  el.seletorMesa.addEventListener("change", (e) => {
+    estado.mesaAtual = e.target.value;
+    renderizarComandaCompartilhada();
+  });
+}
 
-el.btnAlternarModo.addEventListener("click", () => {
-  estado.modoQuiosque = !estado.modoQuiosque;
-  renderizarModo();
-});
+if (el.btnAlternarModo) {
+  el.btnAlternarModo.addEventListener("click", () => {
+    estado.modoQuiosque = !estado.modoQuiosque;
+    renderizarModo();
+  });
+}
 
-el.barraCategorias.addEventListener("click", (e) => {
-  const btn = e.target.closest(".cat-btn");
-  if (!btn) return;
-  estado.categoriaAtiva = btn.dataset.cat;
-  renderizarCategorias();
-  renderizarCardapioCliente();
-});
+if (el.barraCategorias) {
+  el.barraCategorias.addEventListener("click", (e) => {
+    const btn = e.target.closest(".cat-btn");
+    if (!btn) return;
+    estado.categoriaAtiva = btn.dataset.cat;
+    renderizarCategorias();
+    renderizarCardapioCliente();
+  });
+}
 
 if (el.formNovaCategoria) {
   el.formNovaCategoria.addEventListener("submit", async (e) => {
@@ -870,196 +878,188 @@ if (el.listaCategoriasGestao) {
   });
 }
 
-el.listaCardapio.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-add-id]");
-  if (!btn) return;
-  const produto = estado.cardapio.find((p) => p.id === btn.dataset.addId && p.disponivel);
-  if (!produto) return;
+if (el.listaCardapio) {
+  el.listaCardapio.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-add-id]");
+    if (!btn) return;
+    const produto = estado.cardapio.find((p) => p.id === btn.dataset.addId && p.disponivel);
+    if (!produto) return;
 
-  const existente = estado.carrinhoQR.find((c) => c.id === produto.id);
-  if (existente) {
-    existente.quantidade += 1;
-  } else {
-    estado.carrinhoQR.push({ id: produto.id, nome: produto.nome, preco: produto.preco, quantidade: 1 });
-  }
-  renderizarCarrinhoQR();
-});
+    const existente = estado.carrinhoQR.find((c) => c.id === produto.id);
+    if (existente) {
+      existente.quantidade += 1;
+    } else {
+      estado.carrinhoQR.push({ id: produto.id, nome: produto.nome, preco: produto.preco, quantidade: 1 });
+    }
+    renderizarCarrinhoQR();
+  });
+}
 
-el.carrinhoCliente.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-rem-idx]");
-  if (!btn) return;
-  const idx = Number(btn.dataset.remIdx);
-  estado.carrinhoQR.splice(idx, 1);
-  renderizarCarrinhoQR();
-});
+if (el.carrinhoCliente) {
+  el.carrinhoCliente.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rem-idx]");
+    if (!btn) return;
+    const idx = Number(btn.dataset.remIdx);
+    estado.carrinhoQR.splice(idx, 1);
+    renderizarCarrinhoQR();
+  });
+}
 
-el.btnEnviarPedidoQR.addEventListener("click", async () => {
-  if (!estado.carrinhoQR.length) return;
-  const mesa = estado.mesaAtual;
-  const hora = horaAtual();
-  const itensAtuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
-
-  estado.carrinhoQR.forEach((item) => {
-    itensAtuais.push({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+if (el.btnEnviarPedidoQR) {
+  el.btnEnviarPedidoQR.addEventListener("click", async () => {
+    if (!estado.carrinhoQR.length) {
+      alert("Adicione ao menos um item antes de enviar o pedido.");
+      return;
+    }
+    const mesa = estado.mesaAtual;
+    const atuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+    const novos = estado.carrinhoQR.map((item, i) => ({
+      id: `qr-${Date.now()}-${i}`,
       nome: item.nome,
       preco: item.preco,
       quantidade: item.quantidade,
       origem: "qr_cliente",
       responsavel: `Cliente (${mesa})`,
-      hora,
+      hora: horaAtual(),
       status: "ativo"
+    }));
+    estado.carrinhoQR = [];
+    renderizarCarrinhoQR();
+    await salvarCamposOperacionais({
+      comandas: {
+        ...estado.comandas,
+        [mesa]: [...atuais, ...novos]
+      }
     });
   });
+}
 
-  estado.carrinhoQR = [];
-  renderizarCarrinhoQR();
-  await salvarCamposOperacionais({ [`comandas.${mesa}`]: itensAtuais });
-});
+if (el.formNovoItem) {
+  el.formNovoItem.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = el.inputNomeItem.value.trim();
+    const categoria = el.selectCatItem ? el.selectCatItem.value : "Bebidas";
+    const preco = Number(el.inputPrecoItem.value);
+    if (!nome || Number.isNaN(preco) || preco < 0) return;
 
-el.formNovoItem.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const nome = el.inputNomeItem.value.trim();
-  const categoria = normalizarCategoria(el.selectCatItem.value) || estado.categorias[0] || "Bebidas";
-  const preco = Number(el.inputPrecoItem.value);
-  if (!nome || !preco || preco <= 0) return;
-
-  const categoriasAtualizadas = estado.categorias.includes(categoria)
-    ? estado.categorias
-    : [...estado.categorias, categoria];
-
-  const cardapioAtualizado = [
-    ...estado.cardapio,
-    {
-      id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-      categoria,
-      nome,
-      preco,
-      disponivel: true
-    }
-  ];
-
-  el.inputNomeItem.value = "";
-  el.inputPrecoItem.value = "";
-  await salvarCamposOperacionais({
-    categorias: categoriasAtualizadas,
-    cardapio: cardapioAtualizado
+    const novoCardapio = [
+      ...estado.cardapio,
+      {
+        id: `item-${Date.now()}`,
+        categoria,
+        nome,
+        preco,
+        disponivel: true
+      }
+    ];
+    el.inputNomeItem.value = "";
+    el.inputPrecoItem.value = "";
+    await salvarCamposOperacionais({ cardapio: novoCardapio });
   });
-});
+}
 
-el.listaGestaoCardapio.addEventListener("click", async (e) => {
-  const btnPreco = e.target.closest("[data-edit-preco]");
-  if (btnPreco) {
-    const item = estado.cardapio.find((p) => p.id === btnPreco.dataset.editPreco);
-    if (!item) return;
-    const novoValor = prompt(`Novo valor para "${item.nome}" (em R$):`, String(item.preco));
-    if (novoValor === null) return;
-    const convertido = Number(novoValor.replace(",", "."));
-    if (!Number.isNaN(convertido) && convertido > 0) {
-      const cardapioAtualizado = estado.cardapio.map((p) =>
-        p.id === item.id ? { ...p, preco: convertido } : p
+if (el.listaGestaoCardapio) {
+  el.listaGestaoCardapio.addEventListener("click", async (e) => {
+    const btnPreco = e.target.closest("[data-edit-preco]");
+    if (btnPreco) {
+      const item = estado.cardapio.find((p) => p.id === btnPreco.dataset.editPreco);
+      if (!item) return;
+      const digitado = prompt(`Novo preço para "${item.nome}":`, String(item.preco));
+      if (digitado === null) return;
+      const novoPreco = Number(String(digitado).replace(",", "."));
+      if (Number.isNaN(novoPreco) || novoPreco < 0) {
+        alert("Preço inválido.");
+        return;
+      }
+      const novoCardapio = estado.cardapio.map((p) =>
+        p.id === item.id ? { ...p, preco: novoPreco } : p
       );
-      await salvarCamposOperacionais({ cardapio: cardapioAtualizado });
+      await salvarCamposOperacionais({ cardapio: novoCardapio });
+      return;
     }
-    return;
-  }
 
-  const btnToggle = e.target.closest("[data-toggle-item]");
-  if (btnToggle) {
-    const item = estado.cardapio.find((p) => p.id === btnToggle.dataset.toggleItem);
-    if (!item) return;
-    const cardapioAtualizado = estado.cardapio.map((p) =>
-      p.id === item.id ? { ...p, disponivel: !p.disponivel } : p
-    );
-    await salvarCamposOperacionais({ cardapio: cardapioAtualizado });
-    return;
-  }
-
-  const btnDel = e.target.closest("[data-del-item]");
-  if (btnDel) {
-    const item = estado.cardapio.find((p) => p.id === btnDel.dataset.delItem);
-    if (!item) return;
-    if (!confirm(`Remover "${item.nome}" do cardápio?`)) return;
-    const cardapioAtualizado = estado.cardapio.filter((p) => p.id !== item.id);
-    estado.carrinhoQR = estado.carrinhoQR.filter((c) => c.id !== item.id);
-    renderizarCarrinhoQR();
-    await salvarCamposOperacionais({ cardapio: cardapioAtualizado });
-  }
-});
-
-el.formNovoColaborador.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const nome = el.inputNomeColaborador.value.trim();
-  const funcao = el.inputFuncaoColaborador.value.trim();
-  if (!nome || !funcao) return;
-
-  const colaboradoresAtualizados = [
-    ...estado.colaboradores,
-    {
-      id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-      nome,
-      funcao,
-      ativo: true
+    const btnToggle = e.target.closest("[data-toggle-item]");
+    if (btnToggle) {
+      const novoCardapio = estado.cardapio.map((p) =>
+        p.id === btnToggle.dataset.toggleItem ? { ...p, disponivel: !p.disponivel } : p
+      );
+      await salvarCamposOperacionais({ cardapio: novoCardapio });
+      return;
     }
-  ];
 
-  el.inputNomeColaborador.value = "";
-  el.inputFuncaoColaborador.value = "";
-  await salvarCamposOperacionais({ colaboradores: colaboradoresAtualizados });
-});
-
-el.listaColaboradores.addEventListener("click", async (e) => {
-  const btn = e.target.closest("[data-toggle-col]");
-  if (!btn) return;
-  const col = estado.colaboradores.find((c) => c.id === btn.dataset.toggleCol);
-  if (!col) return;
-
-  const colaboradoresAtualizados = estado.colaboradores.map((c) =>
-    c.id === col.id ? { ...c, ativo: !c.ativo } : c
-  );
-  await salvarCamposOperacionais({ colaboradores: colaboradoresAtualizados });
-});
-
-el.formLancamentoFisico.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const produto = estado.cardapio.find((p) => p.id === el.selectItemFisico.value && p.disponivel);
-  const qtd = Math.max(1, Number(el.inputQtdFisico.value) || 1);
-  const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
-  if (!produto) return;
-
-  const mesa = estado.mesaAtual;
-  const itensAtuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
-  itensAtuais.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    nome: produto.nome,
-    preco: produto.preco,
-    quantidade: qtd,
-    origem: "equipe_fisica",
-    responsavel,
-    hora: horaAtual(),
-    status: "ativo"
+    const btnDel = e.target.closest("[data-del-item]");
+    if (btnDel) {
+      const novoCardapio = estado.cardapio.filter((p) => p.id !== btnDel.dataset.delItem);
+      await salvarCamposOperacionais({ cardapio: novoCardapio });
+    }
   });
+}
 
-  el.inputQtdFisico.value = "1";
-  await salvarCamposOperacionais({ [`comandas.${mesa}`]: itensAtuais });
-});
+if (el.formNovoColaborador) {
+  el.formNovoColaborador.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = el.inputNomeColaborador.value.trim();
+    const funcao = el.inputFuncaoColaborador.value.trim() || "Atendimento";
+    if (!nome) return;
 
-el.comandaQuiosqueLista.addEventListener("click", async (e) => {
-  const btn = e.target.closest("[data-cancel-comanda]");
-  if (!btn) return;
+    const novosCols = [
+      ...estado.colaboradores,
+      { id: `col-${Date.now()}`, nome, funcao, ativo: true }
+    ];
+    el.inputNomeColaborador.value = "";
+    el.inputFuncaoColaborador.value = "";
+    await salvarCamposOperacionais({ colaboradores: novosCols });
+  });
+}
+
+if (el.listaColaboradores) {
+  el.listaColaboradores.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-toggle-col]");
+    if (!btn) return;
+    const novosCols = estado.colaboradores.map((c) =>
+      c.id === btn.dataset.toggleCol ? { ...c, ativo: !c.ativo } : c
+    );
+    await salvarCamposOperacionais({ colaboradores: novosCols });
+  });
+}
+
+if (el.formLancamentoFisico) {
+  el.formLancamentoFisico.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const itemId = el.selectItemFisico.value;
+    const qtd = Math.max(1, Number(el.inputQtdFisico.value) || 1);
+    const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
+    const produto = estado.cardapio.find((p) => p.id === itemId && p.disponivel);
+    if (!produto) return;
+
+    const mesa = estado.mesaAtual;
+    const atuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+    const novoItem = {
+      id: `fis-${Date.now()}`,
+      nome: produto.nome,
+      preco: produto.preco,
+      quantidade: qtd,
+      origem: "atendimento_fisico",
+      responsavel,
+      hora: horaAtual(),
+      status: "ativo"
+    };
+    el.inputQtdFisico.value = "1";
+    await salvarCamposOperacionais({
+      comandas: {
+        ...estado.comandas,
+        [mesa]: [...atuais, novoItem]
+      }
+    });
+  });
+}
+
+function cancelarItemDaComanda(itemId) {
   const mesa = estado.mesaAtual;
-  const itensMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
-  const alvo = itensMesa.find((it) => it.id === btn.dataset.cancelComanda);
-  if (!alvo || alvo.status === "cancelado") return;
-
-  const motivo = prompt(
-    `Motivo do cancelamento de "${alvo.nome}" (ex.: Erro de digitação, Desistência por demora):`,
-    "Erro de digitação"
-  );
-  if (motivo === null) return;
-
-  const atualizados = itensMesa.map((it) =>
-    it.id === alvo.id
+  const atuais = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
+  const motivo = prompt("Motivo do cancelamento (opcional):") || "Cancelado pelo quiosque";
+  const atualizados = atuais.map((it) =>
+    it.id === itemId
       ? {
           ...it,
           status: "cancelado",
@@ -1068,40 +1068,46 @@ el.comandaQuiosqueLista.addEventListener("click", async (e) => {
         }
       : it
   );
+  return salvarCamposOperacionais({
+    comandas: {
+      ...estado.comandas,
+      [mesa]: atualizados
+    }
+  });
+}
 
-  await salvarCamposOperacionais({ [`comandas.${mesa}`]: atualizados });
-});
+if (el.comandaQuiosqueLista) {
+  el.comandaQuiosqueLista.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-cancel-comanda]");
+    if (!btn) return;
+    await cancelarItemDaComanda(btn.dataset.cancelComanda);
+  });
+}
 
 document.addEventListener("click", async (e) => {
-  const btn = e.target.closest("#btn-fechar-comanda-mesa");
-  if (!btn) return;
-
+  const btnFechar = e.target.closest("#btn-fechar-comanda-mesa");
+  if (!btnFechar) return;
   const mesa = estado.mesaAtual;
-  const itensMesa = estado.comandas[mesa] || [];
-  if (!itensMesa.length) return;
-
-  const ativos = itensMesa.filter((it) => it.status !== "cancelado");
-  const cancelados = itensMesa.filter((it) => it.status === "cancelado");
-  const totalAtivo = ativos.reduce((acc, it) => acc + it.preco * it.quantidade, 0);
-
-  const resumo =
-    `Confirmar fechamento e limpeza da ${mesa}?\n\n` +
-    `• Total a receber (itens ativos): ${formatarMoeda(totalAtivo)}\n` +
-    `• Lançamentos ativos: ${ativos.length}\n` +
-    `• Lançamentos cancelados: ${cancelados.length}`;
-
-  if (!confirm(resumo)) return;
-
-  estado.carrinhoQR = [];
-  renderizarCarrinhoQR();
-  await salvarCamposOperacionais({ [`comandas.${mesa}`]: [] });
+  if (!confirm(`Fechar e limpar a comanda da ${mesa}?`)) return;
+  await salvarCamposOperacionais({
+    comandas: {
+      ...estado.comandas,
+      [mesa]: []
+    }
+  });
 });
 
 onAuthStateChanged(auth, async (user) => {
-  usuarioAdmin = user;
+  usuarioAdmin = user || null;
   atualizarPainelAuth();
-  await carregarTodosEstabelecimentos();
+  if (usuarioAdmin) {
+    await carregarTodosEstabelecimentos();
+  } else {
+    listaEstabelecimentos = [];
+    renderizarListaEstabelecimentosAdmin();
+  }
+  renderizarTudo();
 });
 
-renderizarTudo();
 assinarEstabelecimento();
+renderizarTudo();
