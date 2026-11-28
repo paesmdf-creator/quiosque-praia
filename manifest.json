@@ -1,15 +1,13 @@
 {
-  "id": "/quiosque-praia/",
-  "name": "Quiosques & Bares — Operação Litorânea",
-  "short_name": "Quiosque PWA",
-  "description": "Sistema multi-tenant para quiosques e bares com comanda espelhada, QR Code e gestão por setor.",
-  "start_url": "/quiosque-praia/",
-  "scope": "/quiosque-praia/",
+  "name": "Quiosque & Bar",
+  "short_name": "Quiosque",
+  "description": "Quiosque & Bar — Cardápio digital, pedido por QR Code e comanda espelhada",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "window-controls-overlay"],
   "orientation": "portrait-primary",
-  "background_color": "#f4f7f8",
-  "theme_color": "#0e4d64",
+  "background_color": "#0c3b52",
+  "theme_color": "#0c3b52",
   "icons": [
     {
       "src": "./icon-192.png",
