@@ -7,22 +7,23 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import {
   getFirestore,
+  collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
   onSnapshot,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-// Cole aqui os dados do seu app Web em Configurações do projeto > Seus apps
 const FIREBASE_CONFIG = {
-  apiKey: "COLE_SUA_API_KEY_AQUI",
+  apiKey: "AIzaSyCTJoIPCG0X6pNYZhk4c71rJYEkXRBBhvE",
   authDomain: "quiosque-praia-adm.firebaseapp.com",
   projectId: "quiosque-praia-adm",
   storageBucket: "quiosque-praia-adm.firebasestorage.app",
-  messagingSenderId: "COLE_SENDER_ID_AQUI",
-  appId: "COLE_APP_ID_AQUI"
+  messagingSenderId: "305279697863",
+  appId: "1:305279697863:web:864736674ccc3a797e0fe2"
 };
 
 const app = initializeApp(FIREBASE_CONFIG);
@@ -71,9 +72,40 @@ function obterEstabelecimentoInicial() {
   return sanitizarIdEstabelecimento(daUrl || salvo || "quiosque-beira-mar");
 }
 
+function dataMais30DiasISO() {
+  const d = new Date();
+  d.setDate(d.getDate() + 30);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatarDataBR(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Não definida";
+  const [ano, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+function statusRenovacao(iso, statusAssinatura) {
+  if (statusAssinatura === "inativo") {
+    return { texto: "Inativo / Suspenso", cor: "#991b1b" };
+  }
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return { texto: "Sem data", cor: "#475569" };
+  }
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const alvo = new Date(`${iso}T00:00:00`);
+  const diffDias = Math.ceil((alvo - hoje) / (1000 * 60 * 60 * 24));
+
+  if (diffDias < 0) return { texto: `Vencido há ${Math.abs(diffDias)}d`, cor: "#991b1b" };
+  if (diffDias === 0) return { texto: "Vence hoje", cor: "#b45309" };
+  if (diffDias <= 5) return { texto: `Vence em ${diffDias}d`, cor: "#b45309" };
+  return { texto: "Em dia", cor: "#166534" };
+}
+
 let estabelecimentoId = obterEstabelecimentoInicial();
 let usuarioAdmin = null;
 let unsubscribeDoc = null;
+let listaEstabelecimentos = [];
 
 function horaAtual() {
   const agora = new Date();
@@ -104,6 +136,11 @@ function estadoPadrao() {
       praiaUrl: "",
       ativo: true
     },
+    assinatura: {
+      plano: "Starter",
+      status: "ativo",
+      dataRenovacao: dataMais30DiasISO()
+    },
     categorias: [...CATEGORIAS_INICIAIS],
     cardapio: [...CARDAPIO_INICIAL],
     colaboradores: [...COLABORADORES_INICIAIS],
@@ -133,6 +170,10 @@ function normalizarDadosDocumento(raw = {}) {
     identidade: {
       ...base.identidade,
       ...(raw.identidade && typeof raw.identidade === "object" ? raw.identidade : {})
+    },
+    assinatura: {
+      ...base.assinatura,
+      ...(raw.assinatura && typeof raw.assinatura === "object" ? raw.assinatura : {})
     },
     categorias: categoriasUnificadas,
     cardapio: Array.isArray(raw.cardapio) && raw.cardapio.length ? raw.cardapio : base.cardapio,
@@ -176,7 +217,12 @@ const el = {
   inputNomeQuiosque: document.getElementById("input-nome-quiosque"),
   inputUrlLogo: document.getElementById("input-url-logo"),
   inputUrlPraia: document.getElementById("input-url-praia"),
+  selectPlanoAdmin: document.getElementById("select-plano-admin"),
+  selectStatusAssinatura: document.getElementById("select-status-assinatura"),
+  inputDataRenovacao: document.getElementById("input-data-renovacao"),
   btnSalvarIdentidade: document.getElementById("btn-salvar-identidade"),
+  btnAtualizarListaEstab: document.getElementById("btn-atualizar-lista-estab"),
+  listaEstabelecimentosAdmin: document.getElementById("lista-estabelecimentos-admin"),
   boxQrCentral: document.getElementById("box-qr-central"),
   formNovaCategoria: document.getElementById("form-nova-categoria"),
   inputNomeCategoria: document.getElementById("input-nome-categoria"),
@@ -202,6 +248,84 @@ function refEstabelecimento(id = estabelecimentoId) {
   return doc(db, "estabelecimentos", id);
 }
 
+function selecionarEstabelecimento(novoId) {
+  const idLimpo = sanitizarIdEstabelecimento(novoId);
+  estabelecimentoId = idLimpo;
+  localStorage.setItem("quiosque_praia_estab_ativo", estabelecimentoId);
+  const url = new URL(window.location.href);
+  url.searchParams.set("loja", estabelecimentoId);
+  window.history.replaceState({}, "", url.toString());
+  assinarEstabelecimento();
+  renderizarListaEstabelecimentosAdmin();
+}
+
+async function carregarTodosEstabelecimentos() {
+  if (!usuarioAdmin) {
+    listaEstabelecimentos = [];
+    renderizarListaEstabelecimentosAdmin();
+    return;
+  }
+
+  try {
+    const snap = await getDocs(collection(db, "estabelecimentos"));
+    const itens = [];
+    snap.forEach((docSnap) => {
+      const dados = normalizarDadosDocumento(docSnap.data());
+      itens.push({
+        id: docSnap.id,
+        nome: dados.identidade.nome || docSnap.id,
+        plano: dados.assinatura.plano || "Starter",
+        status: dados.assinatura.status || "ativo",
+        dataRenovacao: dados.assinatura.dataRenovacao || ""
+      });
+    });
+    itens.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    listaEstabelecimentos = itens;
+    renderizarListaEstabelecimentosAdmin();
+  } catch (err) {
+    console.error("Erro ao listar estabelecimentos:", err);
+  }
+}
+
+function renderizarListaEstabelecimentosAdmin() {
+  if (!el.listaEstabelecimentosAdmin) return;
+  if (!usuarioAdmin) {
+    el.listaEstabelecimentosAdmin.innerHTML = "";
+    return;
+  }
+
+  if (!listaEstabelecimentos.length) {
+    el.listaEstabelecimentosAdmin.innerHTML = `
+      <p class="dica-transparencia">Nenhum estabelecimento salvo ainda. Preencha os campos acima e clique em "Salvar Estabelecimento e Plano".</p>
+    `;
+    return;
+  }
+
+  el.listaEstabelecimentosAdmin.innerHTML = listaEstabelecimentos
+    .map((item) => {
+      const atual = item.id === estabelecimentoId;
+      const situacao = statusRenovacao(item.dataRenovacao, item.status);
+      return `
+        <div class="linha-comanda" style="${atual ? "border: 2px solid #0f766e;" : ""}">
+          <div>
+            <strong>${item.nome}</strong>
+            <div class="dica-transparencia" style="margin: 2px 0 0;">
+              ID: <code>${item.id}</code> • Plano: <strong>${item.plano}</strong>
+            </div>
+            <div class="dica-transparencia" style="margin: 2px 0 0;">
+              Renovação: <strong>${formatarDataBR(item.dataRenovacao)}</strong> •
+              <span style="color: ${situacao.cor}; font-weight: 700;">${situacao.texto}</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm ${atual ? "btn-destaque" : "btn-principal"}" data-abrir-estab="${item.id}">
+            ${atual ? "Em Edição" : "Abrir"}
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 async function salvarCamposOperacionais(campos) {
   try {
     await updateDoc(refEstabelecimento(), {
@@ -218,6 +342,7 @@ async function salvarCamposOperacionais(campos) {
         criadoEm: serverTimestamp(),
         atualizadoEm: serverTimestamp()
       });
+      await carregarTodosEstabelecimentos();
     } else {
       console.error("Erro ao salvar no Firestore:", err);
       alert("Não foi possível salvar no Firestore. Verifique a conexão e as regras.");
@@ -227,7 +352,7 @@ async function salvarCamposOperacionais(campos) {
 
 async function salvarIdentidadeExclusiva() {
   if (!usuarioAdmin) {
-    alert("Apenas o administrador geral autenticado pode alterar a identidade do estabelecimento.");
+    alert("Apenas o administrador geral autenticado pode alterar estabelecimentos e planos.");
     return;
   }
 
@@ -236,16 +361,16 @@ async function salvarIdentidadeExclusiva() {
     nome: el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar",
     logoUrl: el.inputUrlLogo.value.trim(),
     praiaUrl: el.inputUrlPraia.value.trim(),
-    ativo: true
+    ativo: (el.selectStatusAssinatura.value || "ativo") === "ativo"
+  };
+  const novaAssinatura = {
+    plano: el.selectPlanoAdmin.value || "Starter",
+    status: el.selectStatusAssinatura.value || "ativo",
+    dataRenovacao: el.inputDataRenovacao.value || dataMais30DiasISO()
   };
 
   if (novoId !== estabelecimentoId) {
-    estabelecimentoId = novoId;
-    localStorage.setItem("quiosque_praia_estab_ativo", estabelecimentoId);
-    const url = new URL(window.location.href);
-    url.searchParams.set("loja", estabelecimentoId);
-    window.history.replaceState({}, "", url.toString());
-    assinarEstabelecimento();
+    selecionarEstabelecimento(novoId);
   }
 
   const snap = await getDoc(refEstabelecimento(novoId));
@@ -253,17 +378,20 @@ async function salvarIdentidadeExclusiva() {
     await setDoc(refEstabelecimento(novoId), {
       ...estadoPadrao(),
       identidade: novaIdentidade,
+      assinatura: novaAssinatura,
       criadoEm: serverTimestamp(),
       atualizadoEm: serverTimestamp()
     });
   } else {
     await updateDoc(refEstabelecimento(novoId), {
       identidade: novaIdentidade,
+      assinatura: novaAssinatura,
       atualizadoEm: serverTimestamp()
     });
   }
 
-  alert(`Identidade de "${novoId}" salva no Firebase.`);
+  await carregarTodosEstabelecimentos();
+  alert(`Estabelecimento "${novaIdentidade.nome}" (${novoId}) salvo com sucesso.`);
 }
 
 function assinarEstabelecimento() {
@@ -319,7 +447,7 @@ function atualizarPainelAuth() {
   if (el.statusAuthAdmin) {
     el.statusAuthAdmin.textContent = logado
       ? `Administrador autenticado: ${usuarioAdmin.email}`
-      : "Status: Desconectado (apenas o administrador autenticado pode alterar a identidade).";
+      : "Status: Desconectado (apenas o administrador autenticado pode gerenciar lojas e planos).";
   }
 }
 
@@ -344,6 +472,7 @@ function garantirBotaoFecharMesa() {
 
 function aplicarIdentidade() {
   const { nome, logoUrl, praiaUrl } = estado.identidade;
+  const { plano, status, dataRenovacao } = estado.assinatura;
   el.tituloQuiosque.textContent = nome || "Quiosque Beira Mar";
 
   if (logoUrl && logoUrl.trim()) {
@@ -373,6 +502,15 @@ function aplicarIdentidade() {
   }
   if (document.activeElement !== el.inputUrlPraia) {
     el.inputUrlPraia.value = praiaUrl || "";
+  }
+  if (el.selectPlanoAdmin && document.activeElement !== el.selectPlanoAdmin) {
+    el.selectPlanoAdmin.value = plano || "Starter";
+  }
+  if (el.selectStatusAssinatura && document.activeElement !== el.selectStatusAssinatura) {
+    el.selectStatusAssinatura.value = status || "ativo";
+  }
+  if (el.inputDataRenovacao && document.activeElement !== el.inputDataRenovacao) {
+    el.inputDataRenovacao.value = dataRenovacao || "";
   }
 
   const urlEstab = new URL(window.location.href);
@@ -631,6 +769,7 @@ function renderizarTudo() {
   renderizarCarrinhoQR();
   renderizarComandaCompartilhada();
   renderizarModo();
+  renderizarListaEstabelecimentosAdmin();
 }
 
 if (el.formLoginAdmin) {
@@ -657,6 +796,18 @@ if (el.btnSairAdmin) {
 }
 
 el.btnSalvarIdentidade.addEventListener("click", salvarIdentidadeExclusiva);
+
+if (el.btnAtualizarListaEstab) {
+  el.btnAtualizarListaEstab.addEventListener("click", carregarTodosEstabelecimentos);
+}
+
+if (el.listaEstabelecimentosAdmin) {
+  el.listaEstabelecimentosAdmin.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-abrir-estab]");
+    if (!btn) return;
+    selecionarEstabelecimento(btn.dataset.abrirEstab);
+  });
+}
 
 el.seletorMesa.addEventListener("change", (e) => {
   estado.mesaAtual = e.target.value;
@@ -946,9 +1097,10 @@ document.addEventListener("click", async (e) => {
   await salvarCamposOperacionais({ [`comandas.${mesa}`]: [] });
 });
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   usuarioAdmin = user;
   atualizarPainelAuth();
+  await carregarTodosEstabelecimentos();
 });
 
 renderizarTudo();
