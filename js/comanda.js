@@ -1,9 +1,40 @@
-const STORAGE_KEY = "quiosque_praia_estado_v2";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+// Cole aqui os dados do seu app Web em Configurações do projeto > Seus apps
+const FIREBASE_CONFIG = {
+  apiKey: "COLE_SUA_API_KEY_AQUI",
+  authDomain: "quiosque-praia-adm.firebaseapp.com",
+  projectId: "quiosque-praia-adm",
+  storageBucket: "quiosque-praia-adm.firebasestorage.app",
+  messagingSenderId: "COLE_SENDER_ID_AQUI",
+  appId: "COLE_APP_ID_AQUI"
+};
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 const MESAS_PADRAO = Array.from({ length: 12 }, (_, i) => {
   const num = String(i + 1).padStart(2, "0");
   return `Mesa ${num}`;
 });
+
+const CATEGORIAS_INICIAIS = ["Bebidas", "Coquetéis", "Porções", "Lanches"];
 
 const CARDAPIO_INICIAL = [
   { id: "beb-1", categoria: "Bebidas", nome: "Água Mineral (500ml)", preco: 6.0, disponivel: true },
@@ -24,6 +55,26 @@ const COLABORADORES_INICIAIS = [
   { id: "col-1", nome: "Balcão / Caixa", funcao: "Atendimento Geral", ativo: true }
 ];
 
+function sanitizarIdEstabelecimento(raw) {
+  const limpo = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return limpo || "quiosque-beira-mar";
+}
+
+function obterEstabelecimentoInicial() {
+  const params = new URLSearchParams(window.location.search);
+  const daUrl = params.get("loja") || params.get("estabelecimento");
+  const salvo = localStorage.getItem("quiosque_praia_estab_ativo");
+  return sanitizarIdEstabelecimento(daUrl || salvo || "quiosque-beira-mar");
+}
+
+let estabelecimentoId = obterEstabelecimentoInicial();
+let usuarioAdmin = null;
+let unsubscribeDoc = null;
+
 function horaAtual() {
   const agora = new Date();
   return agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -33,55 +84,73 @@ function formatarMoeda(valor) {
   return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-function estadoInicial() {
+function normalizarCategoria(nome) {
+  return String(nome || "").trim().replace(/\s+/g, " ");
+}
+
+function criarComandasVazias() {
   const comandas = {};
   MESAS_PADRAO.forEach((mesa) => {
     comandas[mesa] = [];
   });
+  return comandas;
+}
 
+function estadoPadrao() {
   return {
     identidade: {
       nome: "Quiosque Beira Mar",
       logoUrl: "",
-      praiaUrl: ""
+      praiaUrl: "",
+      ativo: true
     },
-    mesaAtual: "Mesa 01",
-    categoriaAtiva: "Todas",
-    modoQuiosque: false,
+    categorias: [...CATEGORIAS_INICIAIS],
     cardapio: [...CARDAPIO_INICIAL],
     colaboradores: [...COLABORADORES_INICIAIS],
-    carrinhoQR: [],
-    comandas
+    comandas: criarComandasVazias()
   };
 }
 
-function carregarEstado() {
-  try {
-    const salvo = localStorage.getItem(STORAGE_KEY);
-    if (!salvo) return estadoInicial();
-    const parsed = JSON.parse(salvo);
-    const base = estadoInicial();
-    return {
-      ...base,
-      ...parsed,
-      identidade: { ...base.identidade, ...(parsed.identidade || {}) },
-      cardapio: Array.isArray(parsed.cardapio) && parsed.cardapio.length ? parsed.cardapio : base.cardapio,
-      colaboradores:
-        Array.isArray(parsed.colaboradores) && parsed.colaboradores.length
-          ? parsed.colaboradores
-          : base.colaboradores,
-      comandas: { ...base.comandas, ...(parsed.comandas || {}) }
-    };
-  } catch {
-    return estadoInicial();
-  }
+function normalizarDadosDocumento(raw = {}) {
+  const base = estadoPadrao();
+  const categoriasSalvas = Array.isArray(raw.categorias)
+    ? raw.categorias.map(normalizarCategoria).filter(Boolean)
+    : [];
+  const categoriasDoCardapio = Array.isArray(raw.cardapio)
+    ? raw.cardapio.map((item) => normalizarCategoria(item.categoria)).filter(Boolean)
+    : [];
+  const categoriasUnificadas = Array.from(
+    new Set([...CATEGORIAS_INICIAIS, ...categoriasSalvas, ...categoriasDoCardapio])
+  );
+
+  const comandasBase = criarComandasVazias();
+  const comandasRecebidas = raw.comandas && typeof raw.comandas === "object" ? raw.comandas : {};
+  Object.keys(comandasBase).forEach((mesa) => {
+    comandasBase[mesa] = Array.isArray(comandasRecebidas[mesa]) ? comandasRecebidas[mesa] : [];
+  });
+
+  return {
+    identidade: {
+      ...base.identidade,
+      ...(raw.identidade && typeof raw.identidade === "object" ? raw.identidade : {})
+    },
+    categorias: categoriasUnificadas,
+    cardapio: Array.isArray(raw.cardapio) && raw.cardapio.length ? raw.cardapio : base.cardapio,
+    colaboradores:
+      Array.isArray(raw.colaboradores) && raw.colaboradores.length
+        ? raw.colaboradores
+        : base.colaboradores,
+    comandas: comandasBase
+  };
 }
 
-let estado = carregarEstado();
-
-function salvarEstado() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
-}
+let estado = {
+  ...estadoPadrao(),
+  mesaAtual: "Mesa 01",
+  categoriaAtiva: "Todas",
+  modoQuiosque: false,
+  carrinhoQR: []
+};
 
 const el = {
   logoBox: document.getElementById("logo-quiosque-box"),
@@ -96,11 +165,22 @@ const el = {
   btnEnviarPedidoQR: document.getElementById("btn-enviar-pedido-qr"),
   comandaClienteLista: document.getElementById("comanda-cliente-lista"),
   comandaClienteTotal: document.getElementById("comanda-cliente-total"),
+  statusAuthAdmin: document.getElementById("status-auth-admin"),
+  formLoginAdmin: document.getElementById("form-login-admin"),
+  inputEmailAdmin: document.getElementById("input-email-admin"),
+  inputSenhaAdmin: document.getElementById("input-senha-admin"),
+  areaIdentidadeAdmin: document.getElementById("area-identidade-admin"),
+  labelEstabAtivo: document.getElementById("label-estab-ativo"),
+  btnSairAdmin: document.getElementById("btn-sair-admin"),
+  inputIdEstabelecimento: document.getElementById("input-id-estabelecimento"),
   inputNomeQuiosque: document.getElementById("input-nome-quiosque"),
   inputUrlLogo: document.getElementById("input-url-logo"),
   inputUrlPraia: document.getElementById("input-url-praia"),
   btnSalvarIdentidade: document.getElementById("btn-salvar-identidade"),
   boxQrCentral: document.getElementById("box-qr-central"),
+  formNovaCategoria: document.getElementById("form-nova-categoria"),
+  inputNomeCategoria: document.getElementById("input-nome-categoria"),
+  listaCategoriasGestao: document.getElementById("lista-categorias-gestao"),
   formNovoItem: document.getElementById("form-novo-item"),
   inputNomeItem: document.getElementById("input-nome-item"),
   selectCatItem: document.getElementById("select-cat-item"),
@@ -118,8 +198,133 @@ const el = {
   comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total")
 };
 
+function refEstabelecimento(id = estabelecimentoId) {
+  return doc(db, "estabelecimentos", id);
+}
+
+async function salvarCamposOperacionais(campos) {
+  try {
+    await updateDoc(refEstabelecimento(), {
+      ...campos,
+      atualizadoEm: serverTimestamp()
+    });
+  } catch (err) {
+    const snap = await getDoc(refEstabelecimento());
+    if (!snap.exists() && usuarioAdmin) {
+      const base = estadoPadrao();
+      await setDoc(refEstabelecimento(), {
+        ...base,
+        ...campos,
+        criadoEm: serverTimestamp(),
+        atualizadoEm: serverTimestamp()
+      });
+    } else {
+      console.error("Erro ao salvar no Firestore:", err);
+      alert("Não foi possível salvar no Firestore. Verifique a conexão e as regras.");
+    }
+  }
+}
+
+async function salvarIdentidadeExclusiva() {
+  if (!usuarioAdmin) {
+    alert("Apenas o administrador geral autenticado pode alterar a identidade do estabelecimento.");
+    return;
+  }
+
+  const novoId = sanitizarIdEstabelecimento(el.inputIdEstabelecimento.value);
+  const novaIdentidade = {
+    nome: el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar",
+    logoUrl: el.inputUrlLogo.value.trim(),
+    praiaUrl: el.inputUrlPraia.value.trim(),
+    ativo: true
+  };
+
+  if (novoId !== estabelecimentoId) {
+    estabelecimentoId = novoId;
+    localStorage.setItem("quiosque_praia_estab_ativo", estabelecimentoId);
+    const url = new URL(window.location.href);
+    url.searchParams.set("loja", estabelecimentoId);
+    window.history.replaceState({}, "", url.toString());
+    assinarEstabelecimento();
+  }
+
+  const snap = await getDoc(refEstabelecimento(novoId));
+  if (!snap.exists()) {
+    await setDoc(refEstabelecimento(novoId), {
+      ...estadoPadrao(),
+      identidade: novaIdentidade,
+      criadoEm: serverTimestamp(),
+      atualizadoEm: serverTimestamp()
+    });
+  } else {
+    await updateDoc(refEstabelecimento(novoId), {
+      identidade: novaIdentidade,
+      atualizadoEm: serverTimestamp()
+    });
+  }
+
+  alert(`Identidade de "${novoId}" salva no Firebase.`);
+}
+
+function assinarEstabelecimento() {
+  if (unsubscribeDoc) {
+    unsubscribeDoc();
+    unsubscribeDoc = null;
+  }
+
+  localStorage.setItem("quiosque_praia_estab_ativo", estabelecimentoId);
+  if (el.labelEstabAtivo) {
+    el.labelEstabAtivo.textContent = `Estabelecimento: ${estabelecimentoId}`;
+  }
+  if (el.inputIdEstabelecimento && document.activeElement !== el.inputIdEstabelecimento) {
+    el.inputIdEstabelecimento.value = estabelecimentoId;
+  }
+
+  unsubscribeDoc = onSnapshot(
+    refEstabelecimento(estabelecimentoId),
+    (snap) => {
+      if (snap.exists()) {
+        const dados = normalizarDadosDocumento(snap.data());
+        estado = {
+          ...estado,
+          ...dados,
+          categoriaAtiva:
+            estado.categoriaAtiva === "Todas" || dados.categorias.includes(estado.categoriaAtiva)
+              ? estado.categoriaAtiva
+              : "Todas"
+        };
+      } else {
+        estado = {
+          ...estado,
+          ...estadoPadrao(),
+          categoriaAtiva: "Todas"
+        };
+      }
+      renderizarTudo();
+    },
+    (err) => {
+      console.error("Erro ao ouvir estabelecimento no Firestore:", err);
+    }
+  );
+}
+
+function atualizarPainelAuth() {
+  const logado = Boolean(usuarioAdmin);
+  if (el.formLoginAdmin) {
+    el.formLoginAdmin.style.display = logado ? "none" : "flex";
+  }
+  if (el.areaIdentidadeAdmin) {
+    el.areaIdentidadeAdmin.style.display = logado ? "flex" : "none";
+  }
+  if (el.statusAuthAdmin) {
+    el.statusAuthAdmin.textContent = logado
+      ? `Administrador autenticado: ${usuarioAdmin.email}`
+      : "Status: Desconectado (apenas o administrador autenticado pode alterar a identidade).";
+  }
+}
+
 function garantirBotaoFecharMesa() {
-  if (!el.comandaQuiosqueTotal) return;
+  if (!el.comandaQuiosqueTotal) return null;
   let btnFechar = document.getElementById("btn-fechar-comanda-mesa");
   if (!btnFechar) {
     btnFechar = document.createElement("button");
@@ -160,14 +365,21 @@ function aplicarIdentidade() {
     document.body.style.removeProperty("--foto-praia");
   }
 
-  el.inputNomeQuiosque.value = nome || "";
-  el.inputUrlLogo.value = logoUrl || "";
-  el.inputUrlPraia.value = praiaUrl || "";
+  if (document.activeElement !== el.inputNomeQuiosque) {
+    el.inputNomeQuiosque.value = nome || "";
+  }
+  if (document.activeElement !== el.inputUrlLogo) {
+    el.inputUrlLogo.value = logoUrl || "";
+  }
+  if (document.activeElement !== el.inputUrlPraia) {
+    el.inputUrlPraia.value = praiaUrl || "";
+  }
 
-  const urlAtual = encodeURIComponent(window.location.href);
-  const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${urlAtual}`;
+  const urlEstab = new URL(window.location.href);
+  urlEstab.searchParams.set("loja", estabelecimentoId);
+  const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(urlEstab.toString())}`;
   el.boxQrCentral.innerHTML = `
-    <p style="font-weight:700;margin-bottom:8px;">QR Code Central do Quiosque</p>
+    <p style="font-weight:700;margin-bottom:8px;">QR Code Central (${estabelecimentoId})</p>
     <img src="${qrImg}" alt="QR Code Central" width="160" height="160" />
     <p class="dica-transparencia" style="margin-top:6px;">Aponte a câmera para abrir o cardápio e a comanda.</p>
   `;
@@ -180,10 +392,47 @@ function renderizarMesas() {
 }
 
 function renderizarCategorias() {
-  const botoes = el.barraCategorias.querySelectorAll(".cat-btn");
-  botoes.forEach((btn) => {
-    btn.classList.toggle("ativa", btn.dataset.cat === estado.categoriaAtiva);
-  });
+  const todasOpcoes = ["Todas", ...estado.categorias];
+  el.barraCategorias.innerHTML = todasOpcoes
+    .map((cat) => {
+      const ativa = cat === estado.categoriaAtiva ? "ativa" : "";
+      return `<button type="button" class="cat-btn ${ativa}" data-cat="${cat}">${cat}</button>`;
+    })
+    .join("");
+
+  if (el.selectCatItem) {
+    const valorAtual = el.selectCatItem.value;
+    el.selectCatItem.innerHTML = estado.categorias
+      .map((cat) => `<option value="${cat}">${cat}</option>`)
+      .join("");
+    if (valorAtual && estado.categorias.includes(valorAtual)) {
+      el.selectCatItem.value = valorAtual;
+    }
+  }
+
+  if (el.listaCategoriasGestao) {
+    el.listaCategoriasGestao.innerHTML = estado.categorias
+      .map((cat) => {
+        const qtdItens = estado.cardapio.filter((item) => item.categoria === cat).length;
+        const ehPadrao = CATEGORIAS_INICIAIS.includes(cat);
+        const btnRemover = ehPadrao
+          ? `<span class="dica-transparencia" style="margin:0;">Padrão</span>`
+          : `<button type="button" class="btn btn-sm" data-del-cat="${cat}">Remover</button>`;
+
+        return `
+          <div class="linha-comanda">
+            <div>
+              <strong>${cat}</strong>
+              <div class="dica-transparencia" style="margin:0;">
+                ${qtdItens} ${qtdItens === 1 ? "item" : "itens"} cadastrados
+              </div>
+            </div>
+            ${btnRemover}
+          </div>
+        `;
+      })
+      .join("");
+  }
 }
 
 function renderizarCardapioCliente() {
@@ -372,6 +621,7 @@ function renderizarModo() {
 
 function renderizarTudo() {
   garantirBotaoFecharMesa();
+  atualizarPainelAuth();
   aplicarIdentidade();
   renderizarMesas();
   renderizarCategorias();
@@ -383,15 +633,38 @@ function renderizarTudo() {
   renderizarModo();
 }
 
+if (el.formLoginAdmin) {
+  el.formLoginAdmin.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = el.inputEmailAdmin.value.trim();
+    const senha = el.inputSenhaAdmin.value;
+    if (!email || !senha) return;
+
+    try {
+      await signInWithEmailAndPassword(auth, email, senha);
+      el.inputSenhaAdmin.value = "";
+    } catch (err) {
+      console.error("Falha no login admin:", err);
+      alert("Não foi possível autenticar. Confira e-mail e senha cadastrados no Firebase Authentication.");
+    }
+  });
+}
+
+if (el.btnSairAdmin) {
+  el.btnSairAdmin.addEventListener("click", async () => {
+    await signOut(auth);
+  });
+}
+
+el.btnSalvarIdentidade.addEventListener("click", salvarIdentidadeExclusiva);
+
 el.seletorMesa.addEventListener("change", (e) => {
   estado.mesaAtual = e.target.value;
-  salvarEstado();
   renderizarComandaCompartilhada();
 });
 
 el.btnAlternarModo.addEventListener("click", () => {
   estado.modoQuiosque = !estado.modoQuiosque;
-  salvarEstado();
   renderizarModo();
 });
 
@@ -399,10 +672,52 @@ el.barraCategorias.addEventListener("click", (e) => {
   const btn = e.target.closest(".cat-btn");
   if (!btn) return;
   estado.categoriaAtiva = btn.dataset.cat;
-  salvarEstado();
   renderizarCategorias();
   renderizarCardapioCliente();
 });
+
+if (el.formNovaCategoria) {
+  el.formNovaCategoria.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nomeCat = normalizarCategoria(el.inputNomeCategoria.value);
+    if (!nomeCat) return;
+
+    const jaExiste = estado.categorias.some((c) => c.toLowerCase() === nomeCat.toLowerCase());
+    if (jaExiste) {
+      alert(`A categoria "${nomeCat}" já existe.`);
+      return;
+    }
+
+    const novasCategorias = [...estado.categorias, nomeCat];
+    el.inputNomeCategoria.value = "";
+    await salvarCamposOperacionais({ categorias: novasCategorias });
+    if (el.selectCatItem) {
+      el.selectCatItem.value = nomeCat;
+    }
+  });
+}
+
+if (el.listaCategoriasGestao) {
+  el.listaCategoriasGestao.addEventListener("click", async (e) => {
+    const btnDel = e.target.closest("[data-del-cat]");
+    if (!btnDel) return;
+    const cat = btnDel.dataset.delCat;
+    if (!cat || CATEGORIAS_INICIAIS.includes(cat)) return;
+
+    const temItens = estado.cardapio.some((item) => item.categoria === cat);
+    if (temItens) {
+      alert(`Não é possível remover "${cat}" porque há itens cadastrados nela.`);
+      return;
+    }
+
+    if (!confirm(`Remover a categoria "${cat}"?`)) return;
+    const novasCategorias = estado.categorias.filter((c) => c !== cat);
+    if (estado.categoriaAtiva === cat) {
+      estado.categoriaAtiva = "Todas";
+    }
+    await salvarCamposOperacionais({ categorias: novasCategorias });
+  });
+}
 
 el.listaCardapio.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-add-id]");
@@ -416,7 +731,6 @@ el.listaCardapio.addEventListener("click", (e) => {
   } else {
     estado.carrinhoQR.push({ id: produto.id, nome: produto.nome, preco: produto.preco, quantidade: 1 });
   }
-  salvarEstado();
   renderizarCarrinhoQR();
 });
 
@@ -425,17 +739,17 @@ el.carrinhoCliente.addEventListener("click", (e) => {
   if (!btn) return;
   const idx = Number(btn.dataset.remIdx);
   estado.carrinhoQR.splice(idx, 1);
-  salvarEstado();
   renderizarCarrinhoQR();
 });
 
-el.btnEnviarPedidoQR.addEventListener("click", () => {
+el.btnEnviarPedidoQR.addEventListener("click", async () => {
   if (!estado.carrinhoQR.length) return;
   const mesa = estado.mesaAtual;
   const hora = horaAtual();
+  const itensAtuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
 
   estado.carrinhoQR.forEach((item) => {
-    estado.comandas[mesa].push({
+    itensAtuais.push({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       nome: item.nome,
       preco: item.preco,
@@ -448,44 +762,41 @@ el.btnEnviarPedidoQR.addEventListener("click", () => {
   });
 
   estado.carrinhoQR = [];
-  salvarEstado();
   renderizarCarrinhoQR();
-  renderizarComandaCompartilhada();
+  await salvarCamposOperacionais({ [`comandas.${mesa}`]: itensAtuais });
 });
 
-el.btnSalvarIdentidade.addEventListener("click", () => {
-  estado.identidade = {
-    nome: el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar",
-    logoUrl: el.inputUrlLogo.value.trim(),
-    praiaUrl: el.inputUrlPraia.value.trim()
-  };
-  salvarEstado();
-  aplicarIdentidade();
-});
-
-el.formNovoItem.addEventListener("submit", (e) => {
+el.formNovoItem.addEventListener("submit", async (e) => {
   e.preventDefault();
   const nome = el.inputNomeItem.value.trim();
-  const categoria = el.selectCatItem.value;
+  const categoria = normalizarCategoria(el.selectCatItem.value) || estado.categorias[0] || "Bebidas";
   const preco = Number(el.inputPrecoItem.value);
   if (!nome || !preco || preco <= 0) return;
 
-  estado.cardapio.push({
-    id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-    categoria,
-    nome,
-    preco,
-    disponivel: true
-  });
+  const categoriasAtualizadas = estado.categorias.includes(categoria)
+    ? estado.categorias
+    : [...estado.categorias, categoria];
+
+  const cardapioAtualizado = [
+    ...estado.cardapio,
+    {
+      id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      categoria,
+      nome,
+      preco,
+      disponivel: true
+    }
+  ];
 
   el.inputNomeItem.value = "";
   el.inputPrecoItem.value = "";
-  salvarEstado();
-  renderizarCardapioCliente();
-  renderizarGestaoCardapio();
+  await salvarCamposOperacionais({
+    categorias: categoriasAtualizadas,
+    cardapio: cardapioAtualizado
+  });
 });
 
-el.listaGestaoCardapio.addEventListener("click", (e) => {
+el.listaGestaoCardapio.addEventListener("click", async (e) => {
   const btnPreco = e.target.closest("[data-edit-preco]");
   if (btnPreco) {
     const item = estado.cardapio.find((p) => p.id === btnPreco.dataset.editPreco);
@@ -494,10 +805,10 @@ el.listaGestaoCardapio.addEventListener("click", (e) => {
     if (novoValor === null) return;
     const convertido = Number(novoValor.replace(",", "."));
     if (!Number.isNaN(convertido) && convertido > 0) {
-      item.preco = convertido;
-      salvarEstado();
-      renderizarCardapioCliente();
-      renderizarGestaoCardapio();
+      const cardapioAtualizado = estado.cardapio.map((p) =>
+        p.id === item.id ? { ...p, preco: convertido } : p
+      );
+      await salvarCamposOperacionais({ cardapio: cardapioAtualizado });
     }
     return;
   }
@@ -506,10 +817,10 @@ el.listaGestaoCardapio.addEventListener("click", (e) => {
   if (btnToggle) {
     const item = estado.cardapio.find((p) => p.id === btnToggle.dataset.toggleItem);
     if (!item) return;
-    item.disponivel = !item.disponivel;
-    salvarEstado();
-    renderizarCardapioCliente();
-    renderizarGestaoCardapio();
+    const cardapioAtualizado = estado.cardapio.map((p) =>
+      p.id === item.id ? { ...p, disponivel: !p.disponivel } : p
+    );
+    await salvarCamposOperacionais({ cardapio: cardapioAtualizado });
     return;
   }
 
@@ -518,52 +829,56 @@ el.listaGestaoCardapio.addEventListener("click", (e) => {
     const item = estado.cardapio.find((p) => p.id === btnDel.dataset.delItem);
     if (!item) return;
     if (!confirm(`Remover "${item.nome}" do cardápio?`)) return;
-    estado.cardapio = estado.cardapio.filter((p) => p.id !== item.id);
+    const cardapioAtualizado = estado.cardapio.filter((p) => p.id !== item.id);
     estado.carrinhoQR = estado.carrinhoQR.filter((c) => c.id !== item.id);
-    salvarEstado();
-    renderizarCardapioCliente();
-    renderizarGestaoCardapio();
     renderizarCarrinhoQR();
+    await salvarCamposOperacionais({ cardapio: cardapioAtualizado });
   }
 });
 
-el.formNovoColaborador.addEventListener("submit", (e) => {
+el.formNovoColaborador.addEventListener("submit", async (e) => {
   e.preventDefault();
   const nome = el.inputNomeColaborador.value.trim();
   const funcao = el.inputFuncaoColaborador.value.trim();
   if (!nome || !funcao) return;
 
-  estado.colaboradores.push({
-    id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-    nome,
-    funcao,
-    ativo: true
-  });
+  const colaboradoresAtualizados = [
+    ...estado.colaboradores,
+    {
+      id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      nome,
+      funcao,
+      ativo: true
+    }
+  ];
 
   el.inputNomeColaborador.value = "";
   el.inputFuncaoColaborador.value = "";
-  salvarEstado();
-  renderizarColaboradores();
+  await salvarCamposOperacionais({ colaboradores: colaboradoresAtualizados });
 });
 
-el.listaColaboradores.addEventListener("click", (e) => {
+el.listaColaboradores.addEventListener("click", async (e) => {
   const btn = e.target.closest("[data-toggle-col]");
   if (!btn) return;
   const col = estado.colaboradores.find((c) => c.id === btn.dataset.toggleCol);
   if (!col) return;
-  col.ativo = !col.ativo;
-  salvarEstado();
-  renderizarColaboradores();
+
+  const colaboradoresAtualizados = estado.colaboradores.map((c) =>
+    c.id === col.id ? { ...c, ativo: !c.ativo } : c
+  );
+  await salvarCamposOperacionais({ colaboradores: colaboradoresAtualizados });
 });
 
-el.formLancamentoFisico.addEventListener("submit", (e) => {
+el.formLancamentoFisico.addEventListener("submit", async (e) => {
   e.preventDefault();
   const produto = estado.cardapio.find((p) => p.id === el.selectItemFisico.value && p.disponivel);
   const qtd = Math.max(1, Number(el.inputQtdFisico.value) || 1);
   const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
   if (!produto) return;
 
-  estado.comandas[estado.mesaAtual].push({
+  const mesa = estado.mesaAtual;
+  const itensAtuais = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+  itensAtuais.push({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     nome: produto.nome,
     preco: produto.preco,
@@ -575,32 +890,38 @@ el.formLancamentoFisico.addEventListener("submit", (e) => {
   });
 
   el.inputQtdFisico.value = "1";
-  salvarEstado();
-  renderizarComandaCompartilhada();
+  await salvarCamposOperacionais({ [`comandas.${mesa}`]: itensAtuais });
 });
 
-el.comandaQuiosqueLista.addEventListener("click", (e) => {
+el.comandaQuiosqueLista.addEventListener("click", async (e) => {
   const btn = e.target.closest("[data-cancel-comanda]");
   if (!btn) return;
-  const itensMesa = estado.comandas[estado.mesaAtual] || [];
-  const item = itensMesa.find((it) => it.id === btn.dataset.cancelComanda);
-  if (!item || item.status === "cancelado") return;
+  const mesa = estado.mesaAtual;
+  const itensMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+  const alvo = itensMesa.find((it) => it.id === btn.dataset.cancelComanda);
+  if (!alvo || alvo.status === "cancelado") return;
 
   const motivo = prompt(
-    `Motivo do cancelamento de "${item.nome}" (ex.: Erro de digitação, Desistência por demora):`,
+    `Motivo do cancelamento de "${alvo.nome}" (ex.: Erro de digitação, Desistência por demora):`,
     "Erro de digitação"
   );
   if (motivo === null) return;
 
-  item.status = "cancelado";
-  item.motivoCancelamento = motivo.trim() || "Cancelado pelo quiosque";
-  item.canceladoEm = horaAtual();
+  const atualizados = itensMesa.map((it) =>
+    it.id === alvo.id
+      ? {
+          ...it,
+          status: "cancelado",
+          motivoCancelamento: motivo.trim() || "Cancelado pelo quiosque",
+          canceladoEm: horaAtual()
+        }
+      : it
+  );
 
-  salvarEstado();
-  renderizarComandaCompartilhada();
+  await salvarCamposOperacionais({ [`comandas.${mesa}`]: atualizados });
 });
 
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
   const btn = e.target.closest("#btn-fechar-comanda-mesa");
   if (!btn) return;
 
@@ -620,11 +941,15 @@ document.addEventListener("click", (e) => {
 
   if (!confirm(resumo)) return;
 
-  estado.comandas[mesa] = [];
   estado.carrinhoQR = [];
-  salvarEstado();
   renderizarCarrinhoQR();
-  renderizarComandaCompartilhada();
+  await salvarCamposOperacionais({ [`comandas.${mesa}`]: [] });
+});
+
+onAuthStateChanged(auth, (user) => {
+  usuarioAdmin = user;
+  atualizarPainelAuth();
 });
 
 renderizarTudo();
+assinarEstabelecimento();
