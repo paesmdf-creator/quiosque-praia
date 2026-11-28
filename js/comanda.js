@@ -118,6 +118,25 @@ const el = {
   comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total")
 };
 
+function garantirBotaoFecharMesa() {
+  if (!el.comandaQuiosqueTotal) return;
+  let btnFechar = document.getElementById("btn-fechar-comanda-mesa");
+  if (!btnFechar) {
+    btnFechar = document.createElement("button");
+    btnFechar.type = "button";
+    btnFechar.id = "btn-fechar-comanda-mesa";
+    btnFechar.className = "btn btn-principal btn-cheio";
+    btnFechar.style.marginTop = "12px";
+    btnFechar.textContent = "Fechar e Limpar Comanda da Mesa";
+
+    const blocoTotalQuiosque = el.comandaQuiosqueTotal.closest(".total-comanda");
+    if (blocoTotalQuiosque && blocoTotalQuiosque.parentNode) {
+      blocoTotalQuiosque.insertAdjacentElement("afterend", btnFechar);
+    }
+  }
+  return btnFechar;
+}
+
 function aplicarIdentidade() {
   const { nome, logoUrl, praiaUrl } = estado.identidade;
   el.tituloQuiosque.textContent = nome || "Quiosque Beira Mar";
@@ -333,6 +352,12 @@ function renderizarComandaCompartilhada() {
 
   el.comandaClienteTotal.textContent = formatarMoeda(total);
   el.comandaQuiosqueTotal.textContent = formatarMoeda(total);
+
+  const btnFechar = garantirBotaoFecharMesa();
+  if (btnFechar) {
+    btnFechar.disabled = itensMesa.length === 0;
+    btnFechar.textContent = `Fechar e Limpar ${estado.mesaAtual}`;
+  }
 }
 
 function renderizarModo() {
@@ -346,6 +371,7 @@ function renderizarModo() {
 }
 
 function renderizarTudo() {
+  garantirBotaoFecharMesa();
   aplicarIdentidade();
   renderizarMesas();
   renderizarCategorias();
@@ -571,6 +597,33 @@ el.comandaQuiosqueLista.addEventListener("click", (e) => {
   item.canceladoEm = horaAtual();
 
   salvarEstado();
+  renderizarComandaCompartilhada();
+});
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("#btn-fechar-comanda-mesa");
+  if (!btn) return;
+
+  const mesa = estado.mesaAtual;
+  const itensMesa = estado.comandas[mesa] || [];
+  if (!itensMesa.length) return;
+
+  const ativos = itensMesa.filter((it) => it.status !== "cancelado");
+  const cancelados = itensMesa.filter((it) => it.status === "cancelado");
+  const totalAtivo = ativos.reduce((acc, it) => acc + it.preco * it.quantidade, 0);
+
+  const resumo =
+    `Confirmar fechamento e limpeza da ${mesa}?\n\n` +
+    `• Total a receber (itens ativos): ${formatarMoeda(totalAtivo)}\n` +
+    `• Lançamentos ativos: ${ativos.length}\n` +
+    `• Lançamentos cancelados: ${cancelados.length}`;
+
+  if (!confirm(resumo)) return;
+
+  estado.comandas[mesa] = [];
+  estado.carrinhoQR = [];
+  salvarEstado();
+  renderizarCarrinhoQR();
   renderizarComandaCompartilhada();
 });
 
