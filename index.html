@@ -1,747 +1,220 @@
-const STORAGE_KEY = "quiosque_praia_estado_v2";
-
-const MESAS_PADRAO = Array.from({ length: 12 }, (_, i) => {
-  const num = String(i + 1).padStart(2, "0");
-  return `Mesa ${num}`;
-});
-
-const CATEGORIAS_INICIAIS = ["Bebidas", "Coquetéis", "Porções", "Lanches"];
-
-const CARDAPIO_INICIAL = [
-  { id: "beb-1", categoria: "Bebidas", nome: "Água Mineral (500ml)", preco: 6.0, disponivel: true },
-  { id: "beb-2", categoria: "Bebidas", nome: "Água de Coco Gelada", preco: 10.0, disponivel: true },
-  { id: "beb-3", categoria: "Bebidas", nome: "Refrigerante Lata", preco: 7.0, disponivel: true },
-  { id: "beb-4", categoria: "Bebidas", nome: "Cerveja 600ml", preco: 16.0, disponivel: true },
-  { id: "coq-1", categoria: "Coquetéis", nome: "Caipirinha de Limão", preco: 22.0, disponivel: true },
-  { id: "coq-2", categoria: "Coquetéis", nome: "Caipirinha de Morango", preco: 25.0, disponivel: true },
-  { id: "coq-3", categoria: "Coquetéis", nome: "Drink Tropical (Sem Álcool)", preco: 19.0, disponivel: true },
-  { id: "por-1", categoria: "Porções", nome: "Batata Frita Crocante", preco: 34.0, disponivel: true },
-  { id: "por-2", categoria: "Porções", nome: "Isca de Peixe", preco: 54.0, disponivel: true },
-  { id: "por-3", categoria: "Porções", nome: "Camarão ao Alho e Óleo", preco: 68.0, disponivel: true },
-  { id: "lan-1", categoria: "Lanches", nome: "X-Burguer da Praia", preco: 28.0, disponivel: true },
-  { id: "lan-2", categoria: "Lanches", nome: "Beirute Frango com Catupiry", preco: 32.0, disponivel: true }
-];
-
-const COLABORADORES_INICIAIS = [
-  { id: "col-1", nome: "Balcão / Caixa", funcao: "Atendimento Geral", ativo: true }
-];
-
-function horaAtual() {
-  const agora = new Date();
-  return agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
-
-function formatarMoeda(valor) {
-  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function normalizarCategoria(nome) {
-  return String(nome || "").trim().replace(/\s+/g, " ");
-}
-
-function estadoInicial() {
-  const comandas = {};
-  MESAS_PADRAO.forEach((mesa) => {
-    comandas[mesa] = [];
-  });
-
-  return {
-    identidade: {
-      nome: "Quiosque Beira Mar",
-      logoUrl: "",
-      praiaUrl: ""
-    },
-    mesaAtual: "Mesa 01",
-    categorias: [...CATEGORIAS_INICIAIS],
-    categoriaAtiva: "Todas",
-    modoQuiosque: false,
-    cardapio: [...CARDAPIO_INICIAL],
-    colaboradores: [...COLABORADORES_INICIAIS],
-    carrinhoQR: [],
-    comandas
-  };
-}
-
-function carregarEstado() {
-  try {
-    const salvo = localStorage.getItem(STORAGE_KEY);
-    if (!salvo) return estadoInicial();
-    const parsed = JSON.parse(salvo);
-    const base = estadoInicial();
-
-    const categoriasSalvas = Array.isArray(parsed.categorias)
-      ? parsed.categorias.map(normalizarCategoria).filter(Boolean)
-      : [];
-    const categoriasDoCardapio = Array.isArray(parsed.cardapio)
-      ? parsed.cardapio.map((item) => normalizarCategoria(item.categoria)).filter(Boolean)
-      : [];
-    const categoriasUnificadas = Array.from(
-      new Set([...CATEGORIAS_INICIAIS, ...categoriasSalvas, ...categoriasDoCardapio])
-    );
-
-    const categoriaAtivaValida =
-      parsed.categoriaAtiva === "Todas" || categoriasUnificadas.includes(parsed.categoriaAtiva)
-        ? parsed.categoriaAtiva
-        : "Todas";
-
-    return {
-      ...base,
-      ...parsed,
-      identidade: { ...base.identidade, ...(parsed.identidade || {}) },
-      categorias: categoriasUnificadas,
-      categoriaAtiva: categoriaAtivaValida,
-      cardapio: Array.isArray(parsed.cardapio) && parsed.cardapio.length ? parsed.cardapio : base.cardapio,
-      colaboradores:
-        Array.isArray(parsed.colaboradores) && parsed.colaboradores.length
-          ? parsed.colaboradores
-          : base.colaboradores,
-      comandas: { ...base.comandas, ...(parsed.comandas || {}) }
-    };
-  } catch {
-    return estadoInicial();
-  }
-}
-
-let estado = carregarEstado();
-
-function salvarEstado() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
-}
-
-const el = {
-  logoBox: document.getElementById("logo-quiosque-box"),
-  tituloQuiosque: document.getElementById("nome-quiosque-titulo"),
-  seletorMesa: document.getElementById("seletor-mesa"),
-  btnAlternarModo: document.getElementById("btn-alternar-modo"),
-  visaoCliente: document.getElementById("visao-cliente"),
-  visaoQuiosque: document.getElementById("visao-quiosque"),
-  barraCategorias: document.getElementById("barra-categorias"),
-  listaCardapio: document.getElementById("lista-cardapio"),
-  carrinhoCliente: document.getElementById("carrinho-cliente"),
-  btnEnviarPedidoQR: document.getElementById("btn-enviar-pedido-qr"),
-  comandaClienteLista: document.getElementById("comanda-cliente-lista"),
-  comandaClienteTotal: document.getElementById("comanda-cliente-total"),
-  inputNomeQuiosque: document.getElementById("input-nome-quiosque"),
-  inputUrlLogo: document.getElementById("input-url-logo"),
-  inputUrlPraia: document.getElementById("input-url-praia"),
-  btnSalvarIdentidade: document.getElementById("btn-salvar-identidade"),
-  boxQrCentral: document.getElementById("box-qr-central"),
-  formNovaCategoria: document.getElementById("form-nova-categoria"),
-  inputNomeCategoria: document.getElementById("input-nome-categoria"),
-  listaCategoriasGestao: document.getElementById("lista-categorias-gestao"),
-  formNovoItem: document.getElementById("form-novo-item"),
-  inputNomeItem: document.getElementById("input-nome-item"),
-  selectCatItem: document.getElementById("select-cat-item"),
-  inputPrecoItem: document.getElementById("input-preco-item"),
-  listaGestaoCardapio: document.getElementById("lista-gestao-cardapio"),
-  formNovoColaborador: document.getElementById("form-novo-colaborador"),
-  inputNomeColaborador: document.getElementById("input-nome-colaborador"),
-  inputFuncaoColaborador: document.getElementById("input-funcao-colaborador"),
-  listaColaboradores: document.getElementById("lista-colaboradores"),
-  formLancamentoFisico: document.getElementById("form-lancamento-fisico"),
-  selectItemFisico: document.getElementById("select-item-fisico"),
-  inputQtdFisico: document.getElementById("input-qtd-fisico"),
-  selectColaboradorFisico: document.getElementById("select-colaborador-fisico"),
-  comandaQuiosqueLista: document.getElementById("comanda-quiosque-lista"),
-  comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total")
-};
-
-function garantirBotaoFecharMesa() {
-  if (!el.comandaQuiosqueTotal) return null;
-  let btnFechar = document.getElementById("btn-fechar-comanda-mesa");
-  if (!btnFechar) {
-    btnFechar = document.createElement("button");
-    btnFechar.type = "button";
-    btnFechar.id = "btn-fechar-comanda-mesa";
-    btnFechar.className = "btn btn-principal btn-cheio";
-    btnFechar.style.marginTop = "12px";
-    btnFechar.textContent = "Fechar e Limpar Comanda da Mesa";
-
-    const blocoTotalQuiosque = el.comandaQuiosqueTotal.closest(".total-comanda");
-    if (blocoTotalQuiosque && blocoTotalQuiosque.parentNode) {
-      blocoTotalQuiosque.insertAdjacentElement("afterend", btnFechar);
-    }
-  }
-  return btnFechar;
-}
-
-function aplicarIdentidade() {
-  const { nome, logoUrl, praiaUrl } = estado.identidade;
-  el.tituloQuiosque.textContent = nome || "Quiosque Beira Mar";
-
-  if (logoUrl && logoUrl.trim()) {
-    el.logoBox.innerHTML = `<img src="${logoUrl.trim()}" alt="Logo do quiosque" />`;
-  } else {
-    const iniciais =
-      (nome || "QB")
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p[0] || "")
-        .join("")
-        .toUpperCase() || "QB";
-    el.logoBox.innerHTML = `<span>${iniciais}</span>`;
-  }
-
-  if (praiaUrl && praiaUrl.trim()) {
-    document.body.style.setProperty("--foto-praia", `url("${praiaUrl.trim()}")`);
-  } else {
-    document.body.style.removeProperty("--foto-praia");
-  }
-
-  el.inputNomeQuiosque.value = nome || "";
-  el.inputUrlLogo.value = logoUrl || "";
-  el.inputUrlPraia.value = praiaUrl || "";
-
-  const urlAtual = encodeURIComponent(window.location.href);
-  const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${urlAtual}`;
-  el.boxQrCentral.innerHTML = `
-    <p style="font-weight:700;margin-bottom:8px;">QR Code Central do Quiosque</p>
-    <img src="${qrImg}" alt="QR Code Central" width="160" height="160" />
-    <p class="dica-transparencia" style="margin-top:6px;">Aponte a câmera para abrir o cardápio e a comanda.</p>
-  `;
-}
-
-function renderizarMesas() {
-  el.seletorMesa.innerHTML = MESAS_PADRAO.map(
-    (m) => `<option value="${m}" ${m === estado.mesaAtual ? "selected" : ""}>${m}</option>`
-  ).join("");
-}
-
-function renderizarCategorias() {
-  const todasOpcoes = ["Todas", ...estado.categorias];
-  el.barraCategorias.innerHTML = todasOpcoes
-    .map((cat) => {
-      const ativa = cat === estado.categoriaAtiva ? "ativa" : "";
-      return `<button type="button" class="cat-btn ${ativa}" data-cat="${cat}">${cat}</button>`;
-    })
-    .join("");
-
-  if (el.selectCatItem) {
-    const valorAtual = el.selectCatItem.value;
-    el.selectCatItem.innerHTML = estado.categorias
-      .map((cat) => `<option value="${cat}">${cat}</option>`)
-      .join("");
-    if (valorAtual && estado.categorias.includes(valorAtual)) {
-      el.selectCatItem.value = valorAtual;
-    }
-  }
-
-  if (el.listaCategoriasGestao) {
-    el.listaCategoriasGestao.innerHTML = estado.categorias
-      .map((cat) => {
-        const qtdItens = estado.cardapio.filter((item) => item.categoria === cat).length;
-        const ehPadrao = CATEGORIAS_INICIAIS.includes(cat);
-        const btnRemover = ehPadrao
-          ? `<span class="dica-transparencia" style="margin:0;">Padrão</span>`
-          : `<button type="button" class="btn btn-sm" data-del-cat="${cat}">Remover</button>`;
-
-        return `
-          <div class="linha-comanda">
-            <div>
-              <strong>${cat}</strong>
-              <div class="dica-transparencia" style="margin:0;">
-                ${qtdItens} ${qtdItens === 1 ? "item" : "itens"} cadastrados
-              </div>
-            </div>
-            ${btnRemover}
-          </div>
-        `;
-      })
-      .join("");
-  }
-}
-
-function renderizarCardapioCliente() {
-  const itensFiltrados = estado.cardapio.filter((item) => {
-    if (!item.disponivel) return false;
-    return estado.categoriaAtiva === "Todas" || item.categoria === estado.categoriaAtiva;
-  });
-
-  if (!itensFiltrados.length) {
-    el.listaCardapio.innerHTML = `<p class="dica-transparencia">Nenhum item disponível nesta categoria no momento.</p>`;
-    return;
-  }
-
-  el.listaCardapio.innerHTML = itensFiltrados
-    .map(
-      (item) => `
-      <article class="item-cardapio">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiosque &amp; Bar — Comanda e Cardápio</title>
+  <link rel="stylesheet" href="css/estilo.css" />
+</head>
+<body class="bg-praia">
+  <div class="overlay-praia">
+    <header class="topo-quiosque">
+      <div class="marca-quiosque">
+        <div id="logo-quiosque-box" class="logo-box" title="Logo do quiosque">
+          <span id="logo-quiosque-texto">QB</span>
+        </div>
         <div>
-          <span class="item-cat">${item.categoria}</span>
-          <h3 class="item-nome">${item.nome}</h3>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="item-preco">${formatarMoeda(item.preco)}</span>
-          <button type="button" class="btn btn-principal btn-sm" data-add-id="${item.id}">
-            + Pedir
-          </button>
-        </div>
-      </article>
-    `
-    )
-    .join("");
-}
-
-function renderizarGestaoCardapio() {
-  el.listaGestaoCardapio.innerHTML = estado.cardapio
-    .map(
-      (item) => `
-      <div class="linha-comanda">
-        <div>
-          <strong>${item.nome}</strong>
-          <div class="dica-transparencia" style="margin:0;">
-            ${item.categoria} • ${formatarMoeda(item.preco)} • ${item.disponivel ? "Ativo" : "Pausado"}
-          </div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" data-edit-preco="${item.id}">Preço</button>
-          <button type="button" class="btn btn-sm ${item.disponivel ? "btn-destaque" : "btn-principal"}" data-toggle-item="${item.id}">
-            ${item.disponivel ? "Pausar" : "Ativar"}
-          </button>
-          <button type="button" class="btn btn-sm" data-del-item="${item.id}">Remover</button>
+          <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
+          <p id="subtitulo-quiosque">Cardápio digital, QR Code e comanda compartilhada</p>
         </div>
       </div>
-    `
-    )
-    .join("");
 
-  const itensDisponiveis = estado.cardapio.filter((item) => item.disponivel);
-  el.selectItemFisico.innerHTML = itensDisponiveis.length
-    ? itensDisponiveis
-        .map((item) => `<option value="${item.id}">${item.nome} — ${formatarMoeda(item.preco)}</option>`)
-        .join("")
-    : `<option value="">Nenhum item ativo no cardápio</option>`;
-}
-
-function renderizarColaboradores() {
-  const ativos = estado.colaboradores.filter((c) => c.ativo);
-
-  el.listaColaboradores.innerHTML = estado.colaboradores
-    .map(
-      (col) => `
-      <div class="linha-comanda">
-        <div>
-          <strong>${col.nome}</strong>
-          <div class="dica-transparencia" style="margin:0;">
-            ${col.funcao} • ${col.ativo ? "Ativo" : "Afastado"}
-          </div>
-        </div>
-        <button type="button" class="btn btn-sm" data-toggle-col="${col.id}">
-          ${col.ativo ? "Desativar" : "Ativar"}
+      <div class="controles-topo">
+        <label class="campo-inline">
+          <span>Mesa:</span>
+          <select id="seletor-mesa"></select>
+        </label>
+        <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
+          Ver Painel do Quiosque
         </button>
       </div>
-    `
-    )
-    .join("");
+    </header>
 
-  el.selectColaboradorFisico.innerHTML = ativos.length
-    ? ativos.map((col) => `<option value="${col.nome} (${col.funcao})">${col.nome} — ${col.funcao}</option>`).join("")
-    : `<option value="Atendimento Físico">Atendimento Físico</option>`;
-}
+    <main class="container-principal">
+      <!-- VISÃO DO CLIENTE (QR CODE / MESA) -->
+      <section id="visao-cliente" class="painel-ativo">
+        <div class="barra-categorias" id="barra-categorias"></div>
 
-function renderizarCarrinhoQR() {
-  if (!estado.carrinhoQR.length) {
-    el.carrinhoCliente.innerHTML = `<p class="dica-transparencia">Nenhum item selecionado ainda.</p>`;
-    return;
-  }
+        <div class="grade-conteudo">
+          <div class="coluna-cardapio">
+            <h2>Cardápio</h2>
+            <div id="lista-cardapio" class="lista-itens"></div>
+          </div>
 
-  el.carrinhoCliente.innerHTML = estado.carrinhoQR
-    .map(
-      (item, idx) => `
-      <div class="linha-comanda">
-        <div>
-          <strong>${item.quantidade}x ${item.nome}</strong>
-          <div class="dica-transparencia" style="margin:0;">${formatarMoeda(item.preco * item.quantidade)}</div>
+          <aside class="coluna-comanda">
+            <div class="cartao-bloco">
+              <h2>Seu Pedido Atual (QR)</h2>
+              <div id="carrinho-cliente" class="lista-simples"></div>
+              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio">
+                Enviar Pedido para a Comanda
+              </button>
+            </div>
+
+            <div class="cartao-bloco">
+              <h2>Comanda Compartilhada da Mesa</h2>
+              <p class="dica-transparencia">
+                Inclui pedidos enviados pelo QR Code e lançamentos físicos da equipe.
+              </p>
+              <div id="comanda-cliente-lista" class="lista-simples"></div>
+              <div class="total-comanda">
+                <span>Total da Mesa:</span>
+                <strong id="comanda-cliente-total">R$ 0,00</strong>
+              </div>
+            </div>
+          </aside>
         </div>
-        <button type="button" class="btn btn-sm" data-rem-idx="${idx}">Remover</button>
-      </div>
-    `
-    )
-    .join("");
-}
+      </section>
 
-function montarLinhaComanda(it, permitirCancelar) {
-  const cancelado = it.status === "cancelado";
-  const ehQR = it.origem === "qr_cliente";
-  const rotuloOrigem = ehQR ? "Via QR Cliente" : "Atendimento Físico";
-  const classeTag = ehQR ? "tag-qr" : "tag-equipe";
-  const infoCancel = cancelado
-    ? `<div class="dica-transparencia" style="margin:2px 0 0;color:#991b1b;font-weight:600;">
-         CANCELADO (${it.motivoCancelamento || "Cancelado pelo quiosque"}${it.canceladoEm ? ` • ${it.canceladoEm}` : ""})
-       </div>`
-    : "";
+      <!-- VISÃO DO QUIOSQUE / EQUIPE -->
+      <section id="visao-quiosque" class="painel-oculto">
+        <div class="grade-conteudo">
+          <div class="coluna-comanda">
+            <div class="cartao-bloco">
+              <h2>Acesso Exclusivo — Identidade do Estabelecimento</h2>
+              <p id="status-auth-admin" class="dica-transparencia">
+                Status: Desconectado (apenas o administrador autenticado pode alterar a identidade).
+              </p>
 
-  let acaoDireita = "";
-  if (permitirCancelar) {
-    acaoDireita = cancelado
-      ? `<span class="dica-transparencia" style="margin:0;font-weight:700;">Cancelado</span>`
-      : `<button type="button" class="btn btn-sm" data-cancel-comanda="${it.id}">Cancelar</button>`;
-  } else if (cancelado) {
-    acaoDireita = `<span class="dica-transparencia" style="margin:0;color:#991b1b;font-weight:700;">Cancelado</span>`;
-  }
+              <form id="form-login-admin" class="form-stack">
+                <label class="campo">
+                  <span>E-mail do Administrador Geral</span>
+                  <input type="email" id="input-email-admin" placeholder="paesmdf@gmail.com" required />
+                </label>
+                <label class="campo">
+                  <span>Senha do Administrador Geral</span>
+                  <input type="password" id="input-senha-admin" placeholder="••••••••" required />
+                </label>
+                <button type="submit" id="btn-entrar-admin" class="btn btn-principal">
+                  Entrar como Administrador Geral
+                </button>
+              </form>
 
-  return `
-    <div class="linha-comanda" style="${cancelado ? "opacity:0.78;" : ""}">
-      <div>
-        <strong style="${cancelado ? "text-decoration:line-through;" : ""}">${it.quantidade}x ${it.nome}</strong>
-        <div class="dica-transparencia" style="margin:0;">
-          ${it.responsavel} • ${it.hora}
+              <div id="area-identidade-admin" class="form-stack" style="display: none; margin-top: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <strong id="label-estab-ativo">Estabelecimento: quiosque-beira-mar</strong>
+                  <button type="button" id="btn-sair-admin" class="btn btn-sm">Sair</button>
+                </div>
+
+                <label class="campo">
+                  <span>ID do Estabelecimento (URL ?loja=...)</span>
+                  <input type="text" id="input-id-estabelecimento" placeholder="quiosque-beira-mar" />
+                </label>
+                <label class="campo">
+                  <span>Nome do Quiosque ou Bar</span>
+                  <input type="text" id="input-nome-quiosque" placeholder="Ex: Quiosque Sol &amp; Mar" />
+                </label>
+                <label class="campo">
+                  <span>URL da Imagem / Logo da Marca</span>
+                  <input type="url" id="input-url-logo" placeholder="https://..." />
+                </label>
+                <label class="campo">
+                  <span>URL da Foto de Praia (Fundo estilo WhatsApp)</span>
+                  <input type="url" id="input-url-praia" placeholder="https://..." />
+                </label>
+                <button type="button" id="btn-salvar-identidade" class="btn btn-principal">
+                  Salvar Identidade no Firebase
+                </button>
+              </div>
+
+              <div id="box-qr-central" class="box-qr"></div>
+            </div>
+
+            <div class="cartao-bloco">
+              <h2>Categorias do Cardápio</h2>
+              <form id="form-nova-categoria" class="form-stack">
+                <label class="campo">
+                  <span>Nova Categoria</span>
+                  <input type="text" id="input-nome-categoria" placeholder="Ex: Sobremesas, Caldos, Sucos" required />
+                </label>
+                <button type="submit" class="btn btn-principal">
+                  Criar Categoria
+                </button>
+              </form>
+
+              <h3 style="margin-top: 18px; margin-bottom: 8px;">Categorias Ativas</h3>
+              <div id="lista-categorias-gestao" class="lista-simples"></div>
+            </div>
+
+            <div class="cartao-bloco">
+              <h2>Personalizar Cardápio (Produtos e Valores)</h2>
+              <form id="form-novo-item" class="form-stack">
+                <label class="campo">
+                  <span>Nome do Produto ou Serviço</span>
+                  <input type="text" id="input-nome-item" placeholder="Ex: Porção de Lula a Dorê" required />
+                </label>
+                <label class="campo">
+                  <span>Categoria</span>
+                  <select id="select-cat-item"></select>
+                </label>
+                <label class="campo">
+                  <span>Valor (R$)</span>
+                  <input type="number" id="input-preco-item" step="0.50" min="0.50" placeholder="38.00" required />
+                </label>
+                <button type="submit" class="btn btn-principal">
+                  Adicionar ao Cardápio
+                </button>
+              </form>
+
+              <h3 style="margin-top: 18px; margin-bottom: 8px;">Itens Cadastrados</h3>
+              <div id="lista-gestao-cardapio" class="lista-simples"></div>
+            </div>
+
+            <div class="cartao-bloco">
+              <h2>Catalogar Colaboradores</h2>
+              <form id="form-novo-colaborador" class="form-stack">
+                <label class="campo">
+                  <span>Nome do Colaborador</span>
+                  <input type="text" id="input-nome-colaborador" placeholder="Ex: Rafael" required />
+                </label>
+                <label class="campo">
+                  <span>Função / Setor</span>
+                  <input type="text" id="input-funcao-colaborador" placeholder="Ex: Garçom, Barman, Caixa" required />
+                </label>
+                <button type="submit" class="btn btn-principal">
+                  Cadastrar Colaborador
+                </button>
+              </form>
+
+              <h3 style="margin-top: 18px; margin-bottom: 8px;">Equipe do Quiosque</h3>
+              <div id="lista-colaboradores" class="lista-simples"></div>
+            </div>
+          </div>
+
+          <div class="cartao-bloco">
+            <h2>Lançamento Físico na Comanda da Mesa</h2>
+            <p class="dica-transparencia">
+              Itens lançados aqui entram na mesma comanda visível ao cliente.
+            </p>
+            <form id="form-lancamento-fisico" class="form-stack">
+              <label class="campo">
+                <span>Item do Cardápio ou Serviço</span>
+                <select id="select-item-fisico"></select>
+              </label>
+              <label class="campo">
+                <span>Quantidade</span>
+                <input type="number" id="input-qtd-fisico" min="1" value="1" required />
+              </label>
+              <label class="campo">
+                <span>Colaborador Responsável</span>
+                <select id="select-colaborador-fisico"></select>
+              </label>
+              <button type="submit" class="btn btn-destaque">
+                Lançar na Comanda da Mesa
+              </button>
+            </form>
+
+            <h3 style="margin-top: 20px; margin-bottom: 8px;">Comanda Espelhada da Mesa</h3>
+            <div id="comanda-quiosque-lista" class="lista-simples"></div>
+            <div class="total-comanda">
+              <span>Total da Mesa:</span>
+              <strong id="comanda-quiosque-total">R$ 0,00</strong>
+            </div>
+          </div>
         </div>
-        <span class="tag-origem ${classeTag}">${rotuloOrigem}</span>
-        ${infoCancel}
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-        <strong style="${cancelado ? "text-decoration:line-through;color:#64748b;" : ""}">
-          ${cancelado ? "R$ 0,00" : formatarMoeda(it.preco * it.quantidade)}
-        </strong>
-        ${acaoDireita}
-      </div>
-    </div>
-  `;
-}
+      </section>
+    </main>
+  </div>
 
-function renderizarComandaCompartilhada() {
-  const itensMesa = estado.comandas[estado.mesaAtual] || [];
-  const total = itensMesa
-    .filter((it) => it.status !== "cancelado")
-    .reduce((acc, it) => acc + it.preco * it.quantidade, 0);
-
-  const vazioHtml = `<p class="dica-transparencia">Comanda da ${estado.mesaAtual} vazia no momento.</p>`;
-  el.comandaClienteLista.innerHTML = itensMesa.length
-    ? itensMesa.map((it) => montarLinhaComanda(it, false)).join("")
-    : vazioHtml;
-
-  el.comandaQuiosqueLista.innerHTML = itensMesa.length
-    ? itensMesa.map((it) => montarLinhaComanda(it, true)).join("")
-    : vazioHtml;
-
-  el.comandaClienteTotal.textContent = formatarMoeda(total);
-  el.comandaQuiosqueTotal.textContent = formatarMoeda(total);
-
-  const btnFechar = garantirBotaoFecharMesa();
-  if (btnFechar) {
-    btnFechar.disabled = itensMesa.length === 0;
-    btnFechar.textContent = `Fechar e Limpar ${estado.mesaAtual}`;
-  }
-}
-
-function renderizarModo() {
-  el.visaoCliente.classList.toggle("painel-ativo", !estado.modoQuiosque);
-  el.visaoCliente.classList.toggle("painel-oculto", estado.modoQuiosque);
-  el.visaoQuiosque.classList.toggle("painel-ativo", estado.modoQuiosque);
-  el.visaoQuiosque.classList.toggle("painel-oculto", !estado.modoQuiosque);
-  el.btnAlternarModo.textContent = estado.modoQuiosque
-    ? "Ver Visão do Cliente (QR)"
-    : "Ver Painel do Quiosque";
-}
-
-function renderizarTudo() {
-  garantirBotaoFecharMesa();
-  aplicarIdentidade();
-  renderizarMesas();
-  renderizarCategorias();
-  renderizarCardapioCliente();
-  renderizarGestaoCardapio();
-  renderizarColaboradores();
-  renderizarCarrinhoQR();
-  renderizarComandaCompartilhada();
-  renderizarModo();
-}
-
-el.seletorMesa.addEventListener("change", (e) => {
-  estado.mesaAtual = e.target.value;
-  salvarEstado();
-  renderizarComandaCompartilhada();
-});
-
-el.btnAlternarModo.addEventListener("click", () => {
-  estado.modoQuiosque = !estado.modoQuiosque;
-  salvarEstado();
-  renderizarModo();
-});
-
-el.barraCategorias.addEventListener("click", (e) => {
-  const btn = e.target.closest(".cat-btn");
-  if (!btn) return;
-  estado.categoriaAtiva = btn.dataset.cat;
-  salvarEstado();
-  renderizarCategorias();
-  renderizarCardapioCliente();
-});
-
-if (el.formNovaCategoria) {
-  el.formNovaCategoria.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const nomeCat = normalizarCategoria(el.inputNomeCategoria.value);
-    if (!nomeCat) return;
-
-    const jaExiste = estado.categorias.some((c) => c.toLowerCase() === nomeCat.toLowerCase());
-    if (jaExiste) {
-      alert(`A categoria "${nomeCat}" já existe.`);
-      return;
-    }
-
-    estado.categorias.push(nomeCat);
-    if (el.selectCatItem) {
-      el.selectCatItem.value = nomeCat;
-    }
-    el.inputNomeCategoria.value = "";
-    salvarEstado();
-    renderizarCategorias();
-  });
-}
-
-if (el.listaCategoriasGestao) {
-  el.listaCategoriasGestao.addEventListener("click", (e) => {
-    const btnDel = e.target.closest("[data-del-cat]");
-    if (!btnDel) return;
-    const cat = btnDel.dataset.delCat;
-    if (!cat || CATEGORIAS_INICIAIS.includes(cat)) return;
-
-    const temItens = estado.cardapio.some((item) => item.categoria === cat);
-    if (temItens) {
-      alert(`Não é possível remover "${cat}" porque há itens cadastrados nela. Altere ou remova os itens antes.`);
-      return;
-    }
-
-    if (!confirm(`Remover a categoria "${cat}"?`)) return;
-    estado.categorias = estado.categorias.filter((c) => c !== cat);
-    if (estado.categoriaAtiva === cat) {
-      estado.categoriaAtiva = "Todas";
-    }
-    salvarEstado();
-    renderizarCategorias();
-    renderizarCardapioCliente();
-  });
-}
-
-el.listaCardapio.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-add-id]");
-  if (!btn) return;
-  const produto = estado.cardapio.find((p) => p.id === btn.dataset.addId && p.disponivel);
-  if (!produto) return;
-
-  const existente = estado.carrinhoQR.find((c) => c.id === produto.id);
-  if (existente) {
-    existente.quantidade += 1;
-  } else {
-    estado.carrinhoQR.push({ id: produto.id, nome: produto.nome, preco: produto.preco, quantidade: 1 });
-  }
-  salvarEstado();
-  renderizarCarrinhoQR();
-});
-
-el.carrinhoCliente.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-rem-idx]");
-  if (!btn) return;
-  const idx = Number(btn.dataset.remIdx);
-  estado.carrinhoQR.splice(idx, 1);
-  salvarEstado();
-  renderizarCarrinhoQR();
-});
-
-el.btnEnviarPedidoQR.addEventListener("click", () => {
-  if (!estado.carrinhoQR.length) return;
-  const mesa = estado.mesaAtual;
-  const hora = horaAtual();
-
-  estado.carrinhoQR.forEach((item) => {
-    estado.comandas[mesa].push({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      nome: item.nome,
-      preco: item.preco,
-      quantidade: item.quantidade,
-      origem: "qr_cliente",
-      responsavel: `Cliente (${mesa})`,
-      hora,
-      status: "ativo"
-    });
-  });
-
-  estado.carrinhoQR = [];
-  salvarEstado();
-  renderizarCarrinhoQR();
-  renderizarComandaCompartilhada();
-});
-
-el.btnSalvarIdentidade.addEventListener("click", () => {
-  estado.identidade = {
-    nome: el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar",
-    logoUrl: el.inputUrlLogo.value.trim(),
-    praiaUrl: el.inputUrlPraia.value.trim()
-  };
-  salvarEstado();
-  aplicarIdentidade();
-});
-
-el.formNovoItem.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const nome = el.inputNomeItem.value.trim();
-  const categoria = normalizarCategoria(el.selectCatItem.value) || estado.categorias[0] || "Bebidas";
-  const preco = Number(el.inputPrecoItem.value);
-  if (!nome || !preco || preco <= 0) return;
-
-  if (!estado.categorias.includes(categoria)) {
-    estado.categorias.push(categoria);
-  }
-
-  estado.cardapio.push({
-    id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-    categoria,
-    nome,
-    preco,
-    disponivel: true
-  });
-
-  el.inputNomeItem.value = "";
-  el.inputPrecoItem.value = "";
-  salvarEstado();
-  renderizarCategorias();
-  renderizarCardapioCliente();
-  renderizarGestaoCardapio();
-});
-
-el.listaGestaoCardapio.addEventListener("click", (e) => {
-  const btnPreco = e.target.closest("[data-edit-preco]");
-  if (btnPreco) {
-    const item = estado.cardapio.find((p) => p.id === btnPreco.dataset.editPreco);
-    if (!item) return;
-    const novoValor = prompt(`Novo valor para "${item.nome}" (em R$):`, String(item.preco));
-    if (novoValor === null) return;
-    const convertido = Number(novoValor.replace(",", "."));
-    if (!Number.isNaN(convertido) && convertido > 0) {
-      item.preco = convertido;
-      salvarEstado();
-      renderizarCardapioCliente();
-      renderizarGestaoCardapio();
-    }
-    return;
-  }
-
-  const btnToggle = e.target.closest("[data-toggle-item]");
-  if (btnToggle) {
-    const item = estado.cardapio.find((p) => p.id === btnToggle.dataset.toggleItem);
-    if (!item) return;
-    item.disponivel = !item.disponivel;
-    salvarEstado();
-    renderizarCardapioCliente();
-    renderizarGestaoCardapio();
-    return;
-  }
-
-  const btnDel = e.target.closest("[data-del-item]");
-  if (btnDel) {
-    const item = estado.cardapio.find((p) => p.id === btnDel.dataset.delItem);
-    if (!item) return;
-    if (!confirm(`Remover "${item.nome}" do cardápio?`)) return;
-    estado.cardapio = estado.cardapio.filter((p) => p.id !== item.id);
-    estado.carrinhoQR = estado.carrinhoQR.filter((c) => c.id !== item.id);
-    salvarEstado();
-    renderizarCardapioCliente();
-    renderizarGestaoCardapio();
-    renderizarCategorias();
-    renderizarCarrinhoQR();
-  }
-});
-
-el.formNovoColaborador.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const nome = el.inputNomeColaborador.value.trim();
-  const funcao = el.inputFuncaoColaborador.value.trim();
-  if (!nome || !funcao) return;
-
-  estado.colaboradores.push({
-    id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-    nome,
-    funcao,
-    ativo: true
-  });
-
-  el.inputNomeColaborador.value = "";
-  el.inputFuncaoColaborador.value = "";
-  salvarEstado();
-  renderizarColaboradores();
-});
-
-el.listaColaboradores.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-toggle-col]");
-  if (!btn) return;
-  const col = estado.colaboradores.find((c) => c.id === btn.dataset.toggleCol);
-  if (!col) return;
-  col.ativo = !col.ativo;
-  salvarEstado();
-  renderizarColaboradores();
-});
-
-el.formLancamentoFisico.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const produto = estado.cardapio.find((p) => p.id === el.selectItemFisico.value && p.disponivel);
-  const qtd = Math.max(1, Number(el.inputQtdFisico.value) || 1);
-  const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
-  if (!produto) return;
-
-  estado.comandas[estado.mesaAtual].push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    nome: produto.nome,
-    preco: produto.preco,
-    quantidade: qtd,
-    origem: "equipe_fisica",
-    responsavel,
-    hora: horaAtual(),
-    status: "ativo"
-  });
-
-  el.inputQtdFisico.value = "1";
-  salvarEstado();
-  renderizarComandaCompartilhada();
-});
-
-el.comandaQuiosqueLista.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-cancel-comanda]");
-  if (!btn) return;
-  const itensMesa = estado.comandas[estado.mesaAtual] || [];
-  const item = itensMesa.find((it) => it.id === btn.dataset.cancelComanda);
-  if (!item || item.status === "cancelado") return;
-
-  const motivo = prompt(
-    `Motivo do cancelamento de "${item.nome}" (ex.: Erro de digitação, Desistência por demora):`,
-    "Erro de digitação"
-  );
-  if (motivo === null) return;
-
-  item.status = "cancelado";
-  item.motivoCancelamento = motivo.trim() || "Cancelado pelo quiosque";
-  item.canceladoEm = horaAtual();
-
-  salvarEstado();
-  renderizarComandaCompartilhada();
-});
-
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest("#btn-fechar-comanda-mesa");
-  if (!btn) return;
-
-  const mesa = estado.mesaAtual;
-  const itensMesa = estado.comandas[mesa] || [];
-  if (!itensMesa.length) return;
-
-  const ativos = itensMesa.filter((it) => it.status !== "cancelado");
-  const cancelados = itensMesa.filter((it) => it.status === "cancelado");
-  const totalAtivo = ativos.reduce((acc, it) => acc + it.preco * it.quantidade, 0);
-
-  const resumo =
-    `Confirmar fechamento e limpeza da ${mesa}?\n\n` +
-    `• Total a receber (itens ativos): ${formatarMoeda(totalAtivo)}\n` +
-    `• Lançamentos ativos: ${ativos.length}\n` +
-    `• Lançamentos cancelados: ${cancelados.length}`;
-
-  if (!confirm(resumo)) return;
-
-  estado.comandas[mesa] = [];
-  estado.carrinhoQR = [];
-  salvarEstado();
-  renderizarCarrinhoQR();
-  renderizarComandaCompartilhada();
-});
-
-renderizarTudo();
+  <script type="module" src="js/comanda.js"></script>
+</body>
+</html>
