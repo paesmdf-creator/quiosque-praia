@@ -116,7 +116,6 @@ function statusRenovacao(iso, statusAssinatura) {
   return { texto: "Em dia", cor: "#166534" };
 }
 
-// --- SUPORTE ATÉ 100 MESAS (SEM TETO FIXO DE 12 E SOB DEMANDA) ---
 function formatarNomeMesa(numeroOuTexto) {
   if (typeof numeroOuTexto === "number" && Number.isFinite(numeroOuTexto)) {
     const num = Math.min(LIMITE_MAX_MESAS, Math.max(1, Math.floor(numeroOuTexto)));
@@ -304,7 +303,6 @@ const el = {
   selectColaboradorFisico: document.getElementById("select-colaborador-fisico"),
   comandaQuiosqueLista: document.getElementById("comanda-quiosque-lista"),
   comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total"),
-  // Montador de Plano Mensal + Vouchers
   valEssencial: document.getElementById("val-essencial"),
   valComanda: document.getElementById("val-comanda"),
   valCompleto: document.getElementById("val-completo"),
@@ -672,8 +670,9 @@ function aplicarIdentidade() {
   const { plano, status, dataRenovacao } = estado.assinatura;
   el.tituloQuiosque.textContent = nome || "Quiosque Beira Mar";
 
-  if (logoUrl && logoUrl.trim()) {
-    el.logoBox.innerHTML = `<img src="${logoUrl.trim()}" alt="Logo do quiosque" />`;
+  const logoLimpa = String(logoUrl || "").trim().replace(/"/g, "&quot;");
+  if (logoLimpa) {
+    el.logoBox.innerHTML = `<img src="${logoLimpa}" alt="Logo do quiosque" />`;
   } else {
     const iniciais =
       (nome || "QB")
@@ -685,8 +684,9 @@ function aplicarIdentidade() {
     el.logoBox.innerHTML = `<span>${iniciais}</span>`;
   }
 
-  if (praiaUrl && praiaUrl.trim()) {
-    document.body.style.setProperty("--foto-praia", `url("${praiaUrl.trim()}")`);
+  const praiaLimpa = String(praiaUrl || "").trim().replace(/"/g, "");
+  if (praiaLimpa) {
+    document.body.style.setProperty("--foto-praia", `url("${praiaLimpa}")`);
   } else {
     document.body.style.removeProperty("--foto-praia");
   }
@@ -809,6 +809,95 @@ function renderizarCardapioCliente() {
     .join("");
 }
 
+function renderizarCarrinhoQR() {
+  if (!el.carrinhoCliente) return;
+  if (!estado.carrinhoQR.length) {
+    el.carrinhoCliente.innerHTML = `<p class="dica-transparencia">Seu pedido atual está vazio.</p>`;
+    return;
+  }
+
+  el.carrinhoCliente.innerHTML = estado.carrinhoQR
+    .map(
+      (item, idx) => `
+      <div class="linha-comanda">
+        <div>
+          <strong>${item.nome}</strong>
+          <div class="dica-transparencia" style="margin:0;">
+            ${item.quantidade}x ${formatarMoeda(item.preco)} = ${formatarMoeda(item.preco * item.quantidade)}
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" data-rem-idx="${idx}">Remover</button>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderizarComandas() {
+  const mesa = formatarNomeMesa(estado.mesaAtual);
+  const itens = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
+  const ativos = itens.filter((it) => it.status !== "cancelado");
+  const total = ativos.reduce((acc, it) => acc + (Number(it.preco) || 0) * (Number(it.quantidade) || 1), 0);
+
+  if (el.comandaClienteLista) {
+    el.comandaClienteLista.innerHTML = ativos.length
+      ? ativos
+          .map(
+            (it) => `
+            <div class="linha-comanda">
+              <div>
+                <strong>${it.nome}</strong>
+                <div class="dica-transparencia" style="margin:0;">
+                  ${it.quantidade}x ${formatarMoeda(it.preco)} • ${it.hora || ""} • ${it.responsavel || ""}
+                </div>
+              </div>
+              <strong>${formatarMoeda((Number(it.preco) || 0) * (Number(it.quantidade) || 1))}</strong>
+            </div>
+          `
+          )
+          .join("")
+      : `<p class="dica-transparencia">Nenhum lançamento na ${mesa} até o momento.</p>`;
+  }
+
+  if (el.comandaClienteTotal) {
+    el.comandaClienteTotal.textContent = formatarMoeda(total);
+  }
+
+  if (el.comandaQuiosqueLista) {
+    el.comandaQuiosqueLista.innerHTML = itens.length
+      ? itens
+          .map((it) => {
+            const cancelado = it.status === "cancelado";
+            return `
+              <div class="linha-comanda" style="${cancelado ? "opacity: 0.6;" : ""}">
+                <div>
+                  <strong>${it.nome}</strong> ${cancelado ? `<span style="color:#991b1b;">(Cancelado)</span>` : ""}
+                  <div class="dica-transparencia" style="margin:0;">
+                    ${it.quantidade}x ${formatarMoeda(it.preco)} • ${it.hora || ""} • ${it.responsavel || ""}
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong>${formatarMoeda((Number(it.preco) || 0) * (Number(it.quantidade) || 1))}</strong>
+                  ${
+                    !cancelado
+                      ? `<button type="button" class="btn btn-sm" data-cancel-comanda="${it.id}">Cancelar</button>`
+                      : ""
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="dica-transparencia">Sem lançamentos na ${mesa}.</p>`;
+  }
+
+  if (el.comandaQuiosqueTotal) {
+    el.comandaQuiosqueTotal.textContent = formatarMoeda(total);
+  }
+
+  garantirBotaoFecharMesa();
+}
+
 function renderizarGestaoCardapio() {
   el.listaGestaoCardapio.innerHTML = estado.cardapio
     .map(
@@ -862,131 +951,71 @@ function renderizarColaboradores() {
     .join("");
 
   el.selectColaboradorFisico.innerHTML = ativos.length
-    ? ativos.map((col) => `<option value="${col.nome} (${col.funcao})">${col.nome} — ${col.funcao}</option>`).join("")
-    : `<option value="Atendimento Físico">Atendimento Físico</option>`;
+    ? ativos
+        .map((col) => `<option value="${col.nome} (${col.funcao})">${col.nome} — ${col.funcao}</option>`)
+        .join("")
+    : `<option value="Balcão / Caixa (Atendimento Geral)">Balcão / Caixa — Atendimento Geral</option>`;
 }
 
-function renderizarCarrinhoQR() {
-  if (!estado.carrinhoQR.length) {
-    el.carrinhoCliente.innerHTML = `<p class="dica-transparencia">Nenhum item selecionado ainda.</p>`;
-    return;
+function aplicarModoVisual() {
+  if (el.visaoCliente && el.visaoQuiosque) {
+    el.visaoCliente.className = estado.modoQuiosque ? "painel-oculto" : "painel-ativo";
+    el.visaoQuiosque.className = estado.modoQuiosque ? "painel-ativo" : "painel-oculto";
   }
-
-  el.carrinhoCliente.innerHTML = estado.carrinhoQR
-    .map(
-      (item, idx) => `
-      <div class="linha-comanda">
-        <div>
-          <strong>${item.quantidade}x ${item.nome}</strong>
-          <div class="dica-transparencia" style="margin:0;">${formatarMoeda(item.preco * item.quantidade)}</div>
-        </div>
-        <button type="button" class="btn btn-sm" data-rem-idx="${idx}">Remover</button>
-      </div>
-    `
-    )
-    .join("");
-}
-
-function montarLinhaComanda(it, permitirCancelar) {
-  const cancelado = it.status === "cancelado";
-  const ehQR = it.origem === "qr_cliente";
-  const rotuloOrigem = ehQR ? "Via QR Cliente" : "Atendimento Físico";
-  const classeTag = ehQR ? "tag-qr" : "tag-equipe";
-  const infoCancel = cancelado
-    ? `<div class="dica-transparencia" style="margin:2px 0 0;color:#991b1b;font-weight:600;">
-         CANCELADO (${it.motivoCancelamento || "Cancelado pelo quiosque"}${it.canceladoEm ? ` • ${it.canceladoEm}` : ""})
-       </div>`
-    : "";
-
-  let acaoDireita = "";
-  if (permitirCancelar) {
-    acaoDireita = cancelado
-      ? `<span class="dica-transparencia" style="margin:0;font-weight:700;">Cancelado</span>`
-      : `<button type="button" class="btn btn-sm" data-cancel-comanda="${it.id}">Cancelar</button>`;
-  } else if (cancelado) {
-    acaoDireita = `<span class="dica-transparencia" style="margin:0;color:#991b1b;font-weight:700;">Cancelado</span>`;
+  if (el.btnAlternarModo) {
+    el.btnAlternarModo.textContent = estado.modoQuiosque
+      ? "Ver Cardápio / Cliente"
+      : "Ver Painel do Quiosque";
   }
-
-  return `
-    <div class="linha-comanda" style="${cancelado ? "opacity:0.78;" : ""}">
-      <div>
-        <strong style="${cancelado ? "text-decoration:line-through;" : ""}">${it.quantidade}x ${it.nome}</strong>
-        <div class="dica-transparencia" style="margin:0;">
-          ${it.responsavel} • ${it.hora}
-        </div>
-        <span class="tag-origem ${classeTag}">${rotuloOrigem}</span>
-        ${infoCancel}
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-        <strong style="${cancelado ? "text-decoration:line-through;color:#64748b;" : ""}">
-          ${cancelado ? "R$ 0,00" : formatarMoeda(it.preco * it.quantidade)}
-        </strong>
-        ${acaoDireita}
-      </div>
-    </div>
-  `;
-}
-
-function renderizarComandaCompartilhada() {
-  const itensMesa = estado.comandas[estado.mesaAtual] || [];
-  const total = itensMesa
-    .filter((it) => it.status !== "cancelado")
-    .reduce((acc, it) => acc + it.preco * it.quantidade, 0);
-
-  const vazioHtml = `<p class="dica-transparencia">Comanda da ${estado.mesaAtual} vazia no momento.</p>`;
-  el.comandaClienteLista.innerHTML = itensMesa.length
-    ? itensMesa.map((it) => montarLinhaComanda(it, false)).join("")
-    : vazioHtml;
-
-  el.comandaQuiosqueLista.innerHTML = itensMesa.length
-    ? itensMesa.map((it) => montarLinhaComanda(it, true)).join("")
-    : vazioHtml;
-
-  el.comandaClienteTotal.textContent = formatarMoeda(total);
-  el.comandaQuiosqueTotal.textContent = formatarMoeda(total);
-
-  const btnFechar = garantirBotaoFecharMesa();
-  if (btnFechar) {
-    btnFechar.disabled = itensMesa.length === 0;
-    btnFechar.textContent = `Fechar e Limpar ${estado.mesaAtual}`;
-  }
-}
-
-function renderizarModo() {
-  el.visaoCliente.classList.toggle("painel-ativo", !estado.modoQuiosque);
-  el.visaoCliente.classList.toggle("painel-oculto", estado.modoQuiosque);
-  el.visaoQuiosque.classList.toggle("painel-ativo", estado.modoQuiosque);
-  el.visaoQuiosque.classList.toggle("painel-oculto", !estado.modoQuiosque);
-  el.btnAlternarModo.textContent = estado.modoQuiosque
-    ? "Ver Visão do Cliente (QR)"
-    : "Ver Painel do Quiosque";
 }
 
 function renderizarTudo() {
-  garantirBotaoFecharMesa();
-  atualizarPainelAuth();
   aplicarIdentidade();
+  aplicarModoVisual();
   sincronizarMontadorComAssinatura();
   atualizarPainelPlanos();
   renderizarMesas();
   renderizarCategorias();
   renderizarCardapioCliente();
+  renderizarCarrinhoQR();
+  renderizarComandas();
   renderizarGestaoCardapio();
   renderizarColaboradores();
-  renderizarCarrinhoQR();
-  renderizarComandaCompartilhada();
-  renderizarModo();
   renderizarListaEstabelecimentosAdmin();
 }
 
-// --- EVENTOS DE AUTENTICAÇÃO E ADMINISTRAÇÃO ---
+// --- EVENTOS DE INTERFACE, AUTH E GESTÃO ---
+if (el.btnAlternarModo) {
+  el.btnAlternarModo.addEventListener("click", () => {
+    estado.modoQuiosque = !estado.modoQuiosque;
+    aplicarModoVisual();
+  });
+}
+
+if (el.seletorMesa) {
+  el.seletorMesa.addEventListener("change", (e) => {
+    estado.mesaAtual = formatarNomeMesa(e.target.value);
+    renderizarComandas();
+  });
+}
+
+if (el.barraCategorias) {
+  el.barraCategorias.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cat]");
+    if (!btn) return;
+    estado.categoriaAtiva = btn.dataset.cat || "Todas";
+    renderizarCategorias();
+    renderizarCardapioCliente();
+  });
+}
+
 if (el.btnEntrarGoogle) {
   el.btnEntrarGoogle.addEventListener("click", async () => {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      console.error("Falha no login com Google:", err);
-      alert("Não foi possível entrar com o Google. Verifique se popups não estão bloqueados e tente novamente.");
+      console.error("Erro no login Google:", err);
+      alert("Não foi possível entrar com o Google.");
     }
   });
 }
@@ -994,23 +1023,27 @@ if (el.btnEntrarGoogle) {
 if (el.formLoginAdmin) {
   el.formLoginAdmin.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const email = el.inputEmailAdmin.value.trim();
-    const senha = el.inputSenhaAdmin.value;
+    const email = el.inputEmailAdmin?.value.trim();
+    const senha = el.inputSenhaAdmin?.value || "";
     if (!email || !senha) return;
 
     try {
       await signInWithEmailAndPassword(auth, email, senha);
-      el.inputSenhaAdmin.value = "";
+      if (el.inputSenhaAdmin) el.inputSenhaAdmin.value = "";
     } catch (err) {
-      console.error("Falha no login admin:", err);
-      alert("Não foi possível autenticar. Confira e-mail e senha cadastrados no Firebase Authentication.");
+      console.error("Erro no login e-mail/senha:", err);
+      alert("Falha no login. Confira e-mail e senha do administrador.");
     }
   });
 }
 
 if (el.btnSairAdmin) {
   el.btnSairAdmin.addEventListener("click", async () => {
-    await signOut(auth);
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.error("Erro ao sair:", err);
+    }
   });
 }
 
@@ -1030,64 +1063,32 @@ if (el.listaEstabelecimentosAdmin) {
   });
 }
 
-// --- EVENTOS DO MONTADOR DE PLANOS E VOUCHERS ---
-const camposMontador = [
+[
   el.valEssencial,
   el.valComanda,
   el.valCompleto,
   el.qtdIndicacoesAdm,
-  el.voucherFidelidadeAdm,
-  ...document.querySelectorAll('input[name="planoSelecionado"]')
-].filter(Boolean);
-
-camposMontador.forEach((campo) => {
+  el.voucherFidelidadeAdm
+].forEach((campo) => {
+  if (!campo) return;
   campo.addEventListener("input", atualizarPainelPlanos);
   campo.addEventListener("change", atualizarPainelPlanos);
 });
 
-// --- EVENTOS DE MESAS, MODO E CARDÁPIO ---
-if (el.seletorMesa) {
-  el.seletorMesa.addEventListener("change", (e) => {
-    estado.mesaAtual = formatarNomeMesa(e.target.value);
-    renderizarComandaCompartilhada();
-  });
-}
-
-if (el.btnAlternarModo) {
-  el.btnAlternarModo.addEventListener("click", () => {
-    estado.modoQuiosque = !estado.modoQuiosque;
-    renderizarModo();
-  });
-}
-
-if (el.barraCategorias) {
-  el.barraCategorias.addEventListener("click", (e) => {
-    const btn = e.target.closest(".cat-btn");
-    if (!btn) return;
-    estado.categoriaAtiva = btn.dataset.cat;
-    renderizarCategorias();
-    renderizarCardapioCliente();
-  });
-}
+document.querySelectorAll('input[name="planoSelecionado"]').forEach((radio) => {
+  radio.addEventListener("change", atualizarPainelPlanos);
+});
 
 if (el.formNovaCategoria) {
   el.formNovaCategoria.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nomeCat = normalizarCategoria(el.inputNomeCategoria.value);
     if (!nomeCat) return;
-
-    const jaExiste = estado.categorias.some((c) => c.toLowerCase() === nomeCat.toLowerCase());
-    if (jaExiste) {
-      alert(`A categoria "${nomeCat}" já existe.`);
-      return;
-    }
-
-    const novasCategorias = [...estado.categorias, nomeCat];
+    const novas = estado.categorias.includes(nomeCat)
+      ? estado.categorias
+      : [...estado.categorias, nomeCat];
     el.inputNomeCategoria.value = "";
-    await salvarCamposOperacionais({ categorias: novasCategorias });
-    if (el.selectCatItem) {
-      el.selectCatItem.value = nomeCat;
-    }
+    await salvarCamposOperacionais({ categorias: novas });
   });
 }
 
@@ -1380,6 +1381,27 @@ document.addEventListener("click", async (e) => {
     }
   });
 });
+
+// --- PWA E SERVICE WORKER ---
+let eventoInstalacaoPwa = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  eventoInstalacaoPwa = event;
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registro = await navigator.serviceWorker.register("./sw.js", {
+        scope: "./"
+      });
+      await registro.update();
+    } catch (erro) {
+      console.error("Falha ao registrar Service Worker:", erro);
+    }
+  });
+}
 
 // --- INICIALIZAÇÃO E AUTENTICAÇÃO ---
 onAuthStateChanged(auth, async (user) => {
