@@ -1,4 +1,4 @@
-const STORAGE_KEY = "quiosque_praia_estado_v1";
+const STORAGE_KEY = "quiosque_praia_estado_v2";
 
 const MESAS_PADRAO = Array.from({ length: 12 }, (_, i) => {
   const num = String(i + 1).padStart(2, "0");
@@ -20,13 +20,17 @@ const CARDAPIO_INICIAL = [
   { id: "lan-2", categoria: "Lanches", nome: "Beirute Frango com Catupiry", preco: 32.0, disponivel: true }
 ];
 
+const COLABORADORES_INICIAIS = [
+  { id: "col-1", nome: "Balcão / Caixa", funcao: "Atendimento Geral", ativo: true }
+];
+
 function horaAtual() {
   const agora = new Date();
   return agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
 function formatarMoeda(valor) {
-  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 function estadoInicial() {
@@ -44,6 +48,8 @@ function estadoInicial() {
     mesaAtual: "Mesa 01",
     categoriaAtiva: "Todas",
     modoQuiosque: false,
+    cardapio: [...CARDAPIO_INICIAL],
+    colaboradores: [...COLABORADORES_INICIAIS],
     carrinhoQR: [],
     comandas
   };
@@ -59,6 +65,11 @@ function carregarEstado() {
       ...base,
       ...parsed,
       identidade: { ...base.identidade, ...(parsed.identidade || {}) },
+      cardapio: Array.isArray(parsed.cardapio) && parsed.cardapio.length ? parsed.cardapio : base.cardapio,
+      colaboradores:
+        Array.isArray(parsed.colaboradores) && parsed.colaboradores.length
+          ? parsed.colaboradores
+          : base.colaboradores,
       comandas: { ...base.comandas, ...(parsed.comandas || {}) }
     };
   } catch {
@@ -74,7 +85,6 @@ function salvarEstado() {
 
 const el = {
   logoBox: document.getElementById("logo-quiosque-box"),
-  logoTexto: document.getElementById("logo-quiosque-texto"),
   tituloQuiosque: document.getElementById("nome-quiosque-titulo"),
   seletorMesa: document.getElementById("seletor-mesa"),
   btnAlternarModo: document.getElementById("btn-alternar-modo"),
@@ -91,10 +101,19 @@ const el = {
   inputUrlPraia: document.getElementById("input-url-praia"),
   btnSalvarIdentidade: document.getElementById("btn-salvar-identidade"),
   boxQrCentral: document.getElementById("box-qr-central"),
+  formNovoItem: document.getElementById("form-novo-item"),
+  inputNomeItem: document.getElementById("input-nome-item"),
+  selectCatItem: document.getElementById("select-cat-item"),
+  inputPrecoItem: document.getElementById("input-preco-item"),
+  listaGestaoCardapio: document.getElementById("lista-gestao-cardapio"),
+  formNovoColaborador: document.getElementById("form-novo-colaborador"),
+  inputNomeColaborador: document.getElementById("input-nome-colaborador"),
+  inputFuncaoColaborador: document.getElementById("input-funcao-colaborador"),
+  listaColaboradores: document.getElementById("lista-colaboradores"),
   formLancamentoFisico: document.getElementById("form-lancamento-fisico"),
   selectItemFisico: document.getElementById("select-item-fisico"),
   inputQtdFisico: document.getElementById("input-qtd-fisico"),
-  inputAtendenteFisico: document.getElementById("input-atendente-fisico"),
+  selectColaboradorFisico: document.getElementById("select-colaborador-fisico"),
   comandaQuiosqueLista: document.getElementById("comanda-quiosque-lista"),
   comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total")
 };
@@ -106,12 +125,13 @@ function aplicarIdentidade() {
   if (logoUrl && logoUrl.trim()) {
     el.logoBox.innerHTML = `<img src="${logoUrl.trim()}" alt="Logo do quiosque" />`;
   } else {
-    const iniciais = (nome || "QB")
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0] || "")
-      .join("")
-      .toUpperCase() || "QB";
+    const iniciais =
+      (nome || "QB")
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0] || "")
+        .join("")
+        .toUpperCase() || "QB";
     el.logoBox.innerHTML = `<span>${iniciais}</span>`;
   }
 
@@ -147,11 +167,16 @@ function renderizarCategorias() {
   });
 }
 
-function renderizarCardapio() {
-  const itensFiltrados =
-    estado.categoriaAtiva === "Todas"
-      ? CARDAPIO_INICIAL
-      : CARDAPIO_INICIAL.filter((item) => item.categoria === estado.categoriaAtiva);
+function renderizarCardapioCliente() {
+  const itensFiltrados = estado.cardapio.filter((item) => {
+    if (!item.disponivel) return false;
+    return estado.categoriaAtiva === "Todas" || item.categoria === estado.categoriaAtiva;
+  });
+
+  if (!itensFiltrados.length) {
+    el.listaCardapio.innerHTML = `<p class="dica-transparencia">Nenhum item disponível nesta categoria no momento.</p>`;
+    return;
+  }
 
   el.listaCardapio.innerHTML = itensFiltrados
     .map(
@@ -171,10 +196,62 @@ function renderizarCardapio() {
     `
     )
     .join("");
+}
 
-  el.selectItemFisico.innerHTML = CARDAPIO_INICIAL.map(
-    (item) => `<option value="${item.id}">${item.nome} — ${formatarMoeda(item.preco)}</option>`
-  ).join("");
+function renderizarGestaoCardapio() {
+  el.listaGestaoCardapio.innerHTML = estado.cardapio
+    .map(
+      (item) => `
+      <div class="linha-comanda">
+        <div>
+          <strong>${item.nome}</strong>
+          <div class="dica-transparencia" style="margin:0;">
+            ${item.categoria} • ${formatarMoeda(item.preco)} • ${item.disponivel ? "Ativo" : "Pausado"}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" data-edit-preco="${item.id}">Preço</button>
+          <button type="button" class="btn btn-sm ${item.disponivel ? "btn-destaque" : "btn-principal"}" data-toggle-item="${item.id}">
+            ${item.disponivel ? "Pausar" : "Ativar"}
+          </button>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  const itensDisponiveis = estado.cardapio.filter((item) => item.disponivel);
+  el.selectItemFisico.innerHTML = itensDisponiveis.length
+    ? itensDisponiveis
+        .map((item) => `<option value="${item.id}">${item.nome} — ${formatarMoeda(item.preco)}</option>`)
+        .join("")
+    : `<option value="">Nenhum item ativo no cardápio</option>`;
+}
+
+function renderizarColaboradores() {
+  const ativos = estado.colaboradores.filter((c) => c.ativo);
+
+  el.listaColaboradores.innerHTML = estado.colaboradores
+    .map(
+      (col) => `
+      <div class="linha-comanda">
+        <div>
+          <strong>${col.nome}</strong>
+          <div class="dica-transparencia" style="margin:0;">
+            ${col.funcao} • ${col.ativo ? "Ativo" : "Afastado"}
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" data-toggle-col="${col.id}">
+          ${col.ativo ? "Desativar" : "Ativar"}
+        </button>
+      </div>
+    `
+    )
+    .join("");
+
+  el.selectColaboradorFisico.innerHTML = ativos.length
+    ? ativos.map((col) => `<option value="${col.nome} (${col.funcao})">${col.nome} — ${col.funcao}</option>`).join("")
+    : `<option value="Atendimento Físico">Atendimento Físico</option>`;
 }
 
 function renderizarCarrinhoQR() {
@@ -244,7 +321,9 @@ function renderizarTudo() {
   aplicarIdentidade();
   renderizarMesas();
   renderizarCategorias();
-  renderizarCardapio();
+  renderizarCardapioCliente();
+  renderizarGestaoCardapio();
+  renderizarColaboradores();
   renderizarCarrinhoQR();
   renderizarComandaCompartilhada();
   renderizarModo();
@@ -268,20 +347,20 @@ el.barraCategorias.addEventListener("click", (e) => {
   estado.categoriaAtiva = btn.dataset.cat;
   salvarEstado();
   renderizarCategorias();
-  renderizarCardapio();
+  renderizarCardapioCliente();
 });
 
 el.listaCardapio.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-add-id]");
   if (!btn) return;
-  const produto = CARDAPIO_INICIAL.find((p) => p.id === btn.dataset.addId);
+  const produto = estado.cardapio.find((p) => p.id === btn.dataset.addId && p.disponivel);
   if (!produto) return;
 
   const existente = estado.carrinhoQR.find((c) => c.id === produto.id);
   if (existente) {
     existente.quantidade += 1;
   } else {
-    estado.carrinhoQR.push({ ...produto, quantidade: 1 });
+    estado.carrinhoQR.push({ id: produto.id, nome: produto.nome, preco: produto.preco, quantidade: 1 });
   }
   salvarEstado();
   renderizarCarrinhoQR();
@@ -329,11 +408,90 @@ el.btnSalvarIdentidade.addEventListener("click", () => {
   aplicarIdentidade();
 });
 
+el.formNovoItem.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nome = el.inputNomeItem.value.trim();
+  const categoria = el.selectCatItem.value;
+  const preco = Number(el.inputPrecoItem.value);
+  if (!nome || !preco || preco <= 0) return;
+
+  estado.cardapio.push({
+    id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    categoria,
+    nome,
+    preco,
+    disponivel: true
+  });
+
+  el.inputNomeItem.value = "";
+  el.inputPrecoItem.value = "";
+  salvarEstado();
+  renderizarCardapioCliente();
+  renderizarGestaoCardapio();
+});
+
+el.listaGestaoCardapio.addEventListener("click", (e) => {
+  const btnPreco = e.target.closest("[data-edit-preco]");
+  if (btnPreco) {
+    const item = estado.cardapio.find((p) => p.id === btnPreco.dataset.editPreco);
+    if (!item) return;
+    const novoValor = prompt(`Novo valor para "${item.nome}" (em R$):`, String(item.preco));
+    if (novoValor === null) return;
+    const convertido = Number(novoValor.replace(",", "."));
+    if (!Number.isNaN(convertido) && convertido > 0) {
+      item.preco = convertido;
+      salvarEstado();
+      renderizarCardapioCliente();
+      renderizarGestaoCardapio();
+    }
+    return;
+  }
+
+  const btnToggle = e.target.closest("[data-toggle-item]");
+  if (btnToggle) {
+    const item = estado.cardapio.find((p) => p.id === btnToggle.dataset.toggleItem);
+    if (!item) return;
+    item.disponivel = !item.disponivel;
+    salvarEstado();
+    renderizarCardapioCliente();
+    renderizarGestaoCardapio();
+  }
+});
+
+el.formNovoColaborador.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nome = el.inputNomeColaborador.value.trim();
+  const funcao = el.inputFuncaoColaborador.value.trim();
+  if (!nome || !funcao) return;
+
+  estado.colaboradores.push({
+    id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    nome,
+    funcao,
+    ativo: true
+  });
+
+  el.inputNomeColaborador.value = "";
+  el.inputFuncaoColaborador.value = "";
+  salvarEstado();
+  renderizarColaboradores();
+});
+
+el.listaColaboradores.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-toggle-col]");
+  if (!btn) return;
+  const col = estado.colaboradores.find((c) => c.id === btn.dataset.toggleCol);
+  if (!col) return;
+  col.ativo = !col.ativo;
+  salvarEstado();
+  renderizarColaboradores();
+});
+
 el.formLancamentoFisico.addEventListener("submit", (e) => {
   e.preventDefault();
-  const produto = CARDAPIO_INICIAL.find((p) => p.id === el.selectItemFisico.value);
+  const produto = estado.cardapio.find((p) => p.id === el.selectItemFisico.value && p.disponivel);
   const qtd = Math.max(1, Number(el.inputQtdFisico.value) || 1);
-  const atendente = el.inputAtendenteFisico.value.trim() || "Atendimento Físico";
+  const responsavel = el.selectColaboradorFisico.value || "Atendimento Físico";
   if (!produto) return;
 
   estado.comandas[estado.mesaAtual].push({
@@ -342,7 +500,7 @@ el.formLancamentoFisico.addEventListener("submit", (e) => {
     preco: produto.preco,
     quantidade: qtd,
     origem: "equipe_fisica",
-    responsavel: atendente,
+    responsavel,
     hora: horaAtual()
   });
 
