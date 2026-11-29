@@ -9,15 +9,16 @@
   <style>
     :root {
       --bg-escuro: #072230;
-      --bg-card: #0c3b52;
-      --bg-card-2: #124b68;
+      --bg-card: rgba(12, 59, 82, 0.90);
+      --bg-card-2: rgba(18, 75, 104, 0.92);
       --destaque: #e09f1f;
       --destaque-hover: #f0b132;
       --texto: #f4f9fc;
-      --texto-suave: #bfd8e6;
-      --borda: rgba(255, 255, 255, 0.14);
+      --texto-suave: #cfe5f2;
+      --borda: rgba(255, 255, 255, 0.16);
       --sucesso: #22a06b;
       --perigo: #d94848;
+      --wallpaper-praia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='ceu' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b4f73'/%3E%3Cstop offset='55%25' stop-color='%231982a8'/%3E%3Cstop offset='100%25' stop-color='%23f2c46d'/%3E%3C/linearGradient%3E%3ClinearGradient id='mar' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23127b9c'/%3E%3Cstop offset='100%25' stop-color='%2308435e'/%3E%3C/linearGradient%3E%3ClinearGradient id='areia' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f5d48e'/%3E%3Cstop offset='100%25' stop-color='%23d8a856'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1440' height='900' fill='url(%23ceu)'/%3E%3Ccircle cx='1120' cy='210' r='95' fill='%23ffe08a' opacity='0.75'/%3E%3Cpath d='M0 470 Q360 430 720 475 T1440 465 L1440 640 L0 640 Z' fill='url(%23mar)'/%3E%3Cpath d='M0 575 Q420 535 840 585 T1440 565 L1440 900 L0 900 Z' fill='url(%23areia)'/%3E%3Cpath d='M0 565 Q420 525 840 575 T1440 555 L1440 592 Q840 612 420 562 T0 600 Z' fill='%23ffffff' opacity='0.45'/%3E%3Cg fill='%23062838' opacity='0.55'%3E%3Cpath d='M130 610 Q122 430 85 320 Q135 370 155 430 Q180 350 235 315 Q185 385 172 440 Q220 390 275 395 Q210 425 174 465 L164 610 Z'/%3E%3C/g%3E%3C/svg%3E");
     }
 
     * { box-sizing: border-box; }
@@ -25,7 +26,11 @@
     body.bg-praia {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(180deg, #061c28 0%, var(--bg-escuro) 100%);
+      background-color: var(--bg-escuro);
+      background-image: linear-gradient(180deg, rgba(6, 28, 40, 0.52) 0%, rgba(7, 34, 48, 0.72) 100%), var(--wallpaper-praia);
+      background-size: cover;
+      background-position: center center;
+      background-attachment: fixed;
       color: var(--texto);
       min-height: 100vh;
     }
@@ -33,12 +38,14 @@
     .overlay-praia {
       min-height: 100vh;
       padding: 16px;
+      background: radial-gradient(circle at top, rgba(255, 224, 138, 0.08), transparent 55%);
     }
 
     .topo-quiosque {
       max-width: 1180px;
       margin: 0 auto 16px;
       background: var(--bg-card);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--borda);
       border-radius: 16px;
       padding: 18px 20px;
@@ -184,6 +191,7 @@
 
     .cartao-bloco {
       background: var(--bg-card);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--borda);
       border-radius: 16px;
       padding: 18px 20px;
@@ -236,6 +244,7 @@
 
     .coluna-cardapio {
       background: var(--bg-card);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--borda);
       border-radius: 16px;
       padding: 18px 20px;
@@ -660,9 +669,10 @@
         }
 
         if (db.urlPraia) {
-          document.body.style.backgroundImage = `linear-gradient(rgba(7,34,48,0.84), rgba(7,34,48,0.92)), url("${db.urlPraia}")`;
+          document.body.style.backgroundImage = `linear-gradient(180deg, rgba(6, 28, 40, 0.52) 0%, rgba(7, 34, 48, 0.72) 100%), url("${db.urlPraia}")`;
           document.body.style.backgroundSize = "cover";
-          document.body.style.backgroundPosition = "center";
+          document.body.style.backgroundPosition = "center center";
+          document.body.style.backgroundAttachment = "fixed";
         } else {
           document.body.style.backgroundImage = "";
         }
@@ -945,7 +955,6 @@
           .join("");
       }
 
-      // Eventos principais
       document.getElementById("seletor-mesa").addEventListener("change", (e) => {
         db.mesaAtual = e.target.value;
         salvar();
@@ -1136,7 +1145,6 @@
         mostrarAviso("Estabelecimento, mesas e plano salvos.");
       });
 
-      // Instalação PWA
       let deferredPrompt = null;
       const btnInstalar = document.getElementById("btn-instalar-app");
 
@@ -1167,7 +1175,6 @@
         });
       }
 
-      // Lê ?mesa= na URL se existir
       const params = new URLSearchParams(window.location.search);
       const mesaParam = params.get("mesa");
       if (mesaParam) db.mesaAtual = mesaParam;
