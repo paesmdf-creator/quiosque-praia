@@ -3,208 +3,426 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiosque &amp; Bar — Quiosque Beira Mar</title>
   <meta name="theme-color" content="#0c3b52" />
-  <title>Quiosque &amp; Bar — Cardápio e Comanda</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="stylesheet" href="./css/estilo.css" />
+  <style>
+    :root {
+      --azul-marinho: #0c3b52;
+      --azul-escuro: #082738;
+      --dourado: #e09f1f;
+      --dourado-hover: #c98a12;
+      --branco: #ffffff;
+      --texto: #122632;
+      --cinza-borda: #d9e2e8;
+      --sombra: 0 8px 24px rgba(8, 39, 56, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--texto);
+      background-color: var(--azul-escuro);
+    }
+
+    .bg-praia {
+      position: fixed;
+      inset: 0;
+      background-image: url("./assets/praia.jpg");
+      background-size: cover;
+      background-position: center;
+      z-index: -2;
+    }
+
+    .overlay-praia {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(12, 59, 82, 0.72) 0%, rgba(8, 39, 56, 0.84) 100%);
+      z-index: -1;
+    }
+
+    .container-app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    .cartao-bloco {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--sombra);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    .topo-quiosque {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .logo-qb {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      background: var(--azul-marinho);
+      color: var(--branco);
+      border: 2px solid var(--dourado);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .info-quiosque h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      color: var(--azul-marinho);
+    }
+
+    .info-quiosque p {
+      margin: 0;
+      color: #46606e;
+      font-size: 0.95rem;
+    }
+
+    .barra-acoes {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .seletor-mesa {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f6f9;
+      border: 1px solid var(--cinza-borda);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 600;
+      color: var(--azul-marinho);
+    }
+
+    .seletor-mesa select {
+      border: none;
+      background: transparent;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--azul-marinho);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-instalar {
+      background: var(--azul-marinho);
+      color: var(--branco);
+    }
+
+    .btn-instalar:hover:not(:disabled) {
+      background: var(--azul-escuro);
+    }
+
+    .btn-instalar:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+
+    .btn-painel {
+      background: var(--dourado);
+      color: var(--branco);
+      margin-top: 10px;
+    }
+
+    .btn-painel:hover {
+      background: var(--dourado-hover);
+    }
+
+    .titulo-secao {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      color: var(--azul-marinho);
+    }
+
+    .lista-categorias {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-categoria {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #285269;
+      color: var(--branco);
+    }
+
+    .btn-categoria.ativa {
+      background: var(--dourado);
+      color: var(--branco);
+    }
+
+    .item-cardapio {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--cinza-borda);
+      border-radius: 14px;
+      background: var(--branco);
+      margin-bottom: 12px;
+    }
+
+    .item-cardapio:last-child {
+      margin-bottom: 0;
+    }
+
+    .item-categoria-tag {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #486575;
+      margin-bottom: 4px;
+    }
+
+    .item-nome {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--texto);
+    }
+
+    .item-preco {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--azul-marinho);
+    }
+
+    .btn-pedir {
+      background: var(--azul-marinho);
+      color: var(--branco);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-pedir:hover {
+      background: var(--azul-escuro);
+    }
+
+    .aviso-status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #355160;
+      min-height: 1.2em;
+    }
+  </style>
 </head>
-<body class="bg-praia">
-  <div class="overlay-praia">
-    <header class="topo-quiosque">
-      <div class="marca-quiosque">
-        <div id="logo-quiosque-box" class="logo-box">
-          <span>QB</span>
-        </div>
-        <div>
-          <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
-          <p id="subtitulo-quiosque">Cardápio digital, pedido por QR Code e comanda espelhada</p>
+<body>
+  <div class="bg-praia" aria-hidden="true"></div>
+  <div class="overlay-praia" aria-hidden="true"></div>
+
+  <main class="container-app">
+    <section class="cartao-bloco">
+      <div class="topo-quiosque">
+        <div class="logo-qb" aria-hidden="true">QB</div>
+        <div class="info-quiosque">
+          <h1>Quiosque Beira Mar</h1>
+          <p>Cardápio digital, pedido por QR Code e comanda espelhada</p>
         </div>
       </div>
 
-      <div class="controles-topo">
-        <div class="campo-inline">
-          <label for="seletor-mesa">Mesa</label>
-          <select id="seletor-mesa"></select>
-        </div>
+      <div class="barra-acoes">
+        <label class="seletor-mesa" for="select-mesa">
+          <span>Mesa</span>
+          <select id="select-mesa" aria-label="Selecionar mesa">
+            <option value="Mesa 01" selected>Mesa 01</option>
+            <option value="Mesa 02">Mesa 02</option>
+            <option value="Mesa 03">Mesa 03</option>
+            <option value="Mesa 04">Mesa 04</option>
+            <option value="Mesa 05">Mesa 05</option>
+          </select>
+        </label>
 
-        <button type="button" id="btn-instalar-app" class="btn btn-principal">
+        <button id="btn-instalar-app" class="btn btn-instalar" type="button">
           Instalar Aplicativo
         </button>
+      </div>
 
-        <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
+      <div>
+        <button id="btn-ver-painel" class="btn btn-painel" type="button">
           Ver Painel do Quiosque
         </button>
       </div>
-    </header>
 
-    <main class="container-principal">
-      <section id="visao-cliente" class="painel-ativo">
-        <div class="cartao-bloco">
-          <h2>Categorias</h2>
-          <div id="barra-categorias" class="barra-categorias"></div>
-        </div>
+      <div id="status-pwa" class="aviso-status" role="status" aria-live="polite"></div>
+    </section>
 
-        <div class="grade-conteudo">
-          <div class="coluna-cardapio">
-            <h2>Cardápio</h2>
-            <div id="lista-cardapio" class="lista-itens"></div>
+    <section class="cartao-bloco" aria-label="Categorias do cardápio">
+      <h2 class="titulo-secao">Categorias</h2>
+      <div id="lista-categorias" class="lista-categorias">
+        <button class="btn-categoria ativa" type="button" data-categoria="Todas">Todas</button>
+        <button class="btn-categoria" type="button" data-categoria="Bebidas">Bebidas</button>
+        <button class="btn-categoria" type="button" data-categoria="Coquetéis">Coquetéis</button>
+        <button class="btn-categoria" type="button" data-categoria="Porções">Porções</button>
+        <button class="btn-categoria" type="button" data-categoria="Lanches">Lanches</button>
+      </div>
+    </section>
+
+    <section class="cartao-bloco" aria-label="Cardápio">
+      <h2 class="titulo-secao">Cardápio</h2>
+      <div id="lista-cardapio">
+        <article class="item-cardapio" data-categoria="Bebidas">
+          <div>
+            <span class="item-categoria-tag">BEBIDAS</span>
+            <h3 class="item-nome">Água Mineral (500ml)</h3>
+            <div class="item-preco">R$ 6,00</div>
           </div>
-
-          <div class="coluna-comanda">
-            <div class="cartao-bloco">
-              <h2>Meu Pedido Atual (QR Code)</h2>
-              <div id="carrinho-cliente" class="lista-simples"></div>
-              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio">
-                Enviar Pedido para a Comanda da Mesa
-              </button>
-            </div>
-
-            <div class="cartao-bloco">
-              <h2>Comanda da Mesa (Espelhada)</h2>
-              <div id="comanda-cliente-lista" class="lista-simples"></div>
-              <div class="total-comanda">
-                <span>Total da Mesa:</span>
-                <strong id="comanda-cliente-total">R$ 0,00</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="visao-quiosque" class="painel-oculto">
-        <div class="cartao-bloco">
-          <h2>Comanda da Mesa no Quiosque</h2>
-          <div id="comanda-quiosque-lista" class="lista-simples"></div>
-          <div class="total-comanda">
-            <span>Total da Mesa:</span>
-            <strong id="comanda-quiosque-total">R$ 0,00</strong>
-          </div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Lançamento Rápido (Atendimento Físico)</h2>
-          <form id="form-lancamento-fisico" class="form-grid">
-            <select id="select-item-fisico" required></select>
-            <input type="number" id="input-qtd-fisico" min="1" value="1" required />
-            <select id="select-colaborador-fisico"></select>
-            <button type="submit" class="btn btn-principal">Lançar na Comanda</button>
-          </form>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Cardápio e Categorias</h2>
-          <form id="form-nova-categoria" class="form-linha">
-            <input type="text" id="input-nome-categoria" placeholder="Nova categoria (ex.: Sobremesas)" required />
-            <button type="submit" class="btn">Adicionar Categoria</button>
-          </form>
-          <div id="lista-categorias-gestao" style="margin-top: 10px;"></div>
-
-          <hr style="margin: 16px 0;" />
-
-          <form id="form-novo-item" class="form-grid">
-            <input type="text" id="input-nome-item" placeholder="Nome do item" required />
-            <select id="select-cat-item"></select>
-            <input type="number" id="input-preco-item" step="0.01" min="0.01" placeholder="Preço (R$)" required />
-            <button type="submit" class="btn btn-principal">Adicionar Item</button>
-          </form>
-          <div id="lista-gestao-cardapio" style="margin-top: 12px;"></div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Equipe / Colaboradores</h2>
-          <form id="form-novo-colaborador" class="form-grid">
-            <input type="text" id="input-nome-colaborador" placeholder="Nome do colaborador" required />
-            <input type="text" id="input-funcao-colaborador" placeholder="Função (ex.: Garçom, Caixa)" required />
-            <button type="submit" class="btn btn-principal">Cadastrar</button>
-          </form>
-          <div id="lista-colaboradores" style="margin-top: 12px;"></div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>QR Code Central da Loja</h2>
-          <div id="box-qr-central" class="box-qr"></div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Administração de Lojas e Planos</h2>
-          <p id="status-auth-admin" class="dica-transparencia"></p>
-
-          <button type="button" id="btn-entrar-google" class="btn btn-principal">
-            Entrar com Google
+          <button class="btn-pedir" type="button" data-item="Água Mineral (500ml)" data-preco="6.00">
+            + Pedir
           </button>
+        </article>
 
-          <form id="form-login-admin" class="form-linha" style="margin-top: 10px;">
-            <input type="email" id="input-email-admin" placeholder="E-mail do administrador" required />
-            <input type="password" id="input-senha-admin" placeholder="Senha" required />
-            <button type="submit" class="btn">Entrar</button>
-          </form>
-
-          <div id="area-identidade-admin" style="display: none; flex-direction: column; gap: 12px; margin-top: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <strong id="label-estab-ativo">Estabelecimento: quiosque-beira-mar</strong>
-              <div style="display: flex; gap: 8px;">
-                <button type="button" id="btn-atualizar-lista-estab" class="btn btn-sm">Atualizar Lista</button>
-                <button type="button" id="btn-sair-admin" class="btn btn-sm">Sair</button>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <input type="text" id="input-id-estabelecimento" placeholder="ID do estabelecimento (ex.: quiosque-sol)" />
-              <input type="text" id="input-nome-quiosque" placeholder="Nome do quiosque" />
-              <input type="url" id="input-url-logo" placeholder="URL do logo (opcional)" />
-              <input type="url" id="input-url-praia" placeholder="URL da foto de fundo (opcional)" />
-              <select id="select-plano-admin">
-                <option value="Starter">Starter</option>
-                <option value="Profissional">Profissional</option>
-                <option value="Empresarial">Empresarial</option>
-              </select>
-              <select id="select-status-assinatura">
-                <option value="ativo">Ativo</option>
-                <option value="inativo">Inativo / Suspenso</option>
-              </select>
-              <input type="date" id="input-data-renovacao" />
-            </div>
-
-            <div class="cartao-bloco" style="margin-top: 4px;">
-              <h3>Montador de Plano Mensal e Vouchers</h3>
-              <div class="form-grid">
-                <label>Essencial base (R$): <input type="number" id="val-essencial" min="0" step="1" value="69" /></label>
-                <label>Adicional Comanda (R$): <input type="number" id="val-comanda" min="0" step="1" value="45" /></label>
-                <label>Adicional Completo (R$): <input type="number" id="val-completo" min="0" step="1" value="48" /></label>
-              </div>
-
-              <div style="display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0;">
-                <label><input type="radio" name="planoSelecionado" value="essencial" checked /> Essencial (<span id="preco-essencial">R$ 69,00</span>)</label>
-                <label><input type="radio" name="planoSelecionado" value="comanda" /> Comanda na Mesa (<span id="preco-comanda">R$ 114,00</span>)</label>
-                <label><input type="radio" name="planoSelecionado" value="completo" /> Completo (<span id="preco-completo">R$ 162,00</span>)</label>
-              </div>
-
-              <div class="form-grid">
-                <label>Indicações válidas: <input type="number" id="qtd-indicacoes-adm" min="0" value="0" /></label>
-                <label><input type="checkbox" id="voucher-fidelidade-adm" /> Voucher Fidelidade (1 mês grátis)</label>
-              </div>
-
-              <div style="margin-top: 10px;">
-                <p class="dica-transparencia" style="margin: 0;">
-                  Plano selecionado: <strong id="nome-plano-resumo">Essencial</strong> •
-                  Mensalidade: <strong id="valor-plano-resumo">R$ 69,00</strong> •
-                  Meses grátis: <strong id="meses-gratis-resumo">0 mês(es)</strong> •
-                  Economia: <strong id="economia-voucher-resumo">R$ 0,00</strong>
-                </p>
-              </div>
-            </div>
-
-            <button type="button" id="btn-salvar-identidade" class="btn btn-principal btn-cheio">
-              Salvar Estabelecimento e Plano
-            </button>
-
-            <div id="lista-estabelecimentos-admin"></div>
+        <article class="item-cardapio" data-categoria="Bebidas">
+          <div>
+            <span class="item-categoria-tag">BEBIDAS</span>
+            <h3 class="item-nome">Água de Coco Gelada</h3>
+            <div class="item-preco">R$ 10,00</div>
           </div>
-        </div>
-      </section>
-    </main>
-  </div>
+          <button class="btn-pedir" type="button" data-item="Água de Coco Gelada" data-preco="10.00">
+            + Pedir
+          </button>
+        </article>
+      </div>
+    </section>
+  </main>
 
-  <script type="module" src="./js/comanda.js"></script>
+  <script>
+    (() => {
+      let deferredPrompt = null;
+      const btnInstalar = document.getElementById("btn-instalar-app");
+      const statusPwa = document.getElementById("status-pwa");
+
+      function definirStatus(texto) {
+        if (statusPwa) {
+          statusPwa.textContent = texto;
+        }
+      }
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        if (btnInstalar) {
+          btnInstalar.disabled = false;
+        }
+        definirStatus("Pronto para instalar no dispositivo.");
+      });
+
+      if (btnInstalar) {
+        btnInstalar.addEventListener("click", async () => {
+          if (!deferredPrompt) {
+            definirStatus(
+              "A instalação automática ainda não foi liberada pelo navegador. Confira se icon-192.png e icon-512.png estão na raiz do site ou instale pelo menu do navegador."
+            );
+            return;
+          }
+
+          deferredPrompt.prompt();
+          const resultado = await deferredPrompt.userChoice;
+          if (resultado && resultado.outcome === "accepted") {
+            definirStatus("Instalação confirmada pelo usuário.");
+            deferredPrompt = null;
+          } else {
+            definirStatus("Instalação cancelada.");
+          }
+        });
+      }
+
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        if (btnInstalar) {
+          btnInstalar.textContent = "Aplicativo Instalado";
+          btnInstalar.disabled = true;
+        }
+        definirStatus("Aplicativo instalado com sucesso.");
+      });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("./sw.js")
+            .catch((erro) => {
+              console.error("Erro ao registrar Service Worker:", erro);
+            });
+        });
+      }
+
+      const botoesCategoria = document.querySelectorAll(".btn-categoria");
+      const itensCardapio = document.querySelectorAll(".item-cardapio");
+
+      botoesCategoria.forEach((botao) => {
+        botao.addEventListener("click", () => {
+          const categoriaSelecionada = botao.getAttribute("data-categoria");
+
+          botoesCategoria.forEach((btn) => btn.classList.remove("ativa"));
+          botao.classList.add("ativa");
+
+          itensCardapio.forEach((item) => {
+            const categoriaItem = item.getAttribute("data-categoria");
+            const mostrar = categoriaSelecionada === "Todas" || categoriaItem === categoriaSelecionada;
+            item.style.display = mostrar ? "flex" : "none";
+          });
+        });
+      });
+
+      const selectMesa = document.getElementById("select-mesa");
+      const botoesPedir = document.querySelectorAll(".btn-pedir");
+
+      botoesPedir.forEach((botao) => {
+        botao.addEventListener("click", () => {
+          const mesa = selectMesa ? selectMesa.value : "Mesa 01";
+          const nomeItem = botao.getAttribute("data-item");
+          const precoItem = botao.getAttribute("data-preco");
+          definirStatus(`${nomeItem} (R$ ${Number(precoItem).toFixed(2).replace(".", ",")}) adicionado para ${mesa}.`);
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
