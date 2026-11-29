@@ -135,15 +135,27 @@
       color: var(--texto-escuro);
     }
 
-    select, input {
-      height: 38px;
+    select, input, textarea {
       border-radius: 9px;
       border: 1px solid rgba(14, 107, 136, 0.28);
       background: rgba(255, 255, 255, 0.92);
       color: var(--texto-escuro);
-      padding: 0 10px;
       font-size: 14px;
       font-weight: 600;
+      font-family: inherit;
+    }
+
+    select, input {
+      height: 38px;
+      padding: 0 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 125px;
+      padding: 10px 12px;
+      resize: vertical;
+      line-height: 1.45;
     }
 
     input[type="checkbox"], input[type="radio"] {
@@ -363,6 +375,24 @@
       text-decoration: none;
     }
 
+    .selo-acao {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .selo-atualizar {
+      background: rgba(227, 155, 24, 0.24);
+      color: #7a4c00;
+    }
+
+    .selo-novo {
+      background: rgba(25, 135, 84, 0.18);
+      color: #125e3a;
+    }
+
     .total-comanda {
       display: flex;
       justify-content: space-between;
@@ -422,6 +452,43 @@
       font-size: 13px;
       line-height: 1.45;
       font-weight: 500;
+    }
+
+    .box-foto-cardapio {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(14, 107, 136, 0.24);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .foto-preview-box {
+      width: 150px;
+      height: 110px;
+      border-radius: 10px;
+      background: rgba(240, 248, 252, 0.95);
+      border: 1px dashed var(--azul-mar);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      text-align: center;
+      padding: 6px;
+      font-size: 12px;
+      color: var(--texto-suave);
+      font-weight: 700;
+    }
+
+    .foto-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .box-qr {
@@ -607,8 +674,19 @@
           </form>
         </div>
 
-        <div class="cartao-bloco">
-          <h2>Cardápio e Categorias</h2>
+        <div id="bloco-cardapio-quiosque" class="cartao-bloco">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <h2 style="margin: 0;">Cardápio, Foto do Físico e Categorias</h2>
+            <button type="button" id="btn-foto-cardapio-fisico" class="btn btn-destaque">
+              Fotografar / Anexar Cardápio Físico
+            </button>
+            <input type="file" id="input-foto-cardapio-fisico" accept="image/*" capture="environment" style="display: none;" />
+          </div>
+
+          <p class="dica-transparencia" style="margin: 0 0 12px;">
+            Use o botão ao lado para tirar ou anexar a foto do cardápio físico e formular/atualizar os itens sem duplicar o que já existe.
+          </p>
+
           <form id="form-nova-categoria" class="form-linha">
             <input type="text" id="input-nome-categoria" placeholder="Nova categoria (ex.: Sobremesas)" required />
             <button type="submit" class="btn">Adicionar Categoria</button>
@@ -621,9 +699,36 @@
             <input type="text" id="input-nome-item" placeholder="Nome do item" required />
             <select id="select-cat-item"></select>
             <input type="number" id="input-preco-item" step="0.01" min="0.01" placeholder="Preço (R$)" required />
-            <button type="submit" class="btn btn-principal">Adicionar Item</button>
+            <button type="submit" class="btn btn-principal">Adicionar / Atualizar Item</button>
           </form>
-          <div id="lista-gestao-cardapio" class="lista-simples" style="margin-top: 12px;"></div>
+
+          <div id="area-formulacao-cardapio" class="box-foto-cardapio" style="flex-direction: column; align-items: stretch;">
+            <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+              <div id="preview-foto-cardapio" class="foto-preview-box">
+                <span>Sem foto anexada</span>
+              </div>
+              <div style="flex: 1 1 240px;">
+                <strong style="font-size: 15px;">Formulação a partir do Cardápio Físico (Sem Duplicar)</strong>
+                <p class="dica-transparencia" style="margin: 4px 0 0;">
+                  Formato por linha: <code>Categoria;Nome do Item;Preço</code> (ex.: <code>Bebidas;Água de Coco Gelada;15.00</code>). Se o item já existir, o preço é atualizado; se não existir, é criado.
+                </p>
+              </div>
+            </div>
+
+            <textarea id="textarea-linhas-cardapio" placeholder="Bebidas;Água de Coco Gelada;15.00&#10;Porções;Camarão Alho e Óleo;68.00"></textarea>
+
+            <div class="form-linha">
+              <button type="button" id="btn-pre-visualizar-lote" class="btn btn-sm">Conferir Prévia</button>
+              <button type="button" id="btn-aplicar-lote-sem-duplicar" class="btn btn-principal btn-sm">
+                Aplicar ao Cardápio (Sem Duplicar)
+              </button>
+              <button type="button" id="btn-limpar-foto-lote" class="btn btn-sm">Limpar Foto</button>
+            </div>
+
+            <div id="previa-lote-cardapio" class="lista-simples" style="margin-bottom: 0;"></div>
+          </div>
+
+          <div id="lista-gestao-cardapio" class="lista-simples" style="margin-top: 14px;"></div>
         </div>
 
         <div class="cartao-bloco">
@@ -810,7 +915,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v11";
+      const STORAGE_KEY = "qb_sistema_espelhado_v12";
 
       function dataMaisDias(dias) {
         const d = new Date();
@@ -824,6 +929,7 @@
         subtitulo: "Cardápio digital e comanda compartilhada da mesa",
         urlLogo: "",
         urlPraia: "",
+        fotoCardapioFisico: "",
         qtdMesas: 100,
         mesaAtual: "Mesa 01",
         pinAdmin: "1234",
@@ -872,6 +978,15 @@
       const mesaParam = params.get("mesa");
       const modoParam = params.get("modo");
       const acessoClienteRestrito = Boolean(lojaParam) && modoParam !== "quiosque";
+
+      function normalizarChaveItem(nome) {
+        return String(nome || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .trim();
+      }
 
       function gerarUrlImagemQr(urlTexto) {
         const encoded = encodeURIComponent(String(urlTexto || ""));
@@ -961,7 +1076,11 @@
       let tipoLoginPendente = "admin";
 
       function salvar() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch {
+          mostrarAviso("Aviso: limite de armazenamento local atingido (ex.: foto muito pesada).");
+        }
       }
 
       function servicoEstaBloqueado() {
@@ -995,6 +1114,133 @@
 
       function calcularTotalDespesas() {
         return (db.despesas || []).reduce((acc, d) => acc + Number(d.valor || 0), 0);
+      }
+
+      function renderFotoCardapioFisico() {
+        const box = document.getElementById("preview-foto-cardapio");
+        if (db.fotoCardapioFisico) {
+          box.innerHTML = `<img src="${db.fotoCardapioFisico}" alt="Foto do cardápio físico" />`;
+        } else {
+          box.innerHTML = `<span>Sem foto anexada</span>`;
+        }
+      }
+
+      function interpretarLinhasCardapio(textoRaw) {
+        const linhas = String(textoRaw || "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const parsed = [];
+        linhas.forEach((linha) => {
+          const partes = linha.split(/[;|]/).map((p) => p.trim());
+          let categoria = "";
+          let nome = "";
+          let precoStr = "";
+
+          if (partes.length >= 3) {
+            categoria = partes[0];
+            nome = partes[1];
+            precoStr = partes[2];
+          } else if (partes.length === 2) {
+            categoria = db.categorias[0] || "Geral";
+            nome = partes[0];
+            precoStr = partes[1];
+          } else {
+            return;
+          }
+
+          const precoLimpo = Number(
+            precoStr
+              .replace(/R\$/gi, "")
+              .replace(/\s+/g, "")
+              .replace(/\.(?=\d{3}(?:,|$))/g, "")
+              .replace(",", ".")
+          );
+
+          if (!nome || !(precoLimpo > 0)) return;
+          const catFinal = categoria || db.categorias[0] || "Geral";
+          const jaExiste = db.cardapio.some((x) => normalizarChaveItem(x.nome) === normalizarChaveItem(nome));
+          parsed.push({
+            categoria: catFinal,
+            nome,
+            preco: precoLimpo,
+            acao: jaExiste ? "atualizar" : "novo"
+          });
+        });
+        return parsed;
+      }
+
+      function renderPreviaLote() {
+        const texto = document.getElementById("textarea-linhas-cardapio").value;
+        const itens = interpretarLinhasCardapio(texto);
+        const box = document.getElementById("previa-lote-cardapio");
+
+        if (!itens.length) {
+          box.innerHTML = `<div class="linha-lista"><span>Nenhuma linha válida identificada. Use: Categoria;Nome do Item;Preço</span></div>`;
+          return itens;
+        }
+
+        box.innerHTML = itens
+          .map(
+            (it) => `
+              <div class="linha-lista">
+                <span>
+                  <strong>${it.nome}</strong> • ${it.categoria} (${moeda(it.preco)})
+                </span>
+                <span class="selo-acao ${it.acao === "atualizar" ? "selo-atualizar" : "selo-novo"}">
+                  ${it.acao === "atualizar" ? "Atualiza existente (sem duplicar)" : "Novo item"}
+                </span>
+              </div>
+            `
+          )
+          .join("");
+        return itens;
+      }
+
+      function aplicarLoteSemDuplicar() {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Apenas o quiosque autenticado pode alterar o cardápio.");
+          return;
+        }
+        const itens = renderPreviaLote();
+        if (!itens.length) {
+          mostrarAviso("Digite ou cole ao menos uma linha válida antes de aplicar.");
+          return;
+        }
+
+        let atualizados = 0;
+        let adicionados = 0;
+
+        itens.forEach((novo) => {
+          if (novo.categoria && !db.categorias.includes(novo.categoria)) {
+            db.categorias.push(novo.categoria);
+          }
+          const chave = normalizarChaveItem(novo.nome);
+          const idxExistente = db.cardapio.findIndex((x) => normalizarChaveItem(x.nome) === chave);
+          if (idxExistente >= 0) {
+            db.cardapio[idxExistente] = {
+              ...db.cardapio[idxExistente],
+              preco: novo.preco,
+              categoria: novo.categoria || db.cardapio[idxExistente].categoria
+            };
+            atualizados += 1;
+          } else {
+            db.cardapio.push({
+              id: Date.now() + adicionados + Math.floor(Math.random() * 1000),
+              nome: novo.nome,
+              categoria: novo.categoria || db.categorias[0] || "Geral",
+              preco: novo.preco
+            });
+            adicionados += 1;
+          }
+        });
+
+        salvar();
+        renderCategorias();
+        renderCardapio();
+        renderPreviaLote();
+        mostrarAviso(`Cardápio atualizado: ${atualizados} item(ns) ajustado(s) e ${adicionados} novo(s), sem duplicar.`);
       }
 
       function renderFinanceiroDono() {
@@ -1524,6 +1770,8 @@
         document.getElementById("visao-quiosque").classList.remove("painel-oculto");
         document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio";
         renderQrCentral();
+        renderFotoCardapioFisico();
+        renderPreviaLote();
       }
 
       function mostrarVisaoCliente() {
@@ -1794,11 +2042,60 @@
         const categoria = document.getElementById("select-cat-item").value;
         const preco = Number(document.getElementById("input-preco-item").value);
         if (!nome || !(preco > 0)) return;
-        db.cardapio.push({ id: Date.now(), nome, categoria, preco });
+        const idxExistente = db.cardapio.findIndex((x) => normalizarChaveItem(x.nome) === normalizarChaveItem(nome));
+        if (idxExistente >= 0) {
+          db.cardapio[idxExistente] = { ...db.cardapio[idxExistente], nome, categoria, preco };
+          mostrarAviso(`Item "${nome}" atualizado para ${moeda(preco)} (sem duplicar).`);
+        } else {
+          db.cardapio.push({ id: Date.now(), nome, categoria, preco });
+          mostrarAviso(`Item "${nome}" adicionado ao cardápio.`);
+        }
         salvar();
         renderCardapio();
         e.target.reset();
-        mostrarAviso(`Item "${nome}" adicionado ao cardápio.`);
+      });
+
+      document.getElementById("btn-foto-cardapio-fisico").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Acesse o Painel do Quiosque com PIN para anexar a foto.");
+          return;
+        }
+        document.getElementById("input-foto-cardapio-fisico").click();
+      });
+
+      document.getElementById("input-foto-cardapio-fisico").addEventListener("change", (e) => {
+        const arquivo = e.target.files && e.target.files[0];
+        if (!arquivo) return;
+        const leitor = new FileReader();
+        leitor.onload = () => {
+          db.fotoCardapioFisico = String(leitor.result || "");
+          salvar();
+          renderFotoCardapioFisico();
+          document.getElementById("textarea-linhas-cardapio").focus();
+          mostrarAviso("Foto do cardápio físico anexada. Preencha ou ajuste os itens abaixo.");
+        };
+        leitor.readAsDataURL(arquivo);
+      });
+
+      document.getElementById("btn-limpar-foto-lote").addEventListener("click", () => {
+        db.fotoCardapioFisico = "";
+        document.getElementById("input-foto-cardapio-fisico").value = "";
+        salvar();
+        renderFotoCardapioFisico();
+        mostrarAviso("Foto do cardápio removida.");
+      });
+
+      document.getElementById("textarea-linhas-cardapio").addEventListener("input", () => {
+        renderPreviaLote();
+      });
+
+      document.getElementById("btn-pre-visualizar-lote").addEventListener("click", () => {
+        renderPreviaLote();
+        mostrarAviso("Prévia atualizada.");
+      });
+
+      document.getElementById("btn-aplicar-lote-sem-duplicar").addEventListener("click", () => {
+        aplicarLoteSemDuplicar();
       });
 
       document.getElementById("form-novo-colaborador").addEventListener("submit", (e) => {
@@ -1925,6 +2222,8 @@
       renderComandas();
       renderColaboradores();
       renderQrCentral();
+      renderFotoCardapioFisico();
+      renderPreviaLote();
       renderFinanceiroDono();
       sincronizarAreaAdmin();
       mostrarVisaoCliente();
