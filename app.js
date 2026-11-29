@@ -189,8 +189,10 @@ function estadoPadrao() {
     insumos: PRE_LISTA_INSUMOS.map((i) => ({ ...i })),
     colaboradores: COLABORADORES_INICIAIS.map((c) => ({ ...c })),
     comandas: {},
+    pedidos: [],
     despesas: [],
-    fechamentos: []
+    fechamentos: [],
+    ultimaAtualizacao: ""
   };
 }
 
@@ -222,8 +224,10 @@ function normalizarDadosDoc(raw = {}) {
     insumos: Array.isArray(raw.insumos) ? raw.insumos : [...base.insumos],
     colaboradores: Array.isArray(raw.colaboradores) && raw.colaboradores.length ? raw.colaboradores : [...base.colaboradores],
     comandas: comandasNorm,
+    pedidos: Array.isArray(raw.pedidos) ? raw.pedidos : [],
     despesas: Array.isArray(raw.despesas) ? raw.despesas : [],
-    fechamentos: Array.isArray(raw.fechamentos) ? raw.fechamentos : []
+    fechamentos: Array.isArray(raw.fechamentos) ? raw.fechamentos : [],
+    ultimaAtualizacao: String(raw.ultimaAtualizacao || "")
   };
 }
 
@@ -334,6 +338,26 @@ const el = {
   avisoToast: document.getElementById("aviso-toast")
 };
 
+function garantirContainerPedidosPendentes() {
+  let boxCliente = document.getElementById("pedidos-pendentes-cliente");
+  if (!boxCliente && el.comandaClienteLista?.parentElement) {
+    boxCliente = document.createElement("div");
+    boxCliente.id = "pedidos-pendentes-cliente";
+    boxCliente.style.marginBottom = "12px";
+    el.comandaClienteLista.parentElement.insertBefore(boxCliente, el.comandaClienteLista);
+  }
+
+  let boxQuiosque = document.getElementById("pedidos-pendentes-quiosque");
+  if (!boxQuiosque && el.comandaQuiosqueLista?.parentElement) {
+    boxQuiosque = document.createElement("div");
+    boxQuiosque.id = "pedidos-pendentes-quiosque";
+    boxQuiosque.style.marginBottom = "14px";
+    el.comandaQuiosqueLista.parentElement.insertBefore(boxQuiosque, el.comandaQuiosqueLista);
+  }
+
+  return { boxCliente, boxQuiosque };
+}
+
 function mostrarAviso(msg) {
   if (!el.avisoToast) return;
   el.avisoToast.textContent = msg;
@@ -350,25 +374,30 @@ function refEstab(id = estabelecimentoId) {
   return doc(db, "estabelecimentos", id);
 }
 
-async function salvarCampos(campos) {
+async function salvarCampos(campos, { incluirTimestamp = true } = {}) {
+  const payloadBase = incluirTimestamp
+    ? { ...campos, atualizadoEm: serverTimestamp() }
+    : { ...campos };
+
   try {
-    await updateDoc(refEstab(), {
-      ...campos,
-      atualizadoEm: serverTimestamp()
-    });
+    await updateDoc(refEstab(), payloadBase);
   } catch (err) {
     const snap = await getDoc(refEstab());
     if (!snap.exists()) {
       await setDoc(refEstab(), {
         ...estadoPadrao(),
-        ...campos,
-        criadoEm: serverTimestamp(),
-        atualizadoEm: serverTimestamp()
+        ...payloadBase,
+        criadoEm: serverTimestamp()
       });
       if (usuarioAdmin) await carregarTodosEstabelecimentos();
     } else {
       console.error("Erro ao salvar no Firestore:", err);
-      mostrarAviso("Erro ao salvar dados no Firestore.");
+      mostrarAviso(
+        err?.code === "permission-denied"
+          ? "Sem permissão para alterar estes dados sem login."
+          : "Erro ao salvar dados no Firestore."
+      );
+      throw err;
     }
   }
 }
@@ -594,12 +623,79 @@ function renderizarCarrinho() {
     .join("");
 }
 
+function renderizarPedidosPendentes() {
+  const mesa = normalizarNomeMesa(estado.mesaAtual);
+  const pedidos = Array.isArray(estado.pedidos) ? estado.pedidos : [];
+  const pendentesMesa = pedidos.filter((p) => normalizarNomeMesa(p.mesa) === mesa && p.status === "pendente");
+  const todosPendentes = pedidos.filter((p) => p.status === "pendente");
+
+  const { boxCliente, boxQuiosque } = garantirContainerPedidosPendentes();
+
+  if (boxCliente) {
+    boxCliente.innerHTML = pendentesMesa.length
+      ? `
+        <div style="padding:10px;border-radius:10px;background:#fef9c3;border:1px solid #eab308;margin-bottom:8px;">
+          <strong style="display:block;margin-bottom:6px;color:#854d0e;">Aguardando confirmação do quiosque (${mesa})</strong>
+          ${pendentesMesa
+            .map((ped) => {
+              const resumoItens = (ped.itens || [])
+                .map((i) => `${i.quantidade}x ${i.nome}`)
+                .join(", ");
+              return `
+                <div class="linha-comanda" style="background:#fff;border-radius:8px;padding:8px;margin-top:6px;">
+                  <div>
+                    <strong>${resumoItens}</strong>
+                    <div class="dica-transparencia">Enviado às ${ped.hora || ""} • Status: Pendente de confirmação</div>
+                  </div>
+                  <strong>${formatarMoeda(ped.total || 0)}</strong>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `
+      : "";
+  }
+
+  if (boxQuiosque) {
+    boxQuiosque.innerHTML = todosPendentes.length
+      ? `
+        <div style="padding:12px;border-radius:10px;background:#eff6ff;border:1px solid #3b82f6;">
+          <strong style="display:block;margin-bottom:8px;color:#1e3a8a;">Pedidos enviados pelos clientes (${todosPendentes.length} pendente(s))</strong>
+          ${todosPendentes
+            .map((ped) => {
+              const mesaPed = normalizarNomeMesa(ped.mesa);
+              const resumoItens = (ped.itens || [])
+                .map((i) => `${i.quantidade}x ${i.nome}`)
+                .join(", ");
+              return `
+                <div class="linha-comanda" style="background:#fff;border-radius:8px;padding:8px;margin-top:6px;">
+                  <div>
+                    <strong>${mesaPed}</strong> • ${resumoItens}
+                    <div class="dica-transparencia">Enviado às ${ped.hora || ""} • Total: ${formatarMoeda(ped.total || 0)}</div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-principal btn-sm" data-confirmar-pedido="${ped.id}">Confirmar e Baixar</button>
+                    <button type="button" class="btn btn-perigo btn-sm" data-recusar-pedido="${ped.id}">Recusar</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `
+      : `<p class="dica-transparencia" style="margin-bottom:8px;">Nenhum pedido de cliente aguardando confirmação.</p>`;
+  }
+}
+
 function renderizarComandas() {
   const mesa = normalizarNomeMesa(estado.mesaAtual);
   const itens = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
   const total = itens
     .filter((i) => i.status !== "cancelado")
     .reduce((acc, i) => acc + (Number(i.preco) || 0) * (Number(i.quantidade) || 1), 0);
+
+  renderizarPedidosPendentes();
 
   if (el.comandaClienteLista) {
     el.comandaClienteLista.innerHTML = itens.length
@@ -618,7 +714,7 @@ function renderizarComandas() {
             `;
           })
           .join("")
-      : `<p class="dica-transparencia">Nenhum item lançado na ${mesa}.</p>`;
+      : `<p class="dica-transparencia">Nenhum item confirmado na comanda da ${mesa}.</p>`;
   }
 
   if (el.comandaClienteTotal) el.comandaClienteTotal.textContent = formatarMoeda(total);
@@ -926,7 +1022,7 @@ function abrirModalAcesso(modo = "quiosque") {
         : "Informe o PIN do proprietário/quiosque ou entre com sua conta.";
   }
   if (el.erroPinModal) el.erroPinModal.textContent = "";
-  if (el.senhaAdmin) el.inputSenhaAdmin.value = "";
+  if (el.inputSenhaAdmin) el.inputSenhaAdmin.value = "";
   if (el.modalLogin) el.modalLogin.classList.add("aberto");
 }
 
@@ -1071,6 +1167,7 @@ if (el.carrinhoCliente) {
   });
 }
 
+// Cliente envia pedido para fila de pendentes sem alterar `insumos` nem `comandas` diretamente
 if (el.btnEnviarPedidoQR) {
   el.btnEnviarPedidoQR.addEventListener("click", async () => {
     if (servicoBloqueado()) {
@@ -1083,8 +1180,8 @@ if (el.btnEnviarPedidoQR) {
     }
 
     const mesa = normalizarNomeMesa(estado.mesaAtual);
-    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
-    const novosItens = estado.carrinhoQR.map((it, idx) => ({
+    const hora = horaAtual();
+    const itensPedido = estado.carrinhoQR.map((it, idx) => ({
       id: `qr-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       itemId: it.itemId,
       nome: it.nome,
@@ -1092,21 +1189,107 @@ if (el.btnEnviarPedidoQR) {
       quantidade: Number(it.quantidade) || 1,
       responsavel: "Cliente (QR Code)",
       status: "ativo",
-      hora: horaAtual()
+      hora
     }));
 
-    const insumosPosVenda = aplicarBaixaInsumosPorVenda(novosItens);
+    const totalPedido = itensPedido.reduce(
+      (acc, i) => acc + (Number(i.preco) || 0) * (Number(i.quantidade) || 1),
+      0
+    );
+
+    const novoPedidoPendente = {
+      id: `ped-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      mesa,
+      itens: itensPedido,
+      total: totalPedido,
+      status: "pendente",
+      hora,
+      criadoEmIso: new Date().toISOString()
+    };
+
+    const pedidosAtualizados = [...(estado.pedidos || []), novoPedidoPendente];
     estado.carrinhoQR = [];
     renderizarCarrinho();
 
-    await salvarCampos({
-      comandas: {
-        ...estado.comandas,
-        [mesa]: [...atualMesa, ...novosItens]
-      },
-      insumos: insumosPosVenda
-    });
-    mostrarAviso("Pedido enviado e estoque de insumos atualizado.");
+    try {
+      await salvarCampos(
+        {
+          pedidos: pedidosAtualizados,
+          ultimaAtualizacao: new Date().toISOString()
+        },
+        { incluirTimestamp: false }
+      );
+      mostrarAviso("Pedido enviado! Aguardando confirmação do quiosque.");
+    } catch {
+      estado.carrinhoQR = itensPedido.map(({ itemId, nome, preco, quantidade }) => ({
+        itemId,
+        nome,
+        preco,
+        quantidade
+      }));
+      renderizarCarrinho();
+    }
+  });
+}
+
+// Quiosque confirma pedido pendente: lança na comanda da mesa e dá baixa nos insumos
+if (el.comandaQuiosqueLista?.parentElement) {
+  el.comandaQuiosqueLista.parentElement.addEventListener("click", async (e) => {
+    const btnConfirmar = e.target.closest("[data-confirmar-pedido]");
+    if (btnConfirmar) {
+      const pedidoId = btnConfirmar.dataset.confirmarPedido;
+      const pedidosAtuais = Array.isArray(estado.pedidos) ? [...estado.pedidos] : [];
+      const idx = pedidosAtuais.findIndex((p) => p.id === pedidoId && p.status === "pendente");
+      if (idx < 0) return;
+
+      const pedidoAlvo = pedidosAtuais[idx];
+      const mesa = normalizarNomeMesa(pedidoAlvo.mesa);
+      const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+      const itensConfirmados = (pedidoAlvo.itens || []).map((it) => ({
+        ...it,
+        status: "ativo",
+        confirmadoEm: horaAtual()
+      }));
+
+      const insumosPosVenda = aplicarBaixaInsumosPorVenda(itensConfirmados);
+      pedidosAtuais[idx] = {
+        ...pedidoAlvo,
+        status: "confirmado",
+        confirmadoEm: horaAtual()
+      };
+
+      await salvarCampos({
+        comandas: {
+          ...estado.comandas,
+          [mesa]: [...atualMesa, ...itensConfirmados]
+        },
+        insumos: insumosPosVenda,
+        pedidos: pedidosAtuais,
+        ultimaAtualizacao: new Date().toISOString()
+      });
+      mostrarAviso(`Pedido da ${mesa} confirmado na comanda e estoque atualizado.`);
+      return;
+    }
+
+    const btnRecusar = e.target.closest("[data-recusar-pedido]");
+    if (btnRecusar) {
+      const pedidoId = btnRecusar.dataset.recusarPedido;
+      const pedidosAtuais = Array.isArray(estado.pedidos) ? [...estado.pedidos] : [];
+      const idx = pedidosAtuais.findIndex((p) => p.id === pedidoId && p.status === "pendente");
+      if (idx < 0) return;
+
+      pedidosAtuais[idx] = {
+        ...pedidosAtuais[idx],
+        status: "recusado",
+        recusadoEm: horaAtual()
+      };
+
+      await salvarCampos({
+        pedidos: pedidosAtuais,
+        ultimaAtualizacao: new Date().toISOString()
+      });
+      mostrarAviso("Pedido pendente recusado.");
+    }
   });
 }
 
@@ -1141,7 +1324,8 @@ if (el.formLancamentoFisico) {
         ...estado.comandas,
         [mesa]: [...atualMesa, novo]
       },
-      insumos: insumosPosVenda
+      insumos: insumosPosVenda,
+      ultimaAtualizacao: new Date().toISOString()
     });
     mostrarAviso(`Lançado ${quantidade}x ${item.nome} na ${mesa}.`);
   });
@@ -1166,7 +1350,8 @@ if (el.comandaQuiosqueLista) {
         ...estado.comandas,
         [mesa]: novaMesa
       },
-      insumos: insumosEstornados
+      insumos: insumosEstornados,
+      ultimaAtualizacao: new Date().toISOString()
     });
     mostrarAviso(`Item "${alvo.nome}" cancelado.`);
   });
@@ -1180,7 +1365,8 @@ if (el.btnLimparComanda) {
       comandas: {
         ...estado.comandas,
         [mesa]: []
-      }
+      },
+      ultimaAtualizacao: new Date().toISOString()
     });
     mostrarAviso(`Comanda da ${mesa} limpa.`);
   });
@@ -1401,6 +1587,7 @@ if (el.btnEncerrarExpediente) {
     await salvarCampos({
       fechamentos: [...(estado.fechamentos || []), novoFech],
       comandas: {},
+      pedidos: [],
       despesas: []
     });
     mostrarAviso("Expediente encerrado e salvo.");
