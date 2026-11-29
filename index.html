@@ -527,8 +527,9 @@
 
       <div class="controles-topo">
         <div class="campo-inline">
-          <label for="seletor-mesa">Mesa</label>
+          <label for="seletor-mesa">Mesa (manual)</label>
           <select id="seletor-mesa"></select>
+          <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº" style="width: 68px; height: 32px;" title="Digite o número da mesa manualmente" />
         </div>
 
         <button type="button" id="btn-instalar-app" class="btn btn-principal">
@@ -636,11 +637,13 @@
         </div>
 
         <div class="cartao-bloco">
-          <h2>Criar Link Direto e QR Code da Mesa</h2>
+          <h2>QR Code Único do Estabelecimento (Mesa Manual)</h2>
+          <p class="dica-transparencia" style="margin: 0 0 10px;">
+            Um único QR Code por quiosque: ao abrir o cardápio, o cliente escolhe ou digita o número da mesa manualmente.
+          </p>
           <div class="form-grid" style="margin-bottom: 10px;">
             <input type="text" id="input-slug-link" placeholder="ID / slug da loja (ex.: quiosque-sol)" />
-            <select id="select-mesa-link"></select>
-            <button type="button" id="btn-gerar-link-estab" class="btn btn-destaque">Gerar QR Code e Link</button>
+            <button type="button" id="btn-gerar-link-estab" class="btn btn-destaque">Gerar QR Code da Loja</button>
           </div>
           <div id="box-qr-central" class="box-qr"></div>
         </div>
@@ -807,7 +810,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v7";
+      const STORAGE_KEY = "qb_sistema_espelhado_v8";
 
       function dataMaisDias(dias) {
         const d = new Date();
@@ -863,7 +866,6 @@
         ]
       };
 
-      // Codificador QR Code padrão ISO/IEC 18004 (Modo Byte, Nível L, Versões 1 a 10) embutido
       const QR_SPECS = [
         null,
         { size: 21, totalCw: 26, ecCw: 7, cap: 17, align: [] },
@@ -1030,7 +1032,6 @@
           up = !up;
         }
 
-        // Máscara 0 + nível L (01) -> bits de formato 111011111000100
         const fmt = [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0];
         const pA = [
           [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
@@ -1277,9 +1278,7 @@
 
         const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
         const sel = document.getElementById("seletor-mesa");
-        const selLink = document.getElementById("select-mesa-link");
         sel.innerHTML = "";
-        selLink.innerHTML = "";
 
         for (let i = 1; i <= totalMesas; i++) {
           const nomeMesa = `Mesa ${String(i).padStart(2, "0")}`;
@@ -1287,17 +1286,13 @@
           opt1.value = nomeMesa;
           opt1.textContent = nomeMesa;
           sel.appendChild(opt1);
-
-          const opt2 = document.createElement("option");
-          opt2.value = nomeMesa;
-          opt2.textContent = nomeMesa;
-          selLink.appendChild(opt2);
         }
 
         const existe = Array.from(sel.options).some((o) => o.value === db.mesaAtual);
         db.mesaAtual = existe ? db.mesaAtual : "Mesa 01";
         sel.value = db.mesaAtual;
-        selLink.value = db.mesaAtual;
+        const numMatch = db.mesaAtual.match(/\d+/);
+        document.getElementById("input-mesa-manual").value = numMatch ? String(parseInt(numMatch[0], 10)) : "1";
         document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
         document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
       }
@@ -1535,7 +1530,7 @@
         });
       }
 
-      function montarLinkDireto(slug, mesa) {
+      function montarLinkEstabelecimento(slug) {
         const cleanOrigin = window.location.origin && window.location.origin !== "null" ? window.location.origin : "";
         const cleanPath = window.location.pathname || "/index.html";
         const base = cleanOrigin ? `${cleanOrigin}${cleanPath}` : cleanPath;
@@ -1544,15 +1539,13 @@
           .toLowerCase()
           .replace(/[^a-z0-9-_]+/g, "-")
           .replace(/^-+|-+$/g, "") || "quiosque-beira-mar";
-        const mesaLimpa = normalizarMesa(mesa || db.mesaAtual);
-        return `${base}?loja=${encodeURIComponent(lojaLimpa)}&mesa=${encodeURIComponent(mesaLimpa)}`;
+        return `${base}?loja=${encodeURIComponent(lojaLimpa)}`;
       }
 
       function renderQrCentral() {
         const inputSlug = document.getElementById("input-slug-link");
-        const selMesaLink = document.getElementById("select-mesa-link");
         if (!inputSlug.value) inputSlug.value = db.idEstabelecimento;
-        linkGeradoAtual = montarLinkDireto(inputSlug.value, selMesaLink.value || db.mesaAtual);
+        linkGeradoAtual = montarLinkEstabelecimento(inputSlug.value);
 
         const alertaLocal = window.location.protocol === "file:"
           ? `<div class="dica-transparencia" style="color: var(--vermelho-acao); margin-top: 4px;">Atenção: você abriu via file://. Para o celular abrir o link ao escanear, abra este site pela URL publicada (https://).</div>`
@@ -1561,10 +1554,10 @@
         document.getElementById("box-qr-central").innerHTML = `
           <div class="qr-visual-box">
             <div class="qr-quadro">
-              <canvas id="canvas-qr-mesa" width="148" height="148" aria-label="QR Code de acesso direto"></canvas>
+              <canvas id="canvas-qr-mesa" width="148" height="148" aria-label="QR Code único do estabelecimento"></canvas>
             </div>
             <div style="flex: 1 1 220px;">
-              <strong>QR Code e Link Direto (${normalizarMesa(selMesaLink.value || db.mesaAtual)}):</strong>
+              <strong>QR Code Único da Loja (Mesa escolhida manualmente):</strong>
               <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${linkGeradoAtual}</div>
               ${alertaLocal}
             </div>
@@ -1579,7 +1572,7 @@
 
         document.getElementById("btn-copiar-link-qr").addEventListener("click", () => {
           navigator.clipboard?.writeText(linkGeradoAtual).catch(() => {});
-          mostrarAviso("Link direto copiado.");
+          mostrarAviso("Link da loja copiado.");
         });
       }
 
@@ -1685,17 +1678,26 @@
         renderQrCentral();
       }
 
+      function definirMesaManual(valor) {
+        const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
+        const num = Math.max(1, Math.min(totalMesas, parseInt(String(valor || "").replace(/\D+/g, ""), 10) || 1));
+        db.mesaAtual = `Mesa ${String(num).padStart(2, "0")}`;
+        salvar();
+        renderTopo();
+        renderCarrinho();
+        renderComandas();
+      }
+
       document.getElementById("seletor-mesa").addEventListener("change", (e) => {
         db.mesaAtual = normalizarMesa(e.target.value);
         salvar();
         renderTopo();
         renderCarrinho();
         renderComandas();
-        renderQrCentral();
       });
 
-      document.getElementById("select-mesa-link").addEventListener("change", () => {
-        renderQrCentral();
+      document.getElementById("input-mesa-manual").addEventListener("change", (e) => {
+        definirMesaManual(e.target.value);
       });
 
       document.getElementById("input-slug-link").addEventListener("input", () => {
@@ -1918,7 +1920,7 @@
 
       document.getElementById("btn-gerar-link-estab").addEventListener("click", () => {
         renderQrCentral();
-        mostrarAviso("QR Code e link direto atualizados.");
+        mostrarAviso("QR Code e link da loja atualizados.");
       });
 
       document.getElementById("btn-atualizar-lista-estab").addEventListener("click", () => {
