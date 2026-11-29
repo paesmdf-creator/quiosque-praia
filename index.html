@@ -429,7 +429,7 @@
     }
 
     .box-qr {
-      background: rgba(255, 255, 255, 0.84);
+      background: rgba(255, 255, 255, 0.88);
       border: 1.5px dashed var(--azul-mar);
       border-radius: 14px;
       padding: 14px;
@@ -449,8 +449,8 @@
     }
 
     .qr-quadro {
-      width: 148px;
-      height: 148px;
+      width: 164px;
+      height: 164px;
       background: #ffffff;
       border: 1px solid rgba(14, 107, 136, 0.25);
       border-radius: 10px;
@@ -465,6 +465,7 @@
       width: 100%;
       height: 100%;
       display: block;
+      image-rendering: pixelated;
     }
 
     .modal-backdrop {
@@ -806,7 +807,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v6";
+      const STORAGE_KEY = "qb_sistema_espelhado_v7";
 
       function dataMaisDias(dias) {
         const d = new Date();
@@ -862,23 +863,38 @@
         ]
       };
 
-      // Gerador QR Code Versão 3 (29x29, modo Byte, nível L) embutido para leitura real sem depender de CDN
-      function gerarMatrizQrV3(texto) {
-        const bytes = Array.from(new TextEncoder().encode(String(texto || "https://example.com"))).slice(0, 53);
-        const totalDataCodewords = 55;
-        const ecCodewords = 15;
+      // Codificador QR Code padrão ISO/IEC 18004 (Modo Byte, Nível L, Versões 1 a 10) embutido
+      const QR_SPECS = [
+        null,
+        { size: 21, totalCw: 26, ecCw: 7, cap: 17, align: [] },
+        { size: 25, totalCw: 44, ecCw: 10, cap: 32, align: [6, 18] },
+        { size: 29, totalCw: 70, ecCw: 15, cap: 53, align: [6, 22] },
+        { size: 33, totalCw: 100, ecCw: 20, cap: 78, align: [6, 26] },
+        { size: 37, totalCw: 134, ecCw: 26, cap: 106, align: [6, 30] },
+        { size: 41, totalCw: 172, ecCw: 36, cap: 134, align: [6, 34] },
+        { size: 45, totalCw: 196, ecCw: 40, cap: 154, align: [6, 22, 38] },
+        { size: 49, totalCw: 242, ecCw: 48, cap: 192, align: [6, 24, 42] },
+        { size: 53, totalCw: 292, ecCw: 60, cap: 230, align: [6, 26, 46] },
+        { size: 57, totalCw: 346, ecCw: 72, cap: 271, align: [6, 28, 50] }
+      ];
+
+      function gerarMatrizQrOficial(texto) {
+        const bytes = Array.from(new TextEncoder().encode(String(texto || "https://example.com")));
+        let ver = 1;
+        while (ver < QR_SPECS.length && bytes.length > QR_SPECS[ver].cap) ver++;
+        const spec = QR_SPECS[ver] || QR_SPECS[QR_SPECS.length - 1];
+        const dataCwCount = spec.totalCw - spec.ecCw;
 
         const bits = [];
         function pushBits(val, len) {
-          for (let i = len - 1; i >= 0; i--) {
-            bits.push((val >> i) & 1);
-          }
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
         }
 
         pushBits(0b0100, 4);
-        pushBits(bytes.length, 8);
-        bytes.forEach((b) => pushBits(b, 8));
-        const rem = Math.min(4, totalDataCodewords * 8 - bits.length);
+        pushBits(Math.min(bytes.length, spec.cap), ver >= 10 ? 16 : 8);
+        bytes.slice(0, spec.cap).forEach((b) => pushBits(b, 8));
+
+        const rem = Math.min(4, dataCwCount * 8 - bits.length);
         if (rem > 0) pushBits(0, rem);
         while (bits.length % 8 !== 0) bits.push(0);
 
@@ -888,11 +904,11 @@
           for (let j = 0; j < 8; j++) cw = (cw << 1) | bits[i + j];
           dataCw.push(cw);
         }
-        const padBytes = [0xec, 0x11];
-        let pIdx = 0;
-        while (dataCw.length < totalDataCodewords) {
-          dataCw.push(padBytes[pIdx % 2]);
-          pIdx++;
+        const pad = [0xec, 0x11];
+        let p = 0;
+        while (dataCw.length < dataCwCount) {
+          dataCw.push(pad[p % 2]);
+          p++;
         }
 
         const exp = Array(256).fill(0);
@@ -904,41 +920,39 @@
           x <<= 1;
           if (x & 0x100) x ^= 0x11d;
         }
-        function gfMul(a, b) {
-          return a === 0 || b === 0 ? 0 : exp[(log[a] + log[b]) % 255];
-        }
+        const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : exp[(log[a] + log[b]) % 255]);
 
-        let poly = [1];
-        for (let i = 0; i < ecCodewords; i++) {
+        let gen = [1];
+        for (let i = 0; i < spec.ecCw; i++) {
           const term = [1, exp[i]];
-          const next = Array(poly.length + 1).fill(0);
-          for (let r = 0; r < poly.length; r++) {
+          const next = Array(gen.length + 1).fill(0);
+          for (let r = 0; r < gen.length; r++) {
             for (let c = 0; c < term.length; c++) {
-              next[r + c] ^= gfMul(poly[r], term[c]);
+              next[r + c] ^= gfMul(gen[r], term[c]);
             }
           }
-          poly = next;
+          gen = next;
         }
 
-        const msg = dataCw.concat(Array(ecCodewords).fill(0));
-        for (let i = 0; i < totalDataCodewords; i++) {
+        const msg = dataCw.concat(Array(spec.ecCw).fill(0));
+        for (let i = 0; i < dataCwCount; i++) {
           const factor = msg[i];
           if (factor !== 0) {
-            for (let j = 0; j < poly.length; j++) {
-              msg[i + j] ^= gfMul(poly[j], factor);
+            for (let j = 0; j < gen.length; j++) {
+              msg[i + j] ^= gfMul(gen[j], factor);
             }
           }
         }
-        const allCw = dataCw.concat(msg.slice(totalDataCodewords));
+        const finalCw = dataCw.concat(msg.slice(dataCwCount));
 
-        const size = 29;
+        const size = spec.size;
         const grid = Array.from({ length: size }, () => Array(size).fill(null));
         const reserved = Array.from({ length: size }, () => Array(size).fill(false));
 
-        function putModule(r, c, dark, markReserved = true) {
+        function setMod(r, c, dark, mark = true) {
           if (r < 0 || r >= size || c < 0 || c >= size) return;
           grid[r][c] = dark;
-          if (markReserved) reserved[r][c] = true;
+          if (mark) reserved[r][c] = true;
         }
 
         function drawFinder(r0, c0) {
@@ -947,9 +961,10 @@
               const rr = r0 + r;
               const cc = c0 + c;
               if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-              const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
-              const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-              putModule(rr, cc, r >= 0 && r <= 6 && c >= 0 && c <= 6 && (onBorder || inCenter), true);
+              const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              setMod(rr, cc, inBox && (border || center), true);
             }
           }
         }
@@ -958,21 +973,33 @@
         drawFinder(0, size - 7);
         drawFinder(size - 7, 0);
 
-        for (let r = -2; r <= 2; r++) {
-          for (let c = -2; c <= 2; c++) {
-            const rr = 22 + r;
-            const cc = 22 + c;
-            const dark = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
-            putModule(rr, cc, dark, true);
+        if (spec.align.length >= 2) {
+          const pts = spec.align;
+          for (let i = 0; i < pts.length; i++) {
+            for (let j = 0; j < pts.length; j++) {
+              const ar = pts[i];
+              const ac = pts[j];
+              const overlapFinder =
+                (ar <= 8 && ac <= 8) ||
+                (ar <= 8 && ac >= size - 9) ||
+                (ar >= size - 9 && ac <= 8);
+              if (overlapFinder) continue;
+              for (let r = -2; r <= 2; r++) {
+                for (let c = -2; c <= 2; c++) {
+                  const dark = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
+                  setMod(ar + r, ac + c, dark, true);
+                }
+              }
+            }
           }
         }
 
         for (let i = 8; i < size - 8; i++) {
-          putModule(6, i, i % 2 === 0, true);
-          putModule(i, 6, i % 2 === 0, true);
+          setMod(6, i, i % 2 === 0, true);
+          setMod(i, 6, i % 2 === 0, true);
         }
 
-        putModule(size - 8, 8, true, true);
+        setMod(size - 8, 8, true, true);
         for (let i = 0; i < 8; i++) {
           reserved[8][i] = true;
           reserved[i][8] = true;
@@ -981,11 +1008,11 @@
         }
 
         const cwBits = [];
-        allCw.forEach((cw) => {
+        finalCw.forEach((cw) => {
           for (let b = 7; b >= 0; b--) cwBits.push((cw >> b) & 1);
         });
 
-        let bitCursor = 0;
+        let idxBit = 0;
         let up = true;
         for (let col = size - 1; col >= 1; col -= 2) {
           if (col === 6) col = 5;
@@ -994,7 +1021,7 @@
             for (let dx = 0; dx < 2; dx++) {
               const c = col - dx;
               if (!reserved[row][c]) {
-                const bit = bitCursor < cwBits.length ? cwBits[bitCursor++] : 0;
+                const bit = idxBit < cwBits.length ? cwBits[idxBit++] : 0;
                 const mask = (row + c) % 2 === 0;
                 grid[row][c] = (bit === 1) !== mask;
               }
@@ -1003,20 +1030,20 @@
           up = !up;
         }
 
-        const formatBits = [
-          1,1,1,0,1,1,1,1,1,0,0,0,1,0,0
+        // Máscara 0 + nível L (01) -> bits de formato 111011111000100
+        const fmt = [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0];
+        const pA = [
+          [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+          [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
         ];
-        const coordsA = [
-          [8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]
-        ];
-        const coordsB = [
-          [size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],
-          [8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]
+        const pB = [
+          [size - 1, 8], [size - 2, 8], [size - 3, 8], [size - 4, 8], [size - 5, 8], [size - 6, 8], [size - 7, 8],
+          [8, size - 8], [8, size - 7], [8, size - 6], [8, size - 5], [8, size - 4], [8, size - 3], [8, size - 2], [8, size - 1]
         ];
         for (let i = 0; i < 15; i++) {
-          const d = formatBits[i] === 1;
-          grid[coordsA[i][0]][coordsA[i][1]] = d;
-          grid[coordsB[i][0]][coordsB[i][1]] = d;
+          const d = fmt[i] === 1;
+          grid[pA[i][0]][pA[i][1]] = d;
+          grid[pB[i][0]][pB[i][1]] = d;
         }
 
         return grid;
@@ -1028,13 +1055,14 @@
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        const grid = gerarMatrizQrV3(urlTexto);
+        const grid = gerarMatrizQrOficial(urlTexto);
         const count = grid.length;
-        const quiet = 2;
-        const cell = Math.floor(canvas.width / (count + quiet * 2));
-        const offset = Math.floor((canvas.width - cell * count) / 2);
+        const quiet = 4;
+        const cell = Math.max(2, Math.floor(canvas.width / (count + quiet * 2)));
+        const drawSize = cell * count;
+        const offset = Math.floor((canvas.width - drawSize) / 2);
 
-        ctx.fillStyle = "#0b2b3c";
+        ctx.fillStyle = "#000000";
         for (let r = 0; r < count; r++) {
           for (let c = 0; c < count; c++) {
             if (grid[r][c]) {
@@ -1533,7 +1561,7 @@
         document.getElementById("box-qr-central").innerHTML = `
           <div class="qr-visual-box">
             <div class="qr-quadro">
-              <canvas id="canvas-qr-mesa" width="132" height="132" aria-label="QR Code de acesso direto"></canvas>
+              <canvas id="canvas-qr-mesa" width="148" height="148" aria-label="QR Code de acesso direto"></canvas>
             </div>
             <div style="flex: 1 1 220px;">
               <strong>QR Code e Link Direto (${normalizarMesa(selMesaLink.value || db.mesaAtual)}):</strong>
