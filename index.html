@@ -365,6 +365,34 @@
 
     .total-comanda strong { color: #9c6200; font-size: 18px; }
 
+    .resumo-financeiro-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-resumo {
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .card-resumo span {
+      display: block;
+      font-size: 12px;
+      color: var(--texto-suave);
+      font-weight: 700;
+    }
+
+    .card-resumo strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 18px;
+      color: var(--texto-escuro);
+    }
+
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -571,6 +599,67 @@
           <div id="box-qr-central" class="box-qr"></div>
         </div>
 
+        <!-- Financeiro exclusivo do proprietário: oculto para colaboradores e clientes -->
+        <div class="cartao-bloco">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <h2 style="margin: 0;">Financeiro do Proprietário (Fechamento e Despesas)</h2>
+              <p class="dica-transparencia" style="margin: 4px 0 0;">
+                Acesso exclusivo do dono por PIN. Colaboradores e clientes não visualizam faturamento, despesas ou fechamento.
+              </p>
+            </div>
+            <div id="acoes-pin-dono" class="form-linha">
+              <input type="password" id="input-pin-dono-login" placeholder="PIN do Dono (padrão: 0000)" style="max-width: 210px;" />
+              <button type="button" id="btn-abrir-financeiro-dono" class="btn btn-destaque btn-sm">Acessar Financeiro</button>
+            </div>
+          </div>
+
+          <div id="area-financeiro-dono" class="painel-oculto" style="margin-top: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+              <div class="form-linha">
+                <input type="text" id="input-novo-pin-dono" placeholder="Alterar PIN do Dono" style="max-width: 180px;" />
+                <button type="button" id="btn-salvar-pin-dono" class="btn btn-sm">Salvar PIN do Dono</button>
+                <span id="status-pin-dono" class="dica-transparencia"></span>
+              </div>
+              <button type="button" id="btn-bloquear-financeiro-dono" class="btn btn-perigo btn-sm">Bloquear Financeiro</button>
+            </div>
+
+            <div class="resumo-financeiro-grid">
+              <div class="card-resumo">
+                <span>Faturamento Bruto (Expediente)</span>
+                <strong id="fin-faturamento-bruto">R$ 0,00</strong>
+              </div>
+              <div class="card-resumo">
+                <span>Total de Despesas</span>
+                <strong id="fin-total-despesas" style="color: var(--vermelho-acao);">R$ 0,00</strong>
+              </div>
+              <div class="card-resumo">
+                <span>Saldo Líquido do Expediente</span>
+                <strong id="fin-saldo-liquido" style="color: var(--verde-acao);">R$ 0,00</strong>
+              </div>
+            </div>
+
+            <form id="form-nova-despesa" class="form-grid" style="margin-bottom: 12px;">
+              <input type="text" id="input-desc-despesa" placeholder="Descrição da despesa (ex.: Gelo, Reposição)" required />
+              <input type="number" id="input-valor-despesa" step="0.01" min="0.01" placeholder="Valor (R$)" required />
+              <button type="submit" class="btn btn-perigo">Registrar Despesa</button>
+            </form>
+
+            <div id="lista-despesas-dono" class="lista-simples"></div>
+
+            <div class="form-linha" style="margin-top: 12px; justify-content: space-between;">
+              <button type="button" id="btn-encerrar-expediente" class="btn btn-principal">
+                Encerrar Expediente e Salvar Fechamento
+              </button>
+            </div>
+
+            <div style="margin-top: 16px;">
+              <h3>Histórico de Fechamentos</h3>
+              <div id="lista-fechamentos-dono" class="lista-simples"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Setor exclusivo do Admin Geral: permanece oculto para clientes e sem login admin -->
         <div id="secao-admin-geral" class="cartao-bloco painel-oculto">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -672,7 +761,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v2";
+      const STORAGE_KEY = "qb_sistema_espelhado_v3";
 
       const estadoPadrao = {
         idEstabelecimento: "quiosque-beira-mar",
@@ -683,7 +772,9 @@
         qtdMesas: 100,
         mesaAtual: "Mesa 01",
         pinAdmin: "1234",
+        pinDono: "0000",
         adminAutenticado: false,
+        financeiroLiberado: false,
         planoAdmin: "Profissional",
         statusAssinatura: "ativo",
         dataRenovacao: "2026-12-28",
@@ -706,6 +797,8 @@
         ],
         carrinhos: {},
         comandas: {},
+        despesas: [],
+        fechamentos: [],
         estabelecimentos: [
           { id: "quiosque-beira-mar", nome: "Quiosque Beira Mar", plano: "Profissional", status: "ativo", mesas: 100 }
         ]
@@ -737,6 +830,8 @@
             colaboradores: Array.isArray(raw && raw.colaboradores) ? raw.colaboradores : estadoPadrao.colaboradores,
             carrinhos: (raw && raw.carrinhos) || {},
             comandas: (raw && raw.comandas) || {},
+            despesas: Array.isArray(raw && raw.despesas) ? raw.despesas : [],
+            fechamentos: Array.isArray(raw && raw.fechamentos) ? raw.fechamentos : [],
             estabelecimentos: Array.isArray(raw && raw.estabelecimentos) && raw.estabelecimentos.length
               ? raw.estabelecimentos
               : estadoPadrao.estabelecimentos
@@ -768,6 +863,83 @@
 
       function moeda(v) {
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function calcularFaturamentoBruto() {
+        let total = 0;
+        Object.values(db.comandas || {}).forEach((itensMesa) => {
+          if (!Array.isArray(itensMesa)) return;
+          itensMesa.forEach((item) => {
+            if (item.status !== "cancelado") {
+              total += Number(item.preco || 0) * Number(item.qtd || 1);
+            }
+          });
+        });
+        return total;
+      }
+
+      function calcularTotalDespesas() {
+        return (db.despesas || []).reduce((acc, d) => acc + Number(d.valor || 0), 0);
+      }
+
+      function renderFinanceiroDono() {
+        const area = document.getElementById("area-financeiro-dono");
+        if (!db.financeiroLiberado) {
+          area.classList.add("painel-oculto");
+          return;
+        }
+        area.classList.remove("painel-oculto");
+        document.getElementById("status-pin-dono").textContent = `PIN atual do dono: ${db.pinDono}`;
+
+        const bruto = calcularFaturamentoBruto();
+        const despesasTotal = calcularTotalDespesas();
+        const saldo = bruto - despesasTotal;
+
+        document.getElementById("fin-faturamento-bruto").textContent = moeda(bruto);
+        document.getElementById("fin-total-despesas").textContent = moeda(despesasTotal);
+        document.getElementById("fin-saldo-liquido").textContent = moeda(saldo);
+
+        const listaDesp = document.getElementById("lista-despesas-dono");
+        if (!db.despesas.length) {
+          listaDesp.innerHTML = `<div class="linha-lista"><span>Nenhuma despesa registrada no expediente atual.</span></div>`;
+        } else {
+          listaDesp.innerHTML = "";
+          db.despesas.forEach((d, idx) => {
+            const row = document.createElement("div");
+            row.className = "linha-lista";
+            row.innerHTML = `
+              <span><strong>${d.descricao}</strong> <small>(${d.hora || ""})</small></span>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <strong style="color: var(--vermelho-acao);">${moeda(d.valor)}</strong>
+                <button type="button" class="btn btn-perigo btn-sm">Excluir</button>
+              </div>
+            `;
+            row.querySelector("button").addEventListener("click", () => {
+              db.despesas.splice(idx, 1);
+              salvar();
+              renderFinanceiroDono();
+            });
+            listaDesp.appendChild(row);
+          });
+        }
+
+        const listaFech = document.getElementById("lista-fechamentos-dono");
+        if (!db.fechamentos.length) {
+          listaFech.innerHTML = `<div class="linha-lista"><span>Nenhum fechamento de expediente salvo ainda.</span></div>`;
+        } else {
+          listaFech.innerHTML = db.fechamentos
+            .slice()
+            .reverse()
+            .map(
+              (f) => `
+                <div class="linha-lista">
+                  <span><strong>${f.dataHora}</strong> • Bruto: ${moeda(f.bruto)} • Despesas: ${moeda(f.despesas)}</span>
+                  <strong style="color: var(--verde-acao);">Saldo: ${moeda(f.saldo)}</strong>
+                </div>
+              `
+            )
+            .join("");
+        }
       }
 
       function renderTopo() {
@@ -949,6 +1121,7 @@
         itens[indice].status = "cancelado";
         salvar();
         renderComandas();
+        renderFinanceiroDono();
         mostrarAviso(`Item "${itens[indice].nome}" marcado como cancelado e espelhado ao cliente.`);
       }
 
@@ -967,7 +1140,6 @@
           clienteEl.innerHTML = vazio;
           quiosqueEl.innerHTML = vazio;
         } else {
-          // Visão do cliente: apenas visualiza o cancelamento, sem botão de cancelar
           clienteEl.innerHTML = itens
             .map((x, i) => {
               const cancelado = x.status === "cancelado";
@@ -984,7 +1156,6 @@
             })
             .join("");
 
-          // Visão do quiosque: exibe botão para marcar o item como cancelado
           quiosqueEl.innerHTML = "";
           itens.forEach((x, i) => {
             const cancelado = x.status === "cancelado";
@@ -1220,6 +1391,71 @@
         mostrarAviso("Novo PIN do Admin Geral salvo com sucesso.");
       });
 
+      // Financeiro do proprietário (PIN exclusivo)
+      document.getElementById("btn-abrir-financeiro-dono").addEventListener("click", () => {
+        const pinDigitado = document.getElementById("input-pin-dono-login").value.trim();
+        if (pinDigitado === String(db.pinDono || "0000")) {
+          db.financeiroLiberado = true;
+          document.getElementById("input-pin-dono-login").value = "";
+          salvar();
+          renderFinanceiroDono();
+          mostrarAviso("Financeiro do proprietário liberado.");
+        } else {
+          mostrarAviso("PIN do proprietário incorreto.");
+        }
+      });
+
+      document.getElementById("btn-bloquear-financeiro-dono").addEventListener("click", () => {
+        db.financeiroLiberado = false;
+        salvar();
+        renderFinanceiroDono();
+        mostrarAviso("Financeiro do proprietário bloqueado.");
+      });
+
+      document.getElementById("btn-salvar-pin-dono").addEventListener("click", () => {
+        const novoPinDono = document.getElementById("input-novo-pin-dono").value.trim();
+        if (!novoPinDono) {
+          mostrarAviso("Digite o novo PIN do proprietário.");
+          return;
+        }
+        db.pinDono = novoPinDono;
+        document.getElementById("input-novo-pin-dono").value = "";
+        salvar();
+        renderFinanceiroDono();
+        mostrarAviso("PIN do proprietário atualizado.");
+      });
+
+      document.getElementById("form-nova-despesa").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const descricao = document.getElementById("input-desc-despesa").value.trim();
+        const valor = Number(document.getElementById("input-valor-despesa").value);
+        if (!descricao || !(valor > 0)) return;
+        const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        db.despesas.push({ descricao, valor, hora });
+        salvar();
+        e.target.reset();
+        renderFinanceiroDono();
+        mostrarAviso("Despesa registrada.");
+      });
+
+      document.getElementById("btn-encerrar-expediente").addEventListener("click", () => {
+        const bruto = calcularFaturamentoBruto();
+        const despesasTotal = calcularTotalDespesas();
+        const saldo = bruto - despesasTotal;
+        const dataHora = new Date().toLocaleString("pt-BR");
+
+        db.fechamentos.push({ dataHora, bruto, despesas: despesasTotal, saldo });
+        db.comandas = {};
+        db.carrinhos = {};
+        db.despesas = [];
+        salvar();
+
+        renderComandas();
+        renderCarrinho();
+        renderFinanceiroDono();
+        mostrarAviso("Expediente encerrado e salvo no histórico.");
+      });
+
       document.getElementById("btn-enviar-pedido-qr").addEventListener("click", () => {
         const carrinho = db.carrinhos[db.mesaAtual] || [];
         if (!carrinho.length) {
@@ -1234,6 +1470,7 @@
         salvar();
         renderCarrinho();
         renderComandas();
+        renderFinanceiroDono();
         mostrarAviso(`Pedido enviado para a comanda da ${db.mesaAtual}.`);
       });
 
@@ -1241,6 +1478,7 @@
         db.comandas[db.mesaAtual] = [];
         salvar();
         renderComandas();
+        renderFinanceiroDono();
         mostrarAviso(`Comanda da ${db.mesaAtual} limpa.`);
       });
 
@@ -1255,6 +1493,7 @@
         db.comandas[db.mesaAtual].push({ nome: prod.nome, preco: prod.preco, qtd, responsavel, status: "ativo" });
         salvar();
         renderComandas();
+        renderFinanceiroDono();
         mostrarAviso(`Lançado ${qtd}x ${prod.nome} na ${db.mesaAtual}.`);
       });
 
@@ -1407,6 +1646,7 @@
       renderComandas();
       renderColaboradores();
       renderQrCentral();
+      renderFinanceiroDono();
       sincronizarAreaAdmin();
     })();
   </script>
