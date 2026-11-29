@@ -121,20 +121,16 @@
       flex-wrap: wrap;
     }
 
-    .campo-inline {
-      display: flex;
+    .selo-mesa-cliente {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(255, 255, 255, 0.76);
-      backdrop-filter: blur(10px);
-      padding: 0 12px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--borda-espelho);
+      padding: 0 14px;
       height: 42px;
       border-radius: 11px;
-      border: 1px solid var(--borda-espelho);
-    }
-
-    .campo-inline label {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: var(--texto-escuro);
     }
@@ -521,15 +517,13 @@
         </div>
         <div>
           <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
-          <p id="subtitulo-quiosque">Cardápio digital, pedido por QR Code e comanda espelhada</p>
+          <p id="subtitulo-quiosque">Cardápio digital e comanda compartilhada da mesa</p>
         </div>
       </div>
 
       <div class="controles-topo">
-        <div class="campo-inline">
-          <label for="seletor-mesa">Mesa (manual)</label>
-          <select id="seletor-mesa"></select>
-          <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº" style="width: 68px; height: 32px;" title="Digite o número da mesa manualmente" />
+        <div id="selo-mesa-cliente" class="selo-mesa-cliente">
+          <span id="label-mesa-topo">Mesa 01</span>
         </div>
 
         <button type="button" id="btn-instalar-app" class="btn btn-principal">
@@ -537,7 +531,7 @@
         </button>
 
         <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
-          Ver Painel do Quiosque
+          Painel do Quiosque
         </button>
 
         <button type="button" id="btn-admin-topo" class="btn btn-admin-topo">
@@ -565,7 +559,7 @@
 
           <div class="coluna-comanda">
             <div class="cartao-bloco">
-              <h2>Meu Pedido Atual (QR Code)</h2>
+              <h2>Meu Pedido Atual</h2>
               <div id="carrinho-cliente" class="lista-simples"></div>
               <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio">
                 Enviar Pedido para a Comanda da Mesa
@@ -573,7 +567,7 @@
             </div>
 
             <div class="cartao-bloco">
-              <h2>Comanda da Mesa (Espelhada)</h2>
+              <h2>Comanda Compartilhada da Mesa</h2>
               <div id="comanda-cliente-lista" class="lista-simples"></div>
               <div class="total-comanda">
                 <span>Total da Mesa:</span>
@@ -587,8 +581,14 @@
       <section id="visao-quiosque" class="painel-oculto">
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 0;">Comanda da Mesa no Quiosque (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
-            <button type="button" id="btn-limpar-comanda" class="btn btn-perigo btn-sm">Fechar / Limpar Comanda</button>
+            <h2 style="margin: 0;">Controle de Mesa e Comanda (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
+            <div class="form-linha">
+              <label for="seletor-mesa" style="font-size: 13px; font-weight: 800;">Mesa:</label>
+              <select id="seletor-mesa" style="height: 32px;"></select>
+              <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 96px; height: 32px;" title="Atendente/quiosque: digite o número da mesa manualmente" />
+              <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
+              <button type="button" id="btn-limpar-comanda" class="btn btn-perigo btn-sm">Fechar / Limpar Comanda</button>
+            </div>
           </div>
           <div id="comanda-quiosque-lista" class="lista-simples" style="margin-top: 12px;"></div>
           <div class="total-comanda">
@@ -637,9 +637,9 @@
         </div>
 
         <div class="cartao-bloco">
-          <h2>QR Code Único do Estabelecimento (Mesa Manual)</h2>
+          <h2>QR Code Único do Estabelecimento</h2>
           <p class="dica-transparencia" style="margin: 0 0 10px;">
-            Um único QR Code por quiosque: ao abrir o cardápio, o cliente escolhe ou digita o número da mesa manualmente.
+            Este QR Code abre apenas o cardápio e a comanda compartilhada; a troca/digitação manual da mesa fica exclusiva ao quiosque/atendente.
           </p>
           <div class="form-grid" style="margin-bottom: 10px;">
             <input type="text" id="input-slug-link" placeholder="ID / slug da loja (ex.: quiosque-sol)" />
@@ -791,12 +791,12 @@
 
   <div id="modal-login-admin" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box">
-      <h3 style="margin: 0 0 8px;">Acesso Restrito — Admin Geral</h3>
-      <p class="dica-transparencia" style="margin: 0 0 12px;">
+      <h3 id="titulo-modal-acesso" style="margin: 0 0 8px;">Acesso Restrito — Admin Geral</h3>
+      <p id="texto-modal-acesso" class="dica-transparencia" style="margin: 0 0 12px;">
         Área exclusiva do administrador geral. Digite o PIN para abrir as configurações.
       </p>
       <div class="form-grid" style="grid-template-columns: 1fr;">
-        <input type="password" id="input-pin-modal" placeholder="PIN do Admin Geral" />
+        <input type="password" id="input-pin-modal" placeholder="Digite o PIN" />
       </div>
       <div id="erro-pin-modal" class="dica-transparencia" style="color: var(--vermelho-acao); margin-top: 8px;"></div>
       <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
@@ -810,7 +810,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v9";
+      const STORAGE_KEY = "qb_sistema_espelhado_v11";
 
       function dataMaisDias(dias) {
         const d = new Date();
@@ -821,7 +821,7 @@
       const estadoPadrao = {
         idEstabelecimento: "quiosque-beira-mar",
         nomeEstabelecimento: "Quiosque Beira Mar",
-        subtitulo: "Cardápio digital, pedido por QR Code e comanda espelhada",
+        subtitulo: "Cardápio digital e comanda compartilhada da mesa",
         urlLogo: "",
         urlPraia: "",
         qtdMesas: 100,
@@ -829,6 +829,7 @@
         pinAdmin: "1234",
         pinDono: "0000",
         adminAutenticado: false,
+        quiosqueAutenticado: false,
         financeiroLiberado: false,
         planoAdmin: "Profissional",
         statusAssinatura: "ativo",
@@ -865,6 +866,12 @@
           }
         ]
       };
+
+      const params = new URLSearchParams(window.location.search);
+      const lojaParam = params.get("loja");
+      const mesaParam = params.get("mesa");
+      const modoParam = params.get("modo");
+      const acessoClienteRestrito = Boolean(lojaParam) && modoParam !== "quiosque";
 
       function gerarUrlImagemQr(urlTexto) {
         const encoded = encodeURIComponent(String(urlTexto || ""));
@@ -937,6 +944,11 @@
           if (!raw || Number(raw.qtdMesas) === 10 || Number(raw.qtdMesas) === 5) {
             merged.qtdMesas = 100;
           }
+          if (acessoClienteRestrito) {
+            merged.adminAutenticado = false;
+            merged.quiosqueAutenticado = false;
+            merged.financeiroLiberado = false;
+          }
           return merged;
         } catch {
           return { ...estadoPadrao };
@@ -946,6 +958,7 @@
       let db = carregar();
       let categoriaFiltro = "Todas";
       let linkGeradoAtual = "";
+      let tipoLoginPendente = "admin";
 
       function salvar() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -986,7 +999,7 @@
 
       function renderFinanceiroDono() {
         const area = document.getElementById("area-financeiro-dono");
-        if (!db.financeiroLiberado) {
+        if (!db.financeiroLiberado || acessoClienteRestrito) {
           area.classList.add("painel-oculto");
           return;
         }
@@ -1047,8 +1060,19 @@
       function renderTopo() {
         document.getElementById("nome-quiosque-titulo").textContent = db.nomeEstabelecimento;
         document.getElementById("subtitulo-quiosque").textContent = db.subtitulo;
+        document.getElementById("label-mesa-topo").textContent = db.mesaAtual;
         document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
         document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
+
+        const btnModo = document.getElementById("btn-alternar-modo");
+        const btnAdminTopo = document.getElementById("btn-admin-topo");
+        if (acessoClienteRestrito) {
+          btnModo.classList.add("painel-oculto");
+          btnAdminTopo.classList.add("painel-oculto");
+        } else {
+          btnModo.classList.remove("painel-oculto");
+          btnAdminTopo.classList.remove("painel-oculto");
+        }
 
         const banner = document.getElementById("banner-servico-bloqueado");
         if (servicoEstaBloqueado()) {
@@ -1091,6 +1115,7 @@
         sel.value = db.mesaAtual;
         const numMatch = db.mesaAtual.match(/\d+/);
         document.getElementById("input-mesa-manual").value = numMatch ? String(parseInt(numMatch[0], 10)) : "1";
+        document.getElementById("label-mesa-topo").textContent = db.mesaAtual;
         document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
         document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
       }
@@ -1223,6 +1248,10 @@
       }
 
       function cancelarItemComandaQuiosque(indice) {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Apenas o quiosque pode cancelar itens da comanda.");
+          return;
+        }
         const itens = db.comandas[db.mesaAtual] || [];
         if (!itens[indice]) return;
         itens[indice].status = "cancelado";
@@ -1356,7 +1385,7 @@
               <img id="img-qr-loja" src="${qrImgUrl}" alt="QR Code único do estabelecimento" />
             </div>
             <div style="flex: 1 1 220px;">
-              <strong>QR Code Único da Loja (Mesa escolhida manualmente):</strong>
+              <strong>QR Code Único da Loja (Acesso Restrito ao Cardápio e Comanda):</strong>
               <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${linkGeradoAtual}</div>
               ${alertaLocal}
             </div>
@@ -1446,7 +1475,7 @@
       function sincronizarAreaAdmin() {
         const secaoAdmin = document.getElementById("secao-admin-geral");
         const btnTopo = document.getElementById("btn-admin-topo");
-        if (db.adminAutenticado) {
+        if (db.adminAutenticado && !acessoClienteRestrito) {
           secaoAdmin.classList.remove("painel-oculto");
           btnTopo.textContent = "Admin Geral (Ativo)";
           document.getElementById("label-estab-ativo").textContent = `Estabelecimento: ${db.idEstabelecimento}`;
@@ -1468,14 +1497,47 @@
         atualizarResumoPlano();
       }
 
-      function abrirPainelQuiosque() {
+      function abrirModalLogin(tipo) {
+        if (acessoClienteRestrito) {
+          mostrarAviso("Acesso restrito ao cardápio e comanda da mesa.");
+          return;
+        }
+        tipoLoginPendente = tipo;
+        const titulo = document.getElementById("titulo-modal-acesso");
+        const texto = document.getElementById("texto-modal-acesso");
+        if (tipo === "quiosque") {
+          titulo.textContent = "Acesso Restrito — Painel do Quiosque";
+          texto.textContent = "Digite o PIN do proprietário/quiosque para gerenciar cardápio e comanda.";
+        } else {
+          titulo.textContent = "Acesso Restrito — Admin Geral";
+          texto.textContent = "Área exclusiva do administrador geral. Digite o PIN para abrir as configurações.";
+        }
+        document.getElementById("erro-pin-modal").textContent = "";
+        document.getElementById("input-pin-modal").value = "";
+        document.getElementById("modal-login-admin").classList.add("aberto");
+        document.getElementById("input-pin-modal").focus();
+      }
+
+      function mostrarVisaoQuiosqueLiberada() {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
         document.getElementById("visao-cliente").classList.add("painel-oculto");
         document.getElementById("visao-quiosque").classList.remove("painel-oculto");
-        document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio Cliente";
+        document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio";
         renderQrCentral();
       }
 
+      function mostrarVisaoCliente() {
+        document.getElementById("visao-quiosque").classList.add("painel-oculto");
+        document.getElementById("visao-cliente").classList.remove("painel-oculto");
+        document.getElementById("btn-alternar-modo").textContent = "Painel do Quiosque";
+      }
+
       function definirMesaManual(valor) {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("A troca/digitação manual da mesa é exclusiva do quiosque/atendente.");
+          renderTopo();
+          return;
+        }
         const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
         const num = Math.max(1, Math.min(totalMesas, parseInt(String(valor || "").replace(/\D+/g, ""), 10) || 1));
         db.mesaAtual = `Mesa ${String(num).padStart(2, "0")}`;
@@ -1486,6 +1548,10 @@
       }
 
       document.getElementById("seletor-mesa").addEventListener("change", (e) => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          renderTopo();
+          return;
+        }
         db.mesaAtual = normalizarMesa(e.target.value);
         salvar();
         renderTopo();
@@ -1501,28 +1567,33 @@
         renderQrCentral();
       });
 
+      document.getElementById("btn-voltar-cliente").addEventListener("click", () => {
+        mostrarVisaoCliente();
+      });
+
       document.getElementById("btn-alternar-modo").addEventListener("click", () => {
+        if (acessoClienteRestrito) return;
         const quiosque = document.getElementById("visao-quiosque");
         const estaNoQuiosque = !quiosque.classList.contains("painel-oculto");
         if (estaNoQuiosque) {
-          quiosque.classList.add("painel-oculto");
-          document.getElementById("visao-cliente").classList.remove("painel-oculto");
-          document.getElementById("btn-alternar-modo").textContent = "Ver Painel do Quiosque";
+          mostrarVisaoCliente();
+        } else if (db.quiosqueAutenticado || db.adminAutenticado) {
+          db.quiosqueAutenticado = true;
+          mostrarVisaoQuiosqueLiberada();
         } else {
-          abrirPainelQuiosque();
+          abrirModalLogin("quiosque");
         }
       });
 
       document.getElementById("btn-admin-topo").addEventListener("click", () => {
+        if (acessoClienteRestrito) return;
         if (db.adminAutenticado) {
-          abrirPainelQuiosque();
+          db.quiosqueAutenticado = true;
+          mostrarVisaoQuiosqueLiberada();
           document.getElementById("secao-admin-geral").scrollIntoView({ behavior: "smooth" });
           return;
         }
-        document.getElementById("erro-pin-modal").textContent = "";
-        document.getElementById("input-pin-modal").value = "";
-        document.getElementById("modal-login-admin").classList.add("aberto");
-        document.getElementById("input-pin-modal").focus();
+        abrirModalLogin("admin");
       });
 
       document.getElementById("btn-cancelar-pin-modal").addEventListener("click", () => {
@@ -1531,12 +1602,28 @@
 
       document.getElementById("btn-confirmar-pin-modal").addEventListener("click", () => {
         const pin = document.getElementById("input-pin-modal").value.trim();
+        if (tipoLoginPendente === "quiosque") {
+          if (pin === String(db.pinDono || "0000") || pin === String(db.pinAdmin || "1234")) {
+            db.quiosqueAutenticado = true;
+            if (pin === String(db.pinDono || "0000")) db.financeiroLiberado = true;
+            salvar();
+            document.getElementById("modal-login-admin").classList.remove("aberto");
+            mostrarVisaoQuiosqueLiberada();
+            renderFinanceiroDono();
+            mostrarAviso("Painel do quiosque liberado.");
+          } else {
+            document.getElementById("erro-pin-modal").textContent = "PIN do quiosque inválido.";
+          }
+          return;
+        }
+
         if (pin === String(db.pinAdmin || "1234")) {
           db.adminAutenticado = true;
+          db.quiosqueAutenticado = true;
           salvar();
           document.getElementById("modal-login-admin").classList.remove("aberto");
           sincronizarAreaAdmin();
-          abrirPainelQuiosque();
+          mostrarVisaoQuiosqueLiberada();
           document.getElementById("secao-admin-geral").scrollIntoView({ behavior: "smooth" });
           mostrarAviso("Admin Geral liberado.");
         } else {
@@ -1546,9 +1633,13 @@
 
       document.getElementById("btn-bloquear-admin").addEventListener("click", () => {
         db.adminAutenticado = false;
+        db.quiosqueAutenticado = false;
+        db.financeiroLiberado = false;
         salvar();
         sincronizarAreaAdmin();
-        mostrarAviso("Admin Geral bloqueado.");
+        renderFinanceiroDono();
+        mostrarVisaoCliente();
+        mostrarAviso("Sessão administrativa bloqueada.");
       });
 
       document.getElementById("btn-salvar-pin-rapido").addEventListener("click", () => {
@@ -1564,6 +1655,7 @@
       });
 
       document.getElementById("btn-abrir-financeiro-dono").addEventListener("click", () => {
+        if (acessoClienteRestrito) return;
         const pinDigitado = document.getElementById("input-pin-dono-login").value.trim();
         if (pinDigitado === String(db.pinDono || "0000")) {
           db.financeiroLiberado = true;
@@ -1598,6 +1690,7 @@
 
       document.getElementById("form-nova-despesa").addEventListener("submit", (e) => {
         e.preventDefault();
+        if (acessoClienteRestrito || !db.financeiroLiberado) return;
         const descricao = document.getElementById("input-desc-despesa").value.trim();
         const valor = Number(document.getElementById("input-valor-despesa").value);
         if (!descricao || !(valor > 0)) return;
@@ -1610,6 +1703,7 @@
       });
 
       document.getElementById("btn-encerrar-expediente").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.financeiroLiberado) return;
         const bruto = calcularFaturamentoBruto();
         const despesasTotal = calcularTotalDespesas();
         const saldo = bruto - despesasTotal;
@@ -1650,6 +1744,7 @@
       });
 
       document.getElementById("btn-limpar-comanda").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
         db.comandas[db.mesaAtual] = [];
         salvar();
         renderComandas();
@@ -1659,6 +1754,7 @@
 
       document.getElementById("form-lancamento-fisico").addEventListener("submit", (e) => {
         e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
         if (servicoEstaBloqueado()) {
           mostrarAviso("Serviço bloqueado/suspenso por pendência de pagamento.");
           return;
@@ -1678,6 +1774,7 @@
 
       document.getElementById("form-nova-categoria").addEventListener("submit", (e) => {
         e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
         const input = document.getElementById("input-nome-categoria");
         const nome = input.value.trim();
         if (!nome) return;
@@ -1692,6 +1789,7 @@
 
       document.getElementById("form-novo-item").addEventListener("submit", (e) => {
         e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
         const nome = document.getElementById("input-nome-item").value.trim();
         const categoria = document.getElementById("select-cat-item").value;
         const preco = Number(document.getElementById("input-preco-item").value);
@@ -1705,6 +1803,7 @@
 
       document.getElementById("form-novo-colaborador").addEventListener("submit", (e) => {
         e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
         const nome = document.getElementById("input-nome-colaborador").value.trim();
         const funcao = document.getElementById("input-funcao-colaborador").value.trim();
         if (!nome || !funcao) return;
@@ -1734,6 +1833,7 @@
       });
 
       document.getElementById("btn-salvar-identidade").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.adminAutenticado) return;
         db.idEstabelecimento = document.getElementById("input-id-estabelecimento").value.trim() || db.idEstabelecimento;
         db.nomeEstabelecimento = document.getElementById("input-nome-quiosque").value.trim() || db.nomeEstabelecimento;
         db.urlLogo = document.getElementById("input-url-logo").value.trim();
@@ -1805,9 +1905,6 @@
         });
       }
 
-      const params = new URLSearchParams(window.location.search);
-      const lojaParam = params.get("loja");
-      const mesaParam = params.get("mesa");
       if (lojaParam) {
         db.idEstabelecimento = lojaParam;
         const encontrada = db.estabelecimentos.find((e) => e.id === lojaParam);
@@ -1830,6 +1927,7 @@
       renderQrCentral();
       renderFinanceiroDono();
       sincronizarAreaAdmin();
+      mostrarVisaoCliente();
     })();
   </script>
 </body>
