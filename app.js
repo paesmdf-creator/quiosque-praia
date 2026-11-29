@@ -358,6 +358,13 @@ function garantirContainerPedidosPendentes() {
   return { boxCliente, boxQuiosque };
 }
 
+function obterResponsavelAtivo() {
+  const colSelecionado = el.selectColaboradorFisico?.value;
+  if (colSelecionado) return colSelecionado;
+  if (usuarioAdmin?.email) return `Caixa / Admin (${usuarioAdmin.email})`;
+  return "Caixa / Quiosque";
+}
+
 function mostrarAviso(msg) {
   if (!el.avisoToast) return;
   el.avisoToast.textContent = msg;
@@ -623,29 +630,41 @@ function renderizarCarrinho() {
     .join("");
 }
 
-function renderizarPedidosPendentes() {
+function renderizarStatusPedidosDetalhado() {
   const mesa = normalizarNomeMesa(estado.mesaAtual);
   const pedidos = Array.isArray(estado.pedidos) ? estado.pedidos : [];
-  const pendentesMesa = pedidos.filter((p) => normalizarNomeMesa(p.mesa) === mesa && p.status === "pendente");
-  const todosPendentes = pedidos.filter((p) => p.status === "pendente");
+  const pendentesTotal = pedidos.filter((p) => p.status === "pendente" || p.status === "visualizado").length;
+  const pedidosMesa = pedidos.filter(
+    (p) =>
+      normalizarNomeMesa(p.mesa) === mesa &&
+      (p.status === "pendente" || p.status === "visualizado" || p.status === "recusado")
+  );
 
   const { boxCliente, boxQuiosque } = garantirContainerPedidosPendentes();
 
+  if (el.labelMesaQuiosque && pendentesTotal > 0) {
+    el.labelMesaQuiosque.textContent = `${mesa} • ${pendentesTotal} solicitação(ões)`;
+  }
+
   if (boxCliente) {
-    boxCliente.innerHTML = pendentesMesa.length
+    boxCliente.innerHTML = pedidosMesa.length
       ? `
         <div style="padding:10px;border-radius:10px;background:#fef9c3;border:1px solid #eab308;margin-bottom:8px;">
-          <strong style="display:block;margin-bottom:6px;color:#854d0e;">Aguardando confirmação do quiosque (${mesa})</strong>
-          ${pendentesMesa
+          <strong style="display:block;margin-bottom:6px;color:#854d0e;">Solicitações da ${mesa}</strong>
+          ${pedidosMesa
             .map((ped) => {
-              const resumoItens = (ped.itens || [])
-                .map((i) => `${i.quantidade}x ${i.nome}`)
-                .join(", ");
+              const itensTxt = (ped.itens || []).map((i) => `${i.quantidade}x ${i.nome}`).join(", ");
+              let statusTxt = `Enviado às ${ped.hora || ""} • Aguardando visualização do quiosque`;
+              if (ped.status === "visualizado") {
+                statusTxt = `Visualizado por ${ped.visualizadoPor || "Atendente"} às ${ped.visualizadoEm || ped.hora || ""}`;
+              } else if (ped.status === "recusado") {
+                statusTxt = `Recusado às ${ped.recusadoEm || ped.hora || ""}${ped.motivoRecusa ? ` • Motivo: ${ped.motivoRecusa}` : ""}`;
+              }
               return `
                 <div class="linha-comanda" style="background:#fff;border-radius:8px;padding:8px;margin-top:6px;">
                   <div>
-                    <strong>${resumoItens}</strong>
-                    <div class="dica-transparencia">Enviado às ${ped.hora || ""} • Status: Pendente de confirmação</div>
+                    <strong>${itensTxt}</strong>
+                    <div class="dica-transparencia">${statusTxt}</div>
                   </div>
                   <strong>${formatarMoeda(ped.total || 0)}</strong>
                 </div>
@@ -658,24 +677,32 @@ function renderizarPedidosPendentes() {
   }
 
   if (boxQuiosque) {
-    boxQuiosque.innerHTML = todosPendentes.length
+    const filaAtendimento = pedidos.filter((p) => p.status === "pendente" || p.status === "visualizado");
+    boxQuiosque.innerHTML = filaAtendimento.length
       ? `
         <div style="padding:12px;border-radius:10px;background:#eff6ff;border:1px solid #3b82f6;">
-          <strong style="display:block;margin-bottom:8px;color:#1e3a8a;">Pedidos enviados pelos clientes (${todosPendentes.length} pendente(s))</strong>
-          ${todosPendentes
+          <strong style="display:block;margin-bottom:8px;color:#1e3a8a;">Solicitações das mesas (${filaAtendimento.length})</strong>
+          ${filaAtendimento
             .map((ped) => {
               const mesaPed = normalizarNomeMesa(ped.mesa);
-              const resumoItens = (ped.itens || [])
-                .map((i) => `${i.quantidade}x ${i.nome}`)
-                .join(", ");
+              const itensTxt = (ped.itens || []).map((i) => `${i.quantidade}x ${i.nome}`).join(", ");
+              const vistoInfo =
+                ped.status === "visualizado"
+                  ? ` • Visto por ${ped.visualizadoPor || "Equipe"} (${ped.visualizadoEm || ""})`
+                  : " • Novo pedido";
               return `
                 <div class="linha-comanda" style="background:#fff;border-radius:8px;padding:8px;margin-top:6px;">
                   <div>
-                    <strong>${mesaPed}</strong> • ${resumoItens}
-                    <div class="dica-transparencia">Enviado às ${ped.hora || ""} • Total: ${formatarMoeda(ped.total || 0)}</div>
+                    <strong>${mesaPed}</strong> • ${itensTxt}
+                    <div class="dica-transparencia">Às ${ped.hora || ""}${vistoInfo} • ${formatarMoeda(ped.total || 0)}</div>
                   </div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-principal btn-sm" data-confirmar-pedido="${ped.id}">Confirmar e Baixar</button>
+                    ${
+                      ped.status === "pendente"
+                        ? `<button type="button" class="btn btn-sm" data-marcar-visto="${ped.id}">Visualizar</button>`
+                        : ""
+                    }
+                    <button type="button" class="btn btn-principal btn-sm" data-confirmar-pedido="${ped.id}">Confirmar</button>
                     <button type="button" class="btn btn-perigo btn-sm" data-recusar-pedido="${ped.id}">Recusar</button>
                   </div>
                 </div>
@@ -684,8 +711,30 @@ function renderizarPedidosPendentes() {
             .join("")}
         </div>
       `
-      : `<p class="dica-transparencia" style="margin-bottom:8px;">Nenhum pedido de cliente aguardando confirmação.</p>`;
+      : `<p class="dica-transparencia" style="margin-bottom:8px;">Nenhuma solicitação de mesa pendente.</p>`;
   }
+}
+
+function renderizarLinhaComanda(it, mostrarBotaoCancelar) {
+  const cancelado = it.status === "cancelado";
+  const detalheCancelamento = cancelado
+    ? `<div class="dica-transparencia" style="color:#991b1b;font-weight:700;">Cancelado às ${it.canceladoEm || horaAtual()} • Motivo: ${it.motivoCancelamento || "Não informado"}${it.canceladoPor ? ` (${it.canceladoPor})` : ""}</div>`
+    : "";
+
+  return `
+    <div class="linha-comanda ${cancelado ? "linha-cancelada" : ""}">
+      <div>
+        <strong class="${cancelado ? "texto-cancelado" : ""}">${it.nome}</strong>
+        ${cancelado ? `<span class="dica-transparencia" style="color:#991b1b;font-weight:800;"> • Item cancelado</span>` : ""}
+        <div class="dica-transparencia">${it.quantidade}x ${formatarMoeda(it.preco)} • ${it.hora || ""} • ${it.responsavel || ""}</div>
+        ${detalheCancelamento}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <strong class="${cancelado ? "texto-cancelado" : ""}">${formatarMoeda((Number(it.preco) || 0) * (Number(it.quantidade) || 1))}</strong>
+        ${mostrarBotaoCancelar && !cancelado ? `<button type="button" class="btn btn-perigo btn-sm" data-cancel-item="${it.id}">Cancelar</button>` : ""}
+      </div>
+    </div>
+  `;
 }
 
 function renderizarComandas() {
@@ -695,25 +744,11 @@ function renderizarComandas() {
     .filter((i) => i.status !== "cancelado")
     .reduce((acc, i) => acc + (Number(i.preco) || 0) * (Number(i.quantidade) || 1), 0);
 
-  renderizarPedidosPendentes();
+  renderizarStatusPedidosDetalhado();
 
   if (el.comandaClienteLista) {
     el.comandaClienteLista.innerHTML = itens.length
-      ? itens
-          .map((it) => {
-            const cancelado = it.status === "cancelado";
-            return `
-              <div class="linha-comanda ${cancelado ? "linha-cancelada" : ""}">
-                <div>
-                  <strong class="${cancelado ? "texto-cancelado" : ""}">${it.nome}</strong>
-                  ${cancelado ? `<span class="dica-transparencia" style="color:#991b1b;font-weight:700;"> (Cancelado)</span>` : ""}
-                  <div class="dica-transparencia">${it.quantidade}x ${formatarMoeda(it.preco)} • ${it.hora || ""} • ${it.responsavel || ""}</div>
-                </div>
-                <strong class="${cancelado ? "texto-cancelado" : ""}">${formatarMoeda((Number(it.preco) || 0) * (Number(it.quantidade) || 1))}</strong>
-              </div>
-            `;
-          })
-          .join("")
+      ? itens.map((it) => renderizarLinhaComanda(it, false)).join("")
       : `<p class="dica-transparencia">Nenhum item confirmado na comanda da ${mesa}.</p>`;
   }
 
@@ -721,23 +756,7 @@ function renderizarComandas() {
 
   if (el.comandaQuiosqueLista) {
     el.comandaQuiosqueLista.innerHTML = itens.length
-      ? itens
-          .map((it) => {
-            const cancelado = it.status === "cancelado";
-            return `
-              <div class="linha-comanda ${cancelado ? "linha-cancelada" : ""}">
-                <div>
-                  <strong class="${cancelado ? "texto-cancelado" : ""}">${it.nome}</strong>
-                  <div class="dica-transparencia">${it.quantidade}x ${formatarMoeda(it.preco)} • ${it.hora || ""} • ${it.responsavel || ""}</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <strong>${formatarMoeda((Number(it.preco) || 0) * (Number(it.quantidade) || 1))}</strong>
-                  ${!cancelado ? `<button type="button" class="btn btn-perigo btn-sm" data-cancel-item="${it.id}">Cancelar</button>` : ""}
-                </div>
-              </div>
-            `;
-          })
-          .join("")
+      ? itens.map((it) => renderizarLinhaComanda(it, true)).join("")
       : `<p class="dica-transparencia">Sem lançamentos na ${mesa}.</p>`;
   }
 
@@ -1167,7 +1186,6 @@ if (el.carrinhoCliente) {
   });
 }
 
-// Cliente envia pedido para fila de pendentes sem alterar `insumos` nem `comandas` diretamente
 if (el.btnEnviarPedidoQR) {
   el.btnEnviarPedidoQR.addEventListener("click", async () => {
     if (servicoBloqueado()) {
@@ -1232,30 +1250,59 @@ if (el.btnEnviarPedidoQR) {
   });
 }
 
-// Quiosque confirma pedido pendente: lança na comanda da mesa e dá baixa nos insumos
 if (el.comandaQuiosqueLista?.parentElement) {
   el.comandaQuiosqueLista.parentElement.addEventListener("click", async (e) => {
-    const btnConfirmar = e.target.closest("[data-confirmar-pedido]");
-    if (btnConfirmar) {
-      const pedidoId = btnConfirmar.dataset.confirmarPedido;
+    const btnVisto = e.target.closest("[data-marcar-visto]");
+    if (btnVisto) {
+      const pedidoId = btnVisto.dataset.marcarVisto;
       const pedidosAtuais = Array.isArray(estado.pedidos) ? [...estado.pedidos] : [];
       const idx = pedidosAtuais.findIndex((p) => p.id === pedidoId && p.status === "pendente");
       if (idx < 0) return;
 
+      const responsavel = obterResponsavelAtivo();
+      const horaVisto = horaAtual();
+      pedidosAtuais[idx] = {
+        ...pedidosAtuais[idx],
+        status: "visualizado",
+        visualizadoPor: responsavel,
+        visualizadoEm: horaVisto
+      };
+
+      await salvarCampos({
+        pedidos: pedidosAtuais,
+        ultimaAtualizacao: new Date().toISOString()
+      });
+      mostrarAviso(`Pedido de ${normalizarNomeMesa(pedidosAtuais[idx].mesa)} marcado como visualizado.`);
+      return;
+    }
+
+    const btnConfirmar = e.target.closest("[data-confirmar-pedido]");
+    if (btnConfirmar) {
+      const pedidoId = btnConfirmar.dataset.confirmarPedido;
+      const pedidosAtuais = Array.isArray(estado.pedidos) ? [...estado.pedidos] : [];
+      const idx = pedidosAtuais.findIndex(
+        (p) => p.id === pedidoId && (p.status === "pendente" || p.status === "visualizado")
+      );
+      if (idx < 0) return;
+
       const pedidoAlvo = pedidosAtuais[idx];
       const mesa = normalizarNomeMesa(pedidoAlvo.mesa);
+      const responsavelConfirmacao = obterResponsavelAtivo();
+      const horaConfirmacao = horaAtual();
       const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
       const itensConfirmados = (pedidoAlvo.itens || []).map((it) => ({
         ...it,
+        responsavel: responsavelConfirmacao,
         status: "ativo",
-        confirmadoEm: horaAtual()
+        confirmadoEm: horaConfirmacao
       }));
 
       const insumosPosVenda = aplicarBaixaInsumosPorVenda(itensConfirmados);
       pedidosAtuais[idx] = {
         ...pedidoAlvo,
         status: "confirmado",
-        confirmadoEm: horaAtual()
+        confirmadoPor: responsavelConfirmacao,
+        confirmadoEm: horaConfirmacao
       };
 
       await salvarCampos({
@@ -1275,13 +1322,22 @@ if (el.comandaQuiosqueLista?.parentElement) {
     if (btnRecusar) {
       const pedidoId = btnRecusar.dataset.recusarPedido;
       const pedidosAtuais = Array.isArray(estado.pedidos) ? [...estado.pedidos] : [];
-      const idx = pedidosAtuais.findIndex((p) => p.id === pedidoId && p.status === "pendente");
+      const idx = pedidosAtuais.findIndex(
+        (p) => p.id === pedidoId && (p.status === "pendente" || p.status === "visualizado")
+      );
       if (idx < 0) return;
+
+      const motivoInput = prompt("Motivo da recusa do pedido:", "Item indisponível no momento");
+      if (motivoInput === null) return;
+      const motivoRecusa = motivoInput.trim() || "Recusado pelo atendimento";
+      const horaRecusa = horaAtual();
 
       pedidosAtuais[idx] = {
         ...pedidosAtuais[idx],
         status: "recusado",
-        recusadoEm: horaAtual()
+        motivoRecusa,
+        recusadoPor: obterResponsavelAtivo(),
+        recusadoEm: horaRecusa
       };
 
       await salvarCampos({
@@ -1301,7 +1357,7 @@ if (el.formLancamentoFisico) {
     if (!item) return;
 
     const quantidade = Math.max(1, Number(el.inputQtdFisico.value) || 1);
-    const responsavel = el.selectColaboradorFisico.value || "Balcão / Caixa";
+    const responsavel = el.selectColaboradorFisico.value || obterResponsavelAtivo();
     const mesa = normalizarNomeMesa(estado.mesaAtual);
     const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
 
@@ -1340,8 +1396,25 @@ if (el.comandaQuiosqueLista) {
     const alvo = atualMesa.find((x) => x.id === btn.dataset.cancelItem);
     if (!alvo || alvo.status === "cancelado") return;
 
+    const motivoInput = prompt(
+      `Motivo do cancelamento de "${alvo.nome}" (${mesa}):`,
+      "Demora no preparo / desistência do cliente"
+    );
+    if (motivoInput === null) return;
+    const motivoCancelamento = motivoInput.trim() || "Cancelado pelo atendimento";
+    const horaCancel = horaAtual();
+    const canceladoPor = obterResponsavelAtivo();
+
     const novaMesa = atualMesa.map((x) =>
-      x.id === alvo.id ? { ...x, status: "cancelado", canceladoEm: horaAtual() } : x
+      x.id === alvo.id
+        ? {
+            ...x,
+            status: "cancelado",
+            canceladoEm: horaCancel,
+            motivoCancelamento,
+            canceladoPor
+          }
+        : x
     );
     const insumosEstornados = estornarInsumoPorCancelamento(alvo);
 
@@ -1353,7 +1426,7 @@ if (el.comandaQuiosqueLista) {
       insumos: insumosEstornados,
       ultimaAtualizacao: new Date().toISOString()
     });
-    mostrarAviso(`Item "${alvo.nome}" cancelado.`);
+    mostrarAviso(`Item "${alvo.nome}" cancelado às ${horaCancel}.`);
   });
 }
 
