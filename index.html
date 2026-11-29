@@ -3,21 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quiosque &amp; Bar — Quiosque Beira Mar</title>
+  <title>Quiosque &amp; Bar - Quiosque Beira Mar</title>
   <meta name="theme-color" content="#0c3b52" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./css/estilo.css" />
+  <link rel="manifest" href="/quiosque-praia/manifest.json" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230c3b52'/%3E%3Ctext x='32' y='40' font-family='Arial,sans-serif' font-size='22' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3EQB%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="css/estilo.css" />
   <style>
     :root {
-      --azul-marinho: #0c3b52;
-      --azul-escuro: #082738;
-      --dourado: #e09f1f;
-      --dourado-hover: #c98a12;
-      --branco: #ffffff;
-      --texto: #122632;
-      --cinza-borda: #d9e2e8;
-      --sombra: 0 8px 24px rgba(8, 39, 56, 0.14);
+      --qb-bg: #082738;
+      --qb-card: #0c3b52;
+      --qb-card-2: #124b68;
+      --qb-accent: #e09f1f;
+      --qb-text: #ffffff;
+      --qb-muted: #cfe3ee;
+      --qb-border: rgba(255, 255, 255, 0.14);
     }
 
     * {
@@ -26,78 +29,61 @@
 
     body {
       margin: 0;
-      min-height: 100vh;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: var(--texto);
-      background-color: var(--azul-escuro);
+      background: var(--qb-bg);
+      color: var(--qb-text);
+      padding: 16px;
     }
 
-    .bg-praia {
-      position: fixed;
-      inset: 0;
-      background-image: url("./assets/praia.jpg");
-      background-size: cover;
-      background-position: center;
-      z-index: -2;
-    }
-
-    .overlay-praia {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(12, 59, 82, 0.72) 0%, rgba(8, 39, 56, 0.84) 100%);
-      z-index: -1;
-    }
-
-    .container-app {
-      max-width: 720px;
+    .qb-container {
+      max-width: 960px;
       margin: 0 auto;
-      padding: 20px 16px 48px;
+      display: grid;
+      gap: 16px;
     }
 
-    .cartao-bloco {
-      background: rgba(255, 255, 255, 0.96);
-      border-radius: 18px;
+    .qb-card {
+      background: var(--qb-card);
+      border: 1px solid var(--qb-border);
+      border-radius: 16px;
       padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: var(--sombra);
-      border: 1px solid rgba(255, 255, 255, 0.6);
     }
 
-    .topo-quiosque {
+    .qb-header {
       display: flex;
       gap: 16px;
       align-items: center;
       flex-wrap: wrap;
     }
 
-    .logo-qb {
+    .qb-badge {
       width: 64px;
       height: 64px;
       border-radius: 14px;
-      background: var(--azul-marinho);
-      color: var(--branco);
-      border: 2px solid var(--dourado);
+      background: var(--qb-card-2);
+      border: 2px solid var(--qb-accent);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
+      font-size: 24px;
       font-weight: 800;
+      color: var(--qb-text);
       flex-shrink: 0;
     }
 
-    .info-quiosque h1 {
-      margin: 0 0 4px;
-      font-size: 1.5rem;
-      color: var(--azul-marinho);
-    }
-
-    .info-quiosque p {
+    .qb-title {
       margin: 0;
-      color: #46606e;
-      font-size: 0.95rem;
+      font-size: 26px;
+      line-height: 1.2;
     }
 
-    .barra-acoes {
+    .qb-subtitle {
+      margin: 4px 0 0;
+      color: var(--qb-muted);
+      font-size: 14px;
+    }
+
+    .qb-actions {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
@@ -105,324 +91,351 @@
       margin-top: 16px;
     }
 
-    .seletor-mesa {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #f1f6f9;
-      border: 1px solid var(--cinza-borda);
+    .qb-select,
+    .qb-btn {
+      height: 42px;
+      padding: 0 16px;
       border-radius: 10px;
-      padding: 8px 12px;
+      font-size: 14px;
       font-weight: 600;
-      color: var(--azul-marinho);
-    }
-
-    .seletor-mesa select {
       border: none;
-      background: transparent;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--azul-marinho);
       cursor: pointer;
-      outline: none;
     }
 
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+    .qb-select {
+      background: #ffffff;
+      color: #0c3b52;
     }
 
-    .btn:active {
-      transform: scale(0.98);
+    .qb-btn-install {
+      background: var(--qb-card-2);
+      color: var(--qb-text);
+      border: 1px solid rgba(255, 255, 255, 0.28);
     }
 
-    .btn-instalar {
-      background: var(--azul-marinho);
-      color: var(--branco);
-    }
-
-    .btn-instalar:hover:not(:disabled) {
-      background: var(--azul-escuro);
-    }
-
-    .btn-instalar:disabled {
-      opacity: 0.7;
+    .qb-btn-install:disabled {
+      opacity: 0.75;
       cursor: default;
     }
 
-    .btn-painel {
-      background: var(--dourado);
-      color: var(--branco);
-      margin-top: 10px;
+    .qb-btn-panel {
+      background: var(--qb-accent);
+      color: #082738;
     }
 
-    .btn-painel:hover {
-      background: var(--dourado-hover);
+    .qb-status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--qb-muted);
+      line-height: 1.45;
     }
 
-    .titulo-secao {
-      margin: 0 0 14px;
-      font-size: 1.2rem;
-      color: var(--azul-marinho);
-    }
-
-    .lista-categorias {
+    .qb-cats {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      margin-top: 12px;
     }
 
-    .btn-categoria {
-      border: none;
+    .qb-cat-btn {
+      padding: 8px 14px;
       border-radius: 999px;
-      padding: 8px 16px;
-      font-size: 0.9rem;
-      font-weight: 700;
+      border: 1px solid var(--qb-border);
+      background: var(--qb-card-2);
+      color: var(--qb-text);
+      font-weight: 600;
       cursor: pointer;
-      background: #285269;
-      color: var(--branco);
     }
 
-    .btn-categoria.ativa {
-      background: var(--dourado);
-      color: var(--branco);
+    .qb-cat-btn.active {
+      background: var(--qb-accent);
+      color: #082738;
+      border-color: var(--qb-accent);
     }
 
-    .item-cardapio {
+    .qb-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .qb-item {
+      background: var(--qb-card-2);
+      border: 1px solid var(--qb-border);
+      border-radius: 12px;
+      padding: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 16px;
-      border: 1px solid var(--cinza-borda);
-      border-radius: 14px;
-      background: var(--branco);
-      margin-bottom: 12px;
     }
 
-    .item-cardapio:last-child {
-      margin-bottom: 0;
-    }
-
-    .item-categoria-tag {
-      display: block;
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: #486575;
-      margin-bottom: 4px;
-    }
-
-    .item-nome {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
+    .qb-item-name {
       font-weight: 700;
-      color: var(--texto);
+      font-size: 15px;
     }
 
-    .item-preco {
-      font-size: 1rem;
+    .qb-item-cat {
+      font-size: 12px;
+      color: var(--qb-muted);
+      margin-top: 2px;
+    }
+
+    .qb-item-price {
       font-weight: 800;
-      color: var(--azul-marinho);
-    }
-
-    .btn-pedir {
-      background: var(--azul-marinho);
-      color: var(--branco);
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
+      color: var(--qb-accent);
       white-space: nowrap;
     }
 
-    .btn-pedir:hover {
-      background: var(--azul-escuro);
+    .qb-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
     }
 
-    .aviso-status {
-      margin-top: 10px;
-      font-size: 0.85rem;
-      color: #355160;
-      min-height: 1.2em;
+    .qb-modal-backdrop.open {
+      display: flex;
+    }
+
+    .qb-modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--qb-card);
+      border: 1px solid var(--qb-border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .qb-modal h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+    }
+
+    .qb-modal p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--qb-muted);
+      line-height: 1.5;
+    }
+
+    .qb-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
     }
   </style>
 </head>
 <body>
-  <div class="bg-praia" aria-hidden="true"></div>
-  <div class="overlay-praia" aria-hidden="true"></div>
-
-  <main class="container-app">
-    <section class="cartao-bloco">
-      <div class="topo-quiosque">
-        <div class="logo-qb" aria-hidden="true">QB</div>
-        <div class="info-quiosque">
-          <h1>Quiosque Beira Mar</h1>
-          <p>Cardápio digital, pedido por QR Code e comanda espelhada</p>
+  <main class="qb-container">
+    <section class="qb-card">
+      <div class="qb-header">
+        <div class="qb-badge" aria-hidden="true">QB</div>
+        <div>
+          <h1 class="qb-title">Quiosque Beira Mar</h1>
+          <p class="qb-subtitle">Cardápio digital, pedido por QR Code e comanda espelhada</p>
         </div>
       </div>
 
-      <div class="barra-acoes">
-        <label class="seletor-mesa" for="select-mesa">
-          <span>Mesa</span>
-          <select id="select-mesa" aria-label="Selecionar mesa">
-            <option value="Mesa 01" selected>Mesa 01</option>
-            <option value="Mesa 02">Mesa 02</option>
-            <option value="Mesa 03">Mesa 03</option>
-            <option value="Mesa 04">Mesa 04</option>
-            <option value="Mesa 05">Mesa 05</option>
-          </select>
-        </label>
+      <div class="qb-actions">
+        <select id="mesaSelect" class="qb-select" aria-label="Selecionar Mesa">
+          <option value="Mesa 01">Mesa 01</option>
+          <option value="Mesa 02">Mesa 02</option>
+          <option value="Mesa 03">Mesa 03</option>
+          <option value="Mesa 04">Mesa 04</option>
+          <option value="Quiosque 05">Quiosque 05</option>
+        </select>
 
-        <button id="btn-instalar-app" class="btn btn-instalar" type="button">
+        <button id="btnInstalarApp" type="button" class="qb-btn qb-btn-install">
           Instalar Aplicativo
         </button>
-      </div>
 
-      <div>
-        <button id="btn-ver-painel" class="btn btn-painel" type="button">
+        <button id="btnPainelQuiosque" type="button" class="qb-btn qb-btn-panel">
           Ver Painel do Quiosque
         </button>
       </div>
 
-      <div id="status-pwa" class="aviso-status" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="cartao-bloco" aria-label="Categorias do cardápio">
-      <h2 class="titulo-secao">Categorias</h2>
-      <div id="lista-categorias" class="lista-categorias">
-        <button class="btn-categoria ativa" type="button" data-categoria="Todas">Todas</button>
-        <button class="btn-categoria" type="button" data-categoria="Bebidas">Bebidas</button>
-        <button class="btn-categoria" type="button" data-categoria="Coquetéis">Coquetéis</button>
-        <button class="btn-categoria" type="button" data-categoria="Porções">Porções</button>
-        <button class="btn-categoria" type="button" data-categoria="Lanches">Lanches</button>
+      <div id="statusPwa" class="qb-status">
+        Pronto para uso no navegador e instalação como aplicativo.
       </div>
     </section>
 
-    <section class="cartao-bloco" aria-label="Cardápio">
-      <h2 class="titulo-secao">Cardápio</h2>
-      <div id="lista-cardapio">
-        <article class="item-cardapio" data-categoria="Bebidas">
-          <div>
-            <span class="item-categoria-tag">BEBIDAS</span>
-            <h3 class="item-nome">Água Mineral (500ml)</h3>
-            <div class="item-preco">R$ 6,00</div>
-          </div>
-          <button class="btn-pedir" type="button" data-item="Água Mineral (500ml)" data-preco="6.00">
-            + Pedir
-          </button>
-        </article>
+    <section class="qb-card">
+      <h2 style="margin: 0; font-size: 20px;">Categorias</h2>
+      <div id="listaCategorias" class="qb-cats"></div>
+    </section>
 
-        <article class="item-cardapio" data-categoria="Bebidas">
-          <div>
-            <span class="item-categoria-tag">BEBIDAS</span>
-            <h3 class="item-nome">Água de Coco Gelada</h3>
-            <div class="item-preco">R$ 10,00</div>
-          </div>
-          <button class="btn-pedir" type="button" data-item="Água de Coco Gelada" data-preco="10.00">
-            + Pedir
-          </button>
-        </article>
-      </div>
+    <section class="qb-card">
+      <h2 style="margin: 0; font-size: 20px;">Cardápio — <span id="mesaAtualLabel">Mesa 01</span></h2>
+      <div id="listaCardapio" class="qb-menu-grid"></div>
     </section>
   </main>
 
+  <div id="modalInstalacao" class="qb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tituloModalInst">
+    <div class="qb-modal">
+      <h3 id="tituloModalInst">Instalar Quiosque &amp; Bar</h3>
+      <p id="textoModalInst"></p>
+      <div class="qb-modal-actions">
+        <button id="btnFecharModalInst" type="button" class="qb-btn qb-btn-panel">Entendi</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
-      let deferredPrompt = null;
-      const btnInstalar = document.getElementById("btn-instalar-app");
-      const statusPwa = document.getElementById("status-pwa");
+      const categorias = ["Todas", "Bebidas", "Coquetéis", "Porções", "Lanches"];
+      const itens = [
+        { nome: "Água de Coco Gelada", categoria: "Bebidas", preco: "R$ 10,00" },
+        { nome: "Cerveja Long Neck", categoria: "Bebidas", preco: "R$ 14,00" },
+        { nome: "Caipirinha de Limão", categoria: "Coquetéis", preco: "R$ 24,00" },
+        { nome: "Batata Frita Especial", categoria: "Porções", preco: "R$ 32,00" },
+        { nome: "Isca de Peixe", categoria: "Porções", preco: "R$ 48,00" },
+        { nome: "X-Burger da Praia", categoria: "Lanches", preco: "R$ 28,00" }
+      ];
 
-      function definirStatus(texto) {
-        if (statusPwa) {
-          statusPwa.textContent = texto;
-        }
+      let categoriaAtiva = "Todas";
+      const mesaSelect = document.getElementById("mesaSelect");
+      const mesaAtualLabel = document.getElementById("mesaAtualLabel");
+      const listaCategorias = document.getElementById("listaCategorias");
+      const listaCardapio = document.getElementById("listaCardapio");
+      const btnInstalar = document.getElementById("btnInstalarApp");
+      const btnPainel = document.getElementById("btnPainelQuiosque");
+      const statusPwa = document.getElementById("statusPwa");
+      const modal = document.getElementById("modalInstalacao");
+      const textoModal = document.getElementById("textoModalInst");
+      const btnFecharModal = document.getElementById("btnFecharModalInst");
+
+      function renderCategorias() {
+        listaCategorias.innerHTML = "";
+        categorias.forEach((cat) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "qb-cat-btn" + (cat === categoriaAtiva ? " active" : "");
+          b.textContent = cat;
+          b.addEventListener("click", () => {
+            categoriaAtiva = cat;
+            renderCategorias();
+            renderCardapio();
+          });
+          listaCategorias.appendChild(b);
+        });
       }
+
+      function renderCardapio() {
+        const filtrados =
+          categoriaAtiva === "Todas"
+            ? itens
+            : itens.filter((item) => item.categoria === categoriaAtiva);
+
+        listaCardapio.innerHTML = filtrados
+          .map(
+            (item) => `
+              <article class="qb-item">
+                <div>
+                  <div class="qb-item-name">${item.nome}</div>
+                  <div class="qb-item-cat">${item.categoria}</div>
+                </div>
+                <div class="qb-item-price">${item.preco}</div>
+              </article>
+            `
+          )
+          .join("");
+      }
+
+      mesaSelect.addEventListener("change", () => {
+        mesaAtualLabel.textContent = mesaSelect.value;
+      });
+
+      btnPainel.addEventListener("click", () => {
+        statusPwa.textContent = `Painel ativo para ${mesaSelect.value}. Cardápio e comandas disponíveis em tempo real.`;
+      });
+
+      let deferredPrompt = null;
+
+      function isStandalone() {
+        return (
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true
+        );
+      }
+
+      function atualizarBotaoInstalacao() {
+        if (isStandalone()) {
+          btnInstalar.textContent = "Aplicativo Instalado";
+          btnInstalar.disabled = true;
+          statusPwa.textContent = "Aplicativo instalado e rodando em modo janela.";
+          return;
+        }
+        btnInstalar.disabled = false;
+        btnInstalar.textContent = "Instalar Aplicativo";
+      }
+
+      function abrirOrientacaoManual() {
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        textoModal.textContent = isIOS
+          ? "No iPhone ou iPad (Safari): toque no ícone de Compartilhar e depois em 'Adicionar à Tela de Início'."
+          : "Para instalar agora: abra o menu do navegador (⋮ ou ≡) e toque em 'Instalar aplicativo' ou 'Adicionar à tela inicial'. O link do site também funciona direto no navegador.";
+        modal.classList.add("open");
+      }
+
+      btnFecharModal.addEventListener("click", () => {
+        modal.classList.remove("open");
+      });
+
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
 
       window.addEventListener("beforeinstallprompt", (event) => {
         event.preventDefault();
         deferredPrompt = event;
-        if (btnInstalar) {
-          btnInstalar.disabled = false;
-        }
-        definirStatus("Pronto para instalar no dispositivo.");
+        atualizarBotaoInstalacao();
+        statusPwa.textContent = "Pronto para instalar: clique em 'Instalar Aplicativo'.";
       });
-
-      if (btnInstalar) {
-        btnInstalar.addEventListener("click", async () => {
-          if (!deferredPrompt) {
-            definirStatus(
-              "A instalação automática ainda não foi liberada pelo navegador. Confira se icon-192.png e icon-512.png estão na raiz do site ou instale pelo menu do navegador."
-            );
-            return;
-          }
-
-          deferredPrompt.prompt();
-          const resultado = await deferredPrompt.userChoice;
-          if (resultado && resultado.outcome === "accepted") {
-            definirStatus("Instalação confirmada pelo usuário.");
-            deferredPrompt = null;
-          } else {
-            definirStatus("Instalação cancelada.");
-          }
-        });
-      }
 
       window.addEventListener("appinstalled", () => {
         deferredPrompt = null;
-        if (btnInstalar) {
-          btnInstalar.textContent = "Aplicativo Instalado";
-          btnInstalar.disabled = true;
+        atualizarBotaoInstalacao();
+      });
+
+      btnInstalar.addEventListener("click", async () => {
+        if (isStandalone()) return;
+
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice.catch(() => null);
+          deferredPrompt = null;
+          atualizarBotaoInstalacao();
+          if (choice && choice.outcome === "accepted") {
+            statusPwa.textContent = "Instalação confirmada.";
+          } else {
+            statusPwa.textContent = "Instalação cancelada. Você pode clicar novamente quando quiser.";
+          }
+          return;
         }
-        definirStatus("Aplicativo instalado com sucesso.");
+
+        abrirOrientacaoManual();
       });
 
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
           navigator.serviceWorker
-            .register("./sw.js")
-            .catch((erro) => {
-              console.error("Erro ao registrar Service Worker:", erro);
-            });
+            .register("/quiosque-praia/sw.js", { scope: "/quiosque-praia/" })
+            .catch(() => {});
         });
       }
 
-      const botoesCategoria = document.querySelectorAll(".btn-categoria");
-      const itensCardapio = document.querySelectorAll(".item-cardapio");
-
-      botoesCategoria.forEach((botao) => {
-        botao.addEventListener("click", () => {
-          const categoriaSelecionada = botao.getAttribute("data-categoria");
-
-          botoesCategoria.forEach((btn) => btn.classList.remove("ativa"));
-          botao.classList.add("ativa");
-
-          itensCardapio.forEach((item) => {
-            const categoriaItem = item.getAttribute("data-categoria");
-            const mostrar = categoriaSelecionada === "Todas" || categoriaItem === categoriaSelecionada;
-            item.style.display = mostrar ? "flex" : "none";
-          });
-        });
-      });
-
-      const selectMesa = document.getElementById("select-mesa");
-      const botoesPedir = document.querySelectorAll(".btn-pedir");
-
-      botoesPedir.forEach((botao) => {
-        botao.addEventListener("click", () => {
-          const mesa = selectMesa ? selectMesa.value : "Mesa 01";
-          const nomeItem = botao.getAttribute("data-item");
-          const precoItem = botao.getAttribute("data-preco");
-          definirStatus(`${nomeItem} (R$ ${Number(precoItem).toFixed(2).replace(".", ",")}) adicionado para ${mesa}.`);
-        });
-      });
+      renderCategorias();
+      renderCardapio();
+      atualizarBotaoInstalacao();
     })();
   </script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>
