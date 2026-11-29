@@ -3,22 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0c3b52" />
+  <meta name="theme-color" content="#136f8a" />
   <title>Quiosque &amp; Bar — Cardápio e Comanda</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
-      --bg-escuro: #072230;
-      --bg-card: rgba(12, 59, 82, 0.90);
-      --bg-card-2: rgba(18, 75, 104, 0.92);
-      --destaque: #e09f1f;
-      --destaque-hover: #f0b132;
-      --texto: #f4f9fc;
-      --texto-suave: #cfe5f2;
-      --borda: rgba(255, 255, 255, 0.16);
-      --sucesso: #22a06b;
-      --perigo: #d94848;
-      --wallpaper-praia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='ceu' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b4f73'/%3E%3Cstop offset='55%25' stop-color='%231982a8'/%3E%3Cstop offset='100%25' stop-color='%23f2c46d'/%3E%3C/linearGradient%3E%3ClinearGradient id='mar' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23127b9c'/%3E%3Cstop offset='100%25' stop-color='%2308435e'/%3E%3C/linearGradient%3E%3ClinearGradient id='areia' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f5d48e'/%3E%3Cstop offset='100%25' stop-color='%23d8a856'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1440' height='900' fill='url(%23ceu)'/%3E%3Ccircle cx='1120' cy='210' r='95' fill='%23ffe08a' opacity='0.75'/%3E%3Cpath d='M0 470 Q360 430 720 475 T1440 465 L1440 640 L0 640 Z' fill='url(%23mar)'/%3E%3Cpath d='M0 575 Q420 535 840 585 T1440 565 L1440 900 L0 900 Z' fill='url(%23areia)'/%3E%3Cpath d='M0 565 Q420 525 840 575 T1440 555 L1440 592 Q840 612 420 562 T0 600 Z' fill='%23ffffff' opacity='0.45'/%3E%3Cg fill='%23062838' opacity='0.55'%3E%3Cpath d='M130 610 Q122 430 85 320 Q135 370 155 430 Q180 350 235 315 Q185 385 172 440 Q220 390 275 395 Q210 425 174 465 L164 610 Z'/%3E%3C/g%3E%3C/svg%3E");
+      --vidro-claro: rgba(244, 250, 253, 0.78);
+      --vidro-card: rgba(255, 255, 255, 0.72);
+      --vidro-item: rgba(255, 255, 255, 0.84);
+      --texto-escuro: #0b2b3c;
+      --texto-suave: #275369;
+      --borda-espelho: rgba(255, 255, 255, 0.68);
+      --sombra-espelho: 0 10px 28px rgba(8, 42, 60, 0.14);
+      --azul-mar: #0e6b88;
+      --areia-ouro: #e39b18;
+      --verde-acao: #198754;
+      --vermelho-acao: #c93b3b;
+      --fundo-praia-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 960' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%236ec6e6'/%3E%3Cstop offset='52%25' stop-color='%23bce9f7'/%3E%3Cstop offset='100%25' stop-color='%23fff1c9'/%3E%3C/linearGradient%3E%3ClinearGradient id='sea' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323a3be'/%3E%3Cstop offset='60%25' stop-color='%23127999'/%3E%3Cstop offset='100%25' stop-color='%3E%3Cstop offset='100%25' stop-color='%230c5a75'/%3E%3C/linearGradient%3E%3ClinearGradient id='sand' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fae3ad'/%3E%3Cstop offset='55%25' stop-color='%23ecc77d'/%3E%3Cstop offset='100%25' stop-color='%23d4a453'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='960' fill='url(%23sky)'/%3E%3Ccircle cx='1240' cy='190' r='115' fill='%23fff6cf' opacity='0.9'/%3E%3Cpath d='M0 495 Q420 455 820 500 T1600 485 L1600 665 L0 665 Z' fill='url(%23sea)'/%3E%3Cpath d='M0 620 Q460 580 920 625 T1600 605 L1600 960 L0 960 Z' fill='url(%23sand)'/%3E%3Cpath d='M0 612 Q460 572 920 617 T1600 597 L1600 634 Q920 652 460 607 T0 644 Z' fill='%23ffffff' opacity='0.65'/%3E%3Cpath d='M180 715 Q680 680 1180 722 T1600 710 L1600 732 Q1180 744 680 702 T180 734 Z' fill='%23ffffff' opacity='0.35'/%3E%3Cg fill='%231d5c46' opacity='0.78'%3E%3Cpath d='M155 645 Q148 450 105 325 Q162 380 185 450 Q212 355 275 315 Q215 395 202 460 Q258 400 320 405 Q242 440 204 488 L192 645 Z'/%3E%3Cpath d='M1430 645 Q1423 465 1385 350 Q1435 400 1456 465 Q1480 378 1538 342 Q1485 415 1472 475 Q1522 420 1578 425 Q1508 456 1474 500 L1464 645 Z'/%3E%3C/g%3E%3C/svg%3E");
     }
 
     * { box-sizing: border-box; }
@@ -26,28 +27,29 @@
     body.bg-praia {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg-escuro);
-      background-image: linear-gradient(180deg, rgba(6, 28, 40, 0.52) 0%, rgba(7, 34, 48, 0.72) 100%), var(--wallpaper-praia);
+      background-color: #9ad8ec;
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(16, 98, 126, 0.28) 100%), var(--fundo-praia-svg);
       background-size: cover;
       background-position: center center;
       background-attachment: fixed;
-      color: var(--texto);
+      color: var(--texto-escuro);
       min-height: 100vh;
     }
 
     .overlay-praia {
       min-height: 100vh;
       padding: 16px;
-      background: radial-gradient(circle at top, rgba(255, 224, 138, 0.08), transparent 55%);
     }
 
     .topo-quiosque {
       max-width: 1180px;
       margin: 0 auto 16px;
-      background: var(--bg-card);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--borda);
-      border-radius: 16px;
+      background: var(--vidro-claro);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--borda-espelho);
+      box-shadow: var(--sombra-espelho);
+      border-radius: 18px;
       padding: 18px 20px;
       display: flex;
       justify-content: space-between;
@@ -63,18 +65,21 @@
     }
 
     .logo-box {
-      width: 60px;
-      height: 60px;
-      border-radius: 14px;
-      background: var(--bg-card-2);
-      border: 2px solid var(--destaque);
+      width: 62px;
+      height: 62px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid var(--areia-ouro);
+      color: var(--azul-mar);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      font-size: 22px;
+      font-weight: 900;
+      font-size: 21px;
+      letter-spacing: 0.5px;
       flex-shrink: 0;
       overflow: hidden;
+      box-shadow: 0 4px 12px rgba(11, 43, 60, 0.14);
     }
 
     .logo-box img {
@@ -87,12 +92,14 @@
       margin: 0;
       font-size: 24px;
       line-height: 1.2;
+      color: var(--texto-escuro);
     }
 
     .topo-quiosque p {
       margin: 4px 0 0;
       color: var(--texto-suave);
       font-size: 14px;
+      font-weight: 500;
     }
 
     .controles-topo {
@@ -106,25 +113,26 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--bg-card-2);
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(10px);
       padding: 0 12px;
       height: 42px;
-      border-radius: 10px;
-      border: 1px solid var(--borda);
+      border-radius: 11px;
+      border: 1px solid var(--borda-espelho);
     }
 
     .campo-inline label {
       font-size: 13px;
-      font-weight: 700;
-      color: var(--texto-suave);
+      font-weight: 800;
+      color: var(--texto-escuro);
     }
 
     select, input {
       height: 38px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: #ffffff;
-      color: #082738;
+      border-radius: 9px;
+      border: 1px solid rgba(14, 107, 136, 0.28);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--texto-escuro);
       padding: 0 10px;
       font-size: 14px;
       font-weight: 600;
@@ -133,16 +141,17 @@
     input[type="checkbox"], input[type="radio"] {
       width: auto;
       height: auto;
-      accent-color: var(--destaque);
+      accent-color: var(--azul-mar);
     }
 
     .btn {
       height: 42px;
       padding: 0 16px;
-      border-radius: 10px;
-      border: 1px solid var(--borda);
-      background: var(--bg-card-2);
-      color: var(--texto);
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(10px);
+      color: var(--texto-escuro);
       font-weight: 700;
       font-size: 14px;
       cursor: pointer;
@@ -150,24 +159,35 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      box-shadow: 0 4px 12px rgba(11, 43, 60, 0.08);
     }
 
-    .btn:hover { filter: brightness(1.06); }
+    .btn:hover { background: rgba(255, 255, 255, 0.92); }
 
     .btn-principal {
-      background: var(--sucesso);
-      border-color: transparent;
+      background: rgba(25, 135, 84, 0.9);
+      border-color: rgba(255, 255, 255, 0.5);
       color: #ffffff;
     }
 
+    .btn-principal:hover { background: rgba(25, 135, 84, 1); }
+
     .btn-destaque {
-      background: var(--destaque);
-      border-color: transparent;
-      color: #072230;
+      background: rgba(227, 155, 24, 0.92);
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #092331;
+    }
+
+    .btn-destaque:hover { background: rgba(227, 155, 24, 1); }
+
+    .btn-admin-topo {
+      background: rgba(14, 107, 136, 0.88);
+      border-color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
     }
 
     .btn-perigo {
-      background: var(--perigo);
+      background: rgba(201, 59, 59, 0.9);
       border-color: transparent;
       color: #ffffff;
     }
@@ -190,10 +210,12 @@
     .painel-oculto { display: none; }
 
     .cartao-bloco {
-      background: var(--bg-card);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--borda);
-      border-radius: 16px;
+      background: var(--vidro-card);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      border: 1px solid var(--borda-espelho);
+      box-shadow: var(--sombra-espelho);
+      border-radius: 18px;
       padding: 18px 20px;
       margin-bottom: 16px;
     }
@@ -201,11 +223,13 @@
     .cartao-bloco h2 {
       margin: 0 0 12px;
       font-size: 19px;
+      color: var(--texto-escuro);
     }
 
     .cartao-bloco h3 {
       margin: 0 0 10px;
       font-size: 16px;
+      color: var(--texto-escuro);
     }
 
     .barra-categorias {
@@ -217,18 +241,18 @@
     .chip-cat {
       padding: 8px 14px;
       border-radius: 999px;
-      border: 1px solid var(--borda);
-      background: var(--bg-card-2);
-      color: var(--texto);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--texto-escuro);
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
     }
 
     .chip-cat.ativo {
-      background: var(--destaque);
-      color: #072230;
-      border-color: var(--destaque);
+      background: var(--areia-ouro);
+      color: #092331;
+      border-color: #ffffff;
     }
 
     .grade-conteudo {
@@ -243,16 +267,19 @@
     }
 
     .coluna-cardapio {
-      background: var(--bg-card);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--borda);
-      border-radius: 16px;
+      background: var(--vidro-card);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      border: 1px solid var(--borda-espelho);
+      box-shadow: var(--sombra-espelho);
+      border-radius: 18px;
       padding: 18px 20px;
     }
 
     .coluna-cardapio h2 {
       margin: 0 0 12px;
       font-size: 19px;
+      color: var(--texto-escuro);
     }
 
     .lista-itens {
@@ -262,14 +289,15 @@
     }
 
     .item-cardapio {
-      background: var(--bg-card-2);
-      border: 1px solid var(--borda);
-      border-radius: 12px;
+      background: var(--vidro-item);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 14px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
+      box-shadow: 0 4px 14px rgba(11, 43, 60, 0.07);
     }
 
     .item-topo {
@@ -279,9 +307,9 @@
       gap: 8px;
     }
 
-    .item-nome { font-weight: 700; font-size: 15px; }
-    .item-cat { font-size: 12px; color: var(--texto-suave); margin-top: 2px; }
-    .item-preco { font-weight: 800; color: var(--destaque); white-space: nowrap; }
+    .item-nome { font-weight: 800; font-size: 15px; color: var(--texto-escuro); }
+    .item-cat { font-size: 12px; color: var(--texto-suave); margin-top: 2px; font-weight: 600; }
+    .item-preco { font-weight: 900; color: #9c6200; white-space: nowrap; }
 
     .lista-simples {
       display: grid;
@@ -290,15 +318,16 @@
     }
 
     .linha-lista {
-      background: var(--bg-card-2);
-      border: 1px solid var(--borda);
-      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 11px;
       padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       font-size: 14px;
+      color: var(--texto-escuro);
     }
 
     .total-comanda {
@@ -306,11 +335,12 @@
       justify-content: space-between;
       align-items: center;
       padding-top: 10px;
-      border-top: 1px solid var(--borda);
+      border-top: 1px solid rgba(14, 107, 136, 0.22);
       font-size: 16px;
+      font-weight: 700;
     }
 
-    .total-comanda strong { color: var(--destaque); font-size: 18px; }
+    .total-comanda strong { color: #9c6200; font-size: 18px; }
 
     .form-grid {
       display: grid;
@@ -330,11 +360,12 @@
       color: var(--texto-suave);
       font-size: 13px;
       line-height: 1.45;
+      font-weight: 500;
     }
 
     .box-qr {
-      background: var(--bg-card-2);
-      border: 1px dashed var(--destaque);
+      background: rgba(255, 255, 255, 0.82);
+      border: 1.5px dashed var(--azul-mar);
       border-radius: 12px;
       padding: 14px;
       display: flex;
@@ -344,19 +375,45 @@
       flex-wrap: wrap;
     }
 
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 36, 52, 0.55);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9998;
+    }
+
+    .modal-backdrop.aberto { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(248, 252, 255, 0.94);
+      border: 1px solid #ffffff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(7, 34, 48, 0.28);
+    }
+
     .aviso-toast {
       position: fixed;
       bottom: 16px;
       right: 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--destaque);
-      color: var(--texto);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--azul-mar);
+      color: var(--texto-escuro);
       padding: 12px 16px;
       border-radius: 12px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       z-index: 9999;
       display: none;
+      box-shadow: var(--sombra-espelho);
     }
 
     .aviso-toast.visivel { display: block; }
@@ -367,7 +424,7 @@
     <header class="topo-quiosque">
       <div class="marca-quiosque">
         <div id="logo-quiosque-box" class="logo-box">
-          <span>QB</span>
+          <span id="sigla-quiosque">QB</span>
         </div>
         <div>
           <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
@@ -387,6 +444,10 @@
 
         <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
           Ver Painel do Quiosque
+        </button>
+
+        <button type="button" id="btn-admin-topo" class="btn btn-admin-topo">
+          Admin Geral
         </button>
       </div>
     </header>
@@ -456,7 +517,7 @@
           </form>
           <div id="lista-categorias-gestao" class="barra-categorias" style="margin-top: 10px;"></div>
 
-          <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--borda);" />
+          <hr style="margin: 16px 0; border: none; border-top: 1px solid rgba(14, 107, 136, 0.2);" />
 
           <form id="form-novo-item" class="form-grid">
             <input type="text" id="input-nome-item" placeholder="Nome do item" required />
@@ -478,42 +539,33 @@
         </div>
 
         <div class="cartao-bloco">
-          <h2>QR Code Central da Loja</h2>
+          <h2>Criar Link Direto do Estabelecimento e Mesa</h2>
+          <div class="form-grid" style="margin-bottom: 10px;">
+            <input type="text" id="input-slug-link" placeholder="ID / slug da loja (ex.: quiosque-sol)" />
+            <select id="select-mesa-link"></select>
+            <button type="button" id="btn-gerar-link-estab" class="btn btn-destaque">Gerar Link Direto</button>
+          </div>
           <div id="box-qr-central" class="box-qr"></div>
         </div>
 
-        <div class="cartao-bloco">
-          <h2>Administração de Lojas e Planos</h2>
-          <p id="status-auth-admin" class="dica-transparencia">
-            Acesso Admin Geral: use PIN rápido (padrão <strong>1234</strong>) ou entre com e-mail e senha para liberar as configurações de mesas, lojas e planos.
-          </p>
-
-          <div class="form-linha" style="margin-bottom: 10px;">
-            <input type="password" id="input-pin-admin" placeholder="PIN Admin (padrão: 1234)" style="max-width: 210px;" />
-            <button type="button" id="btn-entrar-pin" class="btn btn-destaque">Liberar Admin por PIN</button>
-            <button type="button" id="btn-entrar-google" class="btn btn-principal">Entrar com Google</button>
+        <!-- Setor exclusivo do Admin Geral: permanece oculto para clientes e sem login admin -->
+        <div id="secao-admin-geral" class="cartao-bloco painel-oculto">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <h2 style="margin: 0;">Admin Geral — Lojas, Mesas e Planos</h2>
+            <button type="button" id="btn-bloquear-admin" class="btn btn-perigo btn-sm">Bloquear / Sair do Admin</button>
           </div>
 
-          <form id="form-login-admin" class="form-linha" style="margin-top: 10px;">
-            <input type="email" id="input-email-admin" placeholder="E-mail do administrador" required />
-            <input type="password" id="input-senha-admin" placeholder="Senha" required />
-            <button type="submit" class="btn">Entrar</button>
-          </form>
-
-          <div id="area-identidade-admin" style="display: none; flex-direction: column; gap: 12px; margin-top: 14px;">
+          <div id="area-identidade-admin" style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
               <strong id="label-estab-ativo">Estabelecimento: quiosque-beira-mar</strong>
-              <div style="display: flex; gap: 8px;">
-                <button type="button" id="btn-atualizar-lista-estab" class="btn btn-sm">Atualizar Lista</button>
-                <button type="button" id="btn-sair-admin" class="btn btn-sm">Sair</button>
-              </div>
+              <button type="button" id="btn-atualizar-lista-estab" class="btn btn-sm">Atualizar Lista</button>
             </div>
 
             <div class="form-grid">
               <input type="text" id="input-id-estabelecimento" placeholder="ID do estabelecimento (ex.: quiosque-sol)" />
               <input type="text" id="input-nome-quiosque" placeholder="Nome do quiosque" />
               <input type="url" id="input-url-logo" placeholder="URL do logo (opcional)" />
-              <input type="url" id="input-url-praia" placeholder="URL da foto de fundo (opcional)" />
+              <input type="url" id="input-url-praia" placeholder="URL da foto de praia (opcional)" />
               <label>Mesas (1 a 200): <input type="number" id="input-qtd-mesas" min="1" max="200" value="100" /></label>
               <label>PIN Admin: <input type="text" id="input-novo-pin-admin" placeholder="Ex.: 1234" /></label>
               <select id="select-plano-admin">
@@ -528,7 +580,7 @@
               <input type="date" id="input-data-renovacao" />
             </div>
 
-            <div class="cartao-bloco" style="margin-top: 4px; background: var(--bg-card-2);">
+            <div class="cartao-bloco" style="margin-top: 4px; background: rgba(255, 255, 255, 0.78);">
               <h3>Montador de Plano Mensal e Vouchers</h3>
               <div class="form-grid">
                 <label>Essencial base (R$): <input type="number" id="val-essencial" min="0" step="1" value="69" /></label>
@@ -568,11 +620,29 @@
     </main>
   </div>
 
+  <!-- Modal restrito de autenticação do Admin Geral -->
+  <div id="modal-login-admin" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 style="margin: 0 0 8px;">Acesso Restrito — Admin Geral</h3>
+      <p class="dica-transparencia" style="margin: 0 0 12px;">
+        Área exclusiva do administrador geral. Digite o PIN para abrir as configurações.
+      </p>
+      <div class="form-grid" style="grid-template-columns: 1fr;">
+        <input type="password" id="input-pin-modal" placeholder="PIN do Admin Geral (padrão: 1234)" />
+      </div>
+      <div id="erro-pin-modal" class="dica-transparencia" style="color: var(--vermelho-acao); margin-top: 8px;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+        <button type="button" id="btn-cancelar-pin-modal" class="btn btn-sm">Cancelar</button>
+        <button type="button" id="btn-confirmar-pin-modal" class="btn btn-principal btn-sm">Entrar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="aviso-toast" class="aviso-toast" role="status" aria-live="polite"></div>
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_completo_v1";
+      const STORAGE_KEY = "qb_sistema_espelhado_v1";
 
       const estadoPadrao = {
         idEstabelecimento: "quiosque-beira-mar",
@@ -583,7 +653,7 @@
         qtdMesas: 100,
         mesaAtual: "Mesa 01",
         pinAdmin: "1234",
-        adminLogado: false,
+        adminAutenticado: false,
         planoAdmin: "Profissional",
         statusAssinatura: "ativo",
         dataRenovacao: "2026-12-28",
@@ -610,6 +680,20 @@
           { id: "quiosque-beira-mar", nome: "Quiosque Beira Mar", plano: "Profissional", status: "ativo", mesas: 100 }
         ]
       };
+
+      function gerarSigla(nome) {
+        const palavras = String(nome || "")
+          .trim()
+          .split(/\s+/)
+          .filter((p) => p.length > 1 && !["da", "de", "do", "das", "dos", "e"].includes(p.toLowerCase()));
+        if (palavras.length >= 2) {
+          return (palavras[0][0] + palavras[1][0]).toUpperCase();
+        }
+        if (palavras.length === 1) {
+          return palavras[0].slice(0, 2).toUpperCase();
+        }
+        return "QB";
+      }
 
       function carregar() {
         try {
@@ -638,6 +722,7 @@
 
       let db = carregar();
       let categoriaFiltro = "Todas";
+      let linkGeradoAtual = "";
 
       function salvar() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -662,14 +747,15 @@
         document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
 
         const logoBox = document.getElementById("logo-quiosque-box");
+        const sigla = gerarSigla(db.nomeEstabelecimento);
         if (db.urlLogo) {
-          logoBox.innerHTML = `<img src="${db.urlLogo}" alt="Logo" />`;
+          logoBox.innerHTML = `<img src="${db.urlLogo}" alt="${sigla}" />`;
         } else {
-          logoBox.innerHTML = `<span>${(db.nomeEstabelecimento || "QB").slice(0, 2).toUpperCase()}</span>`;
+          logoBox.innerHTML = `<span id="sigla-quiosque">${sigla}</span>`;
         }
 
         if (db.urlPraia) {
-          document.body.style.backgroundImage = `linear-gradient(180deg, rgba(6, 28, 40, 0.52) 0%, rgba(7, 34, 48, 0.72) 100%), url("${db.urlPraia}")`;
+          document.body.style.backgroundImage = `linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(16, 98, 126, 0.28) 100%), url("${db.urlPraia}")`;
           document.body.style.backgroundSize = "cover";
           document.body.style.backgroundPosition = "center center";
           document.body.style.backgroundAttachment = "fixed";
@@ -679,17 +765,27 @@
 
         const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
         const sel = document.getElementById("seletor-mesa");
+        const selLink = document.getElementById("select-mesa-link");
         sel.innerHTML = "";
+        selLink.innerHTML = "";
+
         for (let i = 1; i <= totalMesas; i++) {
           const nomeMesa = `Mesa ${String(i).padStart(2, "0")}`;
-          const opt = document.createElement("option");
-          opt.value = nomeMesa;
-          opt.textContent = nomeMesa;
-          sel.appendChild(opt);
+          const opt1 = document.createElement("option");
+          opt1.value = nomeMesa;
+          opt1.textContent = nomeMesa;
+          sel.appendChild(opt1);
+
+          const opt2 = document.createElement("option");
+          opt2.value = nomeMesa;
+          opt2.textContent = nomeMesa;
+          selLink.appendChild(opt2);
         }
+
         const existe = Array.from(sel.options).some((o) => o.value === db.mesaAtual);
         db.mesaAtual = existe ? db.mesaAtual : "Mesa 01";
         sel.value = db.mesaAtual;
+        selLink.value = db.mesaAtual;
         document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
         document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
       }
@@ -873,19 +969,29 @@
         });
       }
 
+      function montarLinkDireto(slug, mesa) {
+        const base = `${window.location.origin}${window.location.pathname}`;
+        const lojaLimpa = String(slug || db.idEstabelecimento || "quiosque-beira-mar").trim();
+        const mesaLimpa = String(mesa || db.mesaAtual || "Mesa 01").trim();
+        return `${base}?loja=${encodeURIComponent(lojaLimpa)}&mesa=${encodeURIComponent(mesaLimpa)}`;
+      }
+
       function renderQrCentral() {
-        const urlBase = `${window.location.origin}${window.location.pathname}`;
-        const urlMesa = `${urlBase}?mesa=${encodeURIComponent(db.mesaAtual)}`;
+        const inputSlug = document.getElementById("input-slug-link");
+        const selMesaLink = document.getElementById("select-mesa-link");
+        if (!inputSlug.value) inputSlug.value = db.idEstabelecimento;
+        linkGeradoAtual = montarLinkDireto(inputSlug.value, selMesaLink.value || db.mesaAtual);
+
         document.getElementById("box-qr-central").innerHTML = `
           <div>
-            <strong>Link direto (${db.mesaAtual}):</strong>
-            <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${urlMesa}</div>
+            <strong>Link direto gerado:</strong>
+            <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${linkGeradoAtual}</div>
           </div>
           <button type="button" id="btn-copiar-link-qr" class="btn btn-destaque btn-sm">Copiar Link</button>
         `;
         document.getElementById("btn-copiar-link-qr").addEventListener("click", () => {
-          navigator.clipboard?.writeText(urlMesa).catch(() => {});
-          mostrarAviso("Link da mesa copiado.");
+          navigator.clipboard?.writeText(linkGeradoAtual).catch(() => {});
+          mostrarAviso("Link direto copiado.");
         });
       }
 
@@ -919,11 +1025,11 @@
       }
 
       function sincronizarAreaAdmin() {
-        const area = document.getElementById("area-identidade-admin");
-        const statusEl = document.getElementById("status-auth-admin");
-        if (db.adminLogado) {
-          area.style.display = "flex";
-          statusEl.textContent = `Admin Geral autenticado para ${db.nomeEstabelecimento} (${db.qtdMesas} mesas).`;
+        const secaoAdmin = document.getElementById("secao-admin-geral");
+        const btnTopo = document.getElementById("btn-admin-topo");
+        if (db.adminAutenticado) {
+          secaoAdmin.classList.remove("painel-oculto");
+          btnTopo.textContent = "Admin Geral (Ativo)";
           document.getElementById("label-estab-ativo").textContent = `Estabelecimento: ${db.idEstabelecimento}`;
           document.getElementById("input-id-estabelecimento").value = db.idEstabelecimento;
           document.getElementById("input-nome-quiosque").value = db.nomeEstabelecimento;
@@ -936,8 +1042,8 @@
           document.getElementById("input-data-renovacao").value = db.dataRenovacao;
           renderListaEstabelecimentos();
         } else {
-          area.style.display = "none";
-          statusEl.textContent = "Acesso Admin Geral bloqueado: informe o PIN (padrão 1234) ou entre com e-mail/senha.";
+          secaoAdmin.classList.add("painel-oculto");
+          btnTopo.textContent = "Admin Geral";
         }
         atualizarResumoPlano();
       }
@@ -955,6 +1061,12 @@
           .join("");
       }
 
+      function abrirPainelQuiosque() {
+        document.getElementById("visao-cliente").classList.add("painel-oculto");
+        document.getElementById("visao-quiosque").classList.remove("painel-oculto");
+        document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio Cliente";
+      }
+
       document.getElementById("seletor-mesa").addEventListener("change", (e) => {
         db.mesaAtual = e.target.value;
         salvar();
@@ -965,19 +1077,53 @@
       });
 
       document.getElementById("btn-alternar-modo").addEventListener("click", () => {
-        const cliente = document.getElementById("visao-cliente");
         const quiosque = document.getElementById("visao-quiosque");
-        const btn = document.getElementById("btn-alternar-modo");
         const estaNoQuiosque = !quiosque.classList.contains("painel-oculto");
         if (estaNoQuiosque) {
           quiosque.classList.add("painel-oculto");
-          cliente.classList.remove("painel-oculto");
-          btn.textContent = "Ver Painel do Quiosque";
+          document.getElementById("visao-cliente").classList.remove("painel-oculto");
+          document.getElementById("btn-alternar-modo").textContent = "Ver Painel do Quiosque";
         } else {
-          cliente.classList.add("painel-oculto");
-          quiosque.classList.remove("painel-oculto");
-          btn.textContent = "Ver Cardápio Cliente";
+          abrirPainelQuiosque();
         }
+      });
+
+      document.getElementById("btn-admin-topo").addEventListener("click", () => {
+        if (db.adminAutenticado) {
+          abrirPainelQuiosque();
+          document.getElementById("secao-admin-geral").scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+        document.getElementById("erro-pin-modal").textContent = "";
+        document.getElementById("input-pin-modal").value = "";
+        document.getElementById("modal-login-admin").classList.add("aberto");
+        document.getElementById("input-pin-modal").focus();
+      });
+
+      document.getElementById("btn-cancelar-pin-modal").addEventListener("click", () => {
+        document.getElementById("modal-login-admin").classList.remove("aberto");
+      });
+
+      document.getElementById("btn-confirmar-pin-modal").addEventListener("click", () => {
+        const pin = document.getElementById("input-pin-modal").value.trim();
+        if (pin === String(db.pinAdmin || "1234")) {
+          db.adminAutenticado = true;
+          salvar();
+          document.getElementById("modal-login-admin").classList.remove("aberto");
+          sincronizarAreaAdmin();
+          abrirPainelQuiosque();
+          document.getElementById("secao-admin-geral").scrollIntoView({ behavior: "smooth" });
+          mostrarAviso("Admin Geral liberado.");
+        } else {
+          document.getElementById("erro-pin-modal").textContent = "PIN inválido.";
+        }
+      });
+
+      document.getElementById("btn-bloquear-admin").addEventListener("click", () => {
+        db.adminAutenticado = false;
+        salvar();
+        sincronizarAreaAdmin();
+        mostrarAviso("Admin Geral bloqueado.");
       });
 
       document.getElementById("btn-enviar-pedido-qr").addEventListener("click", () => {
@@ -1057,38 +1203,9 @@
         mostrarAviso(`Colaborador "${nome}" cadastrado.`);
       });
 
-      document.getElementById("btn-entrar-pin").addEventListener("click", () => {
-        const pin = document.getElementById("input-pin-admin").value.trim();
-        if (pin === String(db.pinAdmin || "1234")) {
-          db.adminLogado = true;
-          salvar();
-          sincronizarAreaAdmin();
-          mostrarAviso("Admin Geral liberado.");
-        } else {
-          mostrarAviso("PIN Admin incorreto.");
-        }
-      });
-
-      document.getElementById("btn-entrar-google").addEventListener("click", () => {
-        db.adminLogado = true;
-        salvar();
-        sincronizarAreaAdmin();
-        mostrarAviso("Acesso Admin Geral liberado.");
-      });
-
-      document.getElementById("form-login-admin").addEventListener("submit", (e) => {
-        e.preventDefault();
-        db.adminLogado = true;
-        salvar();
-        sincronizarAreaAdmin();
-        mostrarAviso("Login administrativo realizado.");
-      });
-
-      document.getElementById("btn-sair-admin").addEventListener("click", () => {
-        db.adminLogado = false;
-        salvar();
-        sincronizarAreaAdmin();
-        mostrarAviso("Sessão Admin encerrada.");
+      document.getElementById("btn-gerar-link-estab").addEventListener("click", () => {
+        renderQrCentral();
+        mostrarAviso("Link direto atualizado.");
       });
 
       document.getElementById("btn-atualizar-lista-estab").addEventListener("click", () => {
@@ -1142,7 +1259,7 @@
         renderComandas();
         renderQrCentral();
         sincronizarAreaAdmin();
-        mostrarAviso("Estabelecimento, mesas e plano salvos.");
+        mostrarAviso("Estabelecimento, sigla, mesas e plano salvos.");
       });
 
       let deferredPrompt = null;
@@ -1176,7 +1293,16 @@
       }
 
       const params = new URLSearchParams(window.location.search);
+      const lojaParam = params.get("loja");
       const mesaParam = params.get("mesa");
+      if (lojaParam) {
+        db.idEstabelecimento = lojaParam;
+        const encontrada = db.estabelecimentos.find((e) => e.id === lojaParam);
+        if (encontrada) {
+          db.nomeEstabelecimento = encontrada.nome;
+          if (encontrada.mesas) db.qtdMesas = encontrada.mesas;
+        }
+      }
       if (mesaParam) db.mesaAtual = mesaParam;
 
       salvar();
