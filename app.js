@@ -1,0 +1,1568 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCTJoIPCG0X6pNYZhk4c71rJYEkXRBbhvE",
+  authDomain: "quiosque-praia-adm.firebaseapp.com",
+  projectId: "quiosque-praia-adm",
+  storageBucket: "quiosque-praia-adm.firebasestorage.app",
+  messagingSenderId: "305279697863",
+  appId: "1:305279697863:web:864736674ccc3a797e0fe2"
+};
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+const db = getFirestore(app);
+
+const LIMITE_MESAS_BASE = 100;
+const VALOR_PADRAO_MESA_EXTRA = 3.0;
+const MESA_PADRAO = "Mesa 01";
+const PIN_DONO_PADRAO = "0000";
+
+const CATEGORIAS_INICIAIS = ["Bebidas", "Coquetéis", "Porções", "Lanches"];
+
+const CARDAPIO_INICIAL = [
+  { id: "beb-1", categoria: "Bebidas", nome: "Água Mineral (500ml)", preco: 6.0, disponivel: true, insumoId: "", baixaPorVenda: 0 },
+  { id: "beb-2", categoria: "Bebidas", nome: "Água de Coco Gelada", preco: 10.0, disponivel: true, insumoId: "", baixaPorVenda: 0 },
+  { id: "beb-3", categoria: "Bebidas", nome: "Refrigerante Lata", preco: 7.0, disponivel: true, insumoId: "ins-ref-1", baixaPorVenda: 1 },
+  { id: "beb-4", categoria: "Bebidas", nome: "Cerveja 600ml", preco: 16.0, disponivel: true, insumoId: "ins-cerv-1", baixaPorVenda: 1 },
+  { id: "coq-1", categoria: "Coquetéis", nome: "Caipirinha de Limão", preco: 22.0, disponivel: true, insumoId: "", baixaPorVenda: 0 },
+  { id: "coq-2", categoria: "Coquetéis", nome: "Drink Tropical (Sem Álcool)", preco: 19.0, disponivel: true, insumoId: "", baixaPorVenda: 0 },
+  { id: "por-1", categoria: "Porções", nome: "Batata Frita Crocante", preco: 34.0, disponivel: true, insumoId: "ins-por-1", baixaPorVenda: 0.5 },
+  { id: "por-2", categoria: "Porções", nome: "Isca de Peixe", preco: 54.0, disponivel: true, insumoId: "ins-por-3", baixaPorVenda: 0.5 },
+  { id: "por-3", categoria: "Porções", nome: "Camarão ao Alho e Óleo", preco: 68.0, disponivel: true, insumoId: "ins-por-2", baixaPorVenda: 0.5 },
+  { id: "lan-1", categoria: "Lanches", nome: "X-Burguer da Praia", preco: 28.0, disponivel: true, insumoId: "", baixaPorVenda: 0 }
+];
+
+const PRE_LISTA_INSUMOS = [
+  { id: "ins-cerv-1", nome: "Skol", categoria: "Cervejas", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-cerv-2", nome: "Brahma", categoria: "Cervejas", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-cerv-3", nome: "Itaipava", categoria: "Cervejas", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-cerv-4", nome: "Heineken", categoria: "Cervejas", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-cerv-5", nome: "Amstel", categoria: "Cervejas", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-ref-1", nome: "Coca-Cola", categoria: "Refrigerantes", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-ref-2", nome: "Guaraná", categoria: "Refrigerantes", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-ref-3", nome: "Fanta", categoria: "Refrigerantes", unidade: "un", saldo: 24, minimo: 6, consumido: 0 },
+  { id: "ins-por-1", nome: "Batata", categoria: "Ingredientes de Porções", unidade: "kg", saldo: 10, minimo: 2, consumido: 0 },
+  { id: "ins-por-2", nome: "Camarão", categoria: "Ingredientes de Porções", unidade: "kg", saldo: 5, minimo: 1.5, consumido: 0 },
+  { id: "ins-por-3", nome: "Peixe (Tilápia / Filé)", categoria: "Ingredientes de Porções", unidade: "kg", saldo: 8, minimo: 2, consumido: 0 }
+];
+
+const COLABORADORES_INICIAIS = [
+  { id: "col-1", nome: "Balcão / Caixa", funcao: "Atendimento Geral", ativo: true }
+];
+
+function sanitizarId(raw) {
+  const limpo = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return limpo || "quiosque-beira-mar";
+}
+
+function obterEstabelecimentoInicial() {
+  const params = new URLSearchParams(window.location.search);
+  const daUrl = params.get("loja") || params.get("estabelecimento");
+  const salvo = localStorage.getItem("quiosque_praia_estab_ativo");
+  return sanitizarId(daUrl || salvo || "quiosque-beira-mar");
+}
+
+function dataMais30DiasISO() {
+  const d = new Date();
+  d.setDate(d.getDate() + 30);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatarDataBR(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Não definida";
+  const [ano, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+function formatarMoeda(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function horaAtual() {
+  return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function extrairIniciais(nome) {
+  const partes = String(nome || "")
+    .trim()
+    .split(/\s+/)
+    .filter((p) => !["da", "de", "do", "das", "dos", "e"].includes(p.toLowerCase()));
+  if (partes.length >= 2) {
+    return (partes[0][0] + partes[1][0]).toUpperCase();
+  }
+  return (partes[0] || "QP").slice(0, 2).toUpperCase();
+}
+
+function criarSvgPaisagemIniciais(iniciais, tamanho = 60) {
+  const sig = String(iniciais || "QP").slice(0, 3).toUpperCase();
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${tamanho}" height="${tamanho}" viewBox="0 0 120 120" role="img" aria-label="Marca ${sig}">
+      <defs>
+        <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#bae6fd"/>
+        </linearGradient>
+        <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0284c7"/>
+          <stop offset="100%" stop-color="#0c3b52"/>
+        </linearGradient>
+        <linearGradient id="areia" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#fde68a"/>
+          <stop offset="100%" stop-color="#e09f1f"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" fill="url(#ceu)"/>
+      <circle cx="90" cy="30" r="14" fill="#fef08a"/>
+      <path d="M0 58 Q32 48 64 58 T120 56 L120 84 L0 84 Z" fill="url(#mar)"/>
+      <path d="M0 76 Q40 66 80 76 T120 74 L120 120 L0 120 Z" fill="url(#areia)"/>
+      <rect x="18" y="34" width="84" height="44" rx="12" fill="rgba(12, 59, 82, 0.82)" stroke="#ffffff" stroke-width="2.5"/>
+      <text x="60" y="64" font-family="Arial, sans-serif" font-size="28" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="1">${sig}</text>
+    </svg>
+  `;
+}
+
+function normalizarNomeMesa(valor) {
+  if (typeof valor === "number" && Number.isFinite(valor)) {
+    const n = Math.max(1, Math.floor(valor));
+    return `Mesa ${String(n).padStart(2, "0")}`;
+  }
+  const txt = String(valor || "").trim();
+  if (!txt) return MESA_PADRAO;
+  const m = txt.match(/^mesa\s*0*(\d+)$/i);
+  if (m) {
+    return `Mesa ${String(Math.max(1, Number(m[1]))).padStart(2, "0")}`;
+  }
+  if (/^\d+$/.test(txt)) {
+    return `Mesa ${String(Math.max(1, Number(txt))).padStart(2, "0")}`;
+  }
+  return txt;
+}
+
+function numeroDaMesa(nomeMesa) {
+  const m = String(nomeMesa || "").match(/(\d+)/);
+  return m ? Number(m[1]) : 1;
+}
+
+function estadoPadrao() {
+  return {
+    identidade: {
+      nome: "Quiosque Beira Mar",
+      subtitulo: "Cardápio digital e comanda compartilhada da mesa"
+    },
+    assinatura: {
+      status: "ativo",
+      dataRenovacao: dataMais30DiasISO(),
+      limiteBaseMesas: LIMITE_MESAS_BASE,
+      valorMesaExtra: VALOR_PADRAO_MESA_EXTRA,
+      mesasExcedentesPontuais: 0,
+      historicoExcedentes: []
+    },
+    pinDono: PIN_DONO_PADRAO,
+    categorias: [...CATEGORIAS_INICIAIS],
+    cardapio: CARDAPIO_INICIAL.map((i) => ({ ...i })),
+    insumos: PRE_LISTA_INSUMOS.map((i) => ({ ...i })),
+    colaboradores: COLABORADORES_INICIAIS.map((c) => ({ ...c })),
+    comandas: {},
+    despesas: [],
+    fechamentos: []
+  };
+}
+
+function normalizarDadosDoc(raw = {}) {
+  const base = estadoPadrao();
+  const ass = raw.assinatura && typeof raw.assinatura === "object" ? raw.assinatura : {};
+  const comandasRaw = raw.comandas && typeof raw.comandas === "object" ? raw.comandas : {};
+  const comandasNorm = {};
+  Object.entries(comandasRaw).forEach(([mesa, itens]) => {
+    comandasNorm[normalizarNomeMesa(mesa)] = Array.isArray(itens) ? itens : [];
+  });
+
+  return {
+    identidade: {
+      ...base.identidade,
+      ...(raw.identidade && typeof raw.identidade === "object" ? raw.identidade : {})
+    },
+    assinatura: {
+      ...base.assinatura,
+      ...ass,
+      limiteBaseMesas: LIMITE_MESAS_BASE,
+      valorMesaExtra: Number(ass.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA) || VALOR_PADRAO_MESA_EXTRA,
+      mesasExcedentesPontuais: Math.max(0, Number(ass.mesasExcedentesPontuais || 0)),
+      historicoExcedentes: Array.isArray(ass.historicoExcedentes) ? ass.historicoExcedentes : []
+    },
+    pinDono: String(raw.pinDono || PIN_DONO_PADRAO),
+    categorias: Array.isArray(raw.categorias) && raw.categorias.length ? raw.categorias : [...base.categorias],
+    cardapio: Array.isArray(raw.cardapio) && raw.cardapio.length ? raw.cardapio : [...base.cardapio],
+    insumos: Array.isArray(raw.insumos) ? raw.insumos : [...base.insumos],
+    colaboradores: Array.isArray(raw.colaboradores) && raw.colaboradores.length ? raw.colaboradores : [...base.colaboradores],
+    comandas: comandasNorm,
+    despesas: Array.isArray(raw.despesas) ? raw.despesas : [],
+    fechamentos: Array.isArray(raw.fechamentos) ? raw.fechamentos : []
+  };
+}
+
+let estabelecimentoId = obterEstabelecimentoInicial();
+let usuarioAdmin = null;
+let unsubscribeDoc = null;
+let listaEstabelecimentos = [];
+let modoModalAcesso = "quiosque";
+let financeiroLiberado = false;
+
+let estado = {
+  ...estadoPadrao(),
+  mesaAtual: MESA_PADRAO,
+  categoriaAtiva: "Todas",
+  modoQuiosque: false,
+  carrinhoQR: []
+};
+
+const el = {
+  logoBox: document.getElementById("logo-quiosque-box"),
+  tituloQuiosque: document.getElementById("nome-quiosque-titulo"),
+  subtituloQuiosque: document.getElementById("subtitulo-quiosque"),
+  labelMesaTopo: document.getElementById("label-mesa-topo"),
+  labelMesaCardapio: document.getElementById("label-mesa-cardapio"),
+  labelMesaQuiosque: document.getElementById("label-mesa-quiosque"),
+  bannerBloqueado: document.getElementById("banner-servico-bloqueado"),
+  btnAlternarModo: document.getElementById("btn-alternar-modo"),
+  btnVoltarCliente: document.getElementById("btn-voltar-cliente"),
+  visaoCliente: document.getElementById("visao-cliente"),
+  visaoQuiosque: document.getElementById("visao-quiosque"),
+  seletorMesa: document.getElementById("seletor-mesa"),
+  inputMesaManual: document.getElementById("input-mesa-manual"),
+  infoMesasEmUso: document.getElementById("info-mesas-em-uso"),
+  infoCotaBaseMesas: document.getElementById("info-cota-base-mesas"),
+  infoExcedentePontual: document.getElementById("info-excedente-pontual"),
+  btnSolicitarMaisMesas: document.getElementById("btn-solicitar-mais-mesas"),
+  resumoSolicitacaoMesas: document.getElementById("resumo-solicitacao-mesas"),
+  barraCategorias: document.getElementById("barra-categorias"),
+  listaCardapio: document.getElementById("lista-cardapio"),
+  carrinhoCliente: document.getElementById("carrinho-cliente"),
+  btnEnviarPedidoQR: document.getElementById("btn-enviar-pedido-qr"),
+  comandaClienteLista: document.getElementById("comanda-cliente-lista"),
+  comandaClienteTotal: document.getElementById("comanda-cliente-total"),
+  comandaQuiosqueLista: document.getElementById("comanda-quiosque-lista"),
+  comandaQuiosqueTotal: document.getElementById("comanda-quiosque-total"),
+  btnLimparComanda: document.getElementById("btn-limpar-comanda"),
+  formLancamentoFisico: document.getElementById("form-lancamento-fisico"),
+  selectItemFisico: document.getElementById("select-item-fisico"),
+  inputQtdFisico: document.getElementById("input-qtd-fisico"),
+  selectColaboradorFisico: document.getElementById("select-colaborador-fisico"),
+  formNovaCategoria: document.getElementById("form-nova-categoria"),
+  inputNomeCategoria: document.getElementById("input-nome-categoria"),
+  listaCategoriasGestao: document.getElementById("lista-categorias-gestao"),
+  formNovoItem: document.getElementById("form-novo-item"),
+  inputNomeItem: document.getElementById("input-nome-item"),
+  selectCatItem: document.getElementById("select-cat-item"),
+  inputPrecoItem: document.getElementById("input-preco-item"),
+  selectInsumoItem: document.getElementById("select-insumo-item"),
+  inputBaixaInsumo: document.getElementById("input-baixa-insumo"),
+  listaGestaoCardapio: document.getElementById("lista-gestao-cardapio"),
+  btnCarregarPrelistaInsumos: document.getElementById("btn-carregar-prelista-insumos"),
+  formNovoInsumo: document.getElementById("form-novo-insumo"),
+  inputNomeInsumo: document.getElementById("input-nome-insumo"),
+  selectCatInsumo: document.getElementById("select-cat-insumo"),
+  inputUnidadeInsumo: document.getElementById("input-unidade-insumo"),
+  inputSaldoInsumo: document.getElementById("input-saldo-insumo"),
+  inputMinimoInsumo: document.getElementById("input-minimo-insumo"),
+  graficoSaldoMinimo: document.getElementById("grafico-saldo-minimo"),
+  graficoConsumoPeriodo: document.getElementById("grafico-consumo-periodo"),
+  listaInsumosGestao: document.getElementById("lista-insumos-gestao"),
+  formNovoColaborador: document.getElementById("form-novo-colaborador"),
+  inputNomeColaborador: document.getElementById("input-nome-colaborador"),
+  inputFuncaoColaborador: document.getElementById("input-funcao-colaborador"),
+  listaColaboradores: document.getElementById("lista-colaboradores"),
+  boxQrCentral: document.getElementById("box-qr-central"),
+  inputPinDonoLogin: document.getElementById("input-pin-dono-login"),
+  btnAbrirFinanceiroDono: document.getElementById("btn-abrir-financeiro-dono"),
+  areaFinanceiroDono: document.getElementById("area-financeiro-dono"),
+  finFaturamentoBruto: document.getElementById("fin-faturamento-bruto"),
+  finTotalDespesas: document.getElementById("fin-total-despesas"),
+  finSaldoLiquido: document.getElementById("fin-saldo-liquido"),
+  formNovaDespesa: document.getElementById("form-nova-despesa"),
+  inputDescDespesa: document.getElementById("input-desc-despesa"),
+  inputValorDespesa: document.getElementById("input-valor-despesa"),
+  listaDespesasDono: document.getElementById("lista-despesas-dono"),
+  btnEncerrarExpediente: document.getElementById("btn-encerrar-expediente"),
+  listaFechamentosDono: document.getElementById("lista-fechamentos-dono"),
+  secaoAdminGeral: document.getElementById("secao-admin-geral"),
+  btnSairAdmin: document.getElementById("btn-sair-admin"),
+  labelEstabAtivo: document.getElementById("label-estab-ativo"),
+  btnAtualizarListaEstab: document.getElementById("btn-atualizar-lista-estab"),
+  inputIdEstabelecimento: document.getElementById("input-id-estabelecimento"),
+  inputNomeQuiosque: document.getElementById("input-nome-quiosque"),
+  inputValorMesaExtra: document.getElementById("input-valor-mesa-extra"),
+  inputDataRenovacao: document.getElementById("input-data-renovacao"),
+  selectStatusAssinatura: document.getElementById("select-status-assinatura"),
+  btnSalvarIdentidade: document.getElementById("btn-salvar-identidade"),
+  listaEstabelecimentosAdmin: document.getElementById("lista-estabelecimentos-admin"),
+  modalLogin: document.getElementById("modal-login-admin"),
+  tituloModalAcesso: document.getElementById("titulo-modal-acesso"),
+  textoModalAcesso: document.getElementById("texto-modal-acesso"),
+  inputEmailAdmin: document.getElementById("input-email-admin"),
+  inputSenhaAdmin: document.getElementById("input-senha-admin"),
+  erroPinModal: document.getElementById("erro-pin-modal"),
+  btnEntrarGoogle: document.getElementById("btn-entrar-google"),
+  btnCancelarPinModal: document.getElementById("btn-cancelar-pin-modal"),
+  btnConfirmarPinModal: document.getElementById("btn-confirmar-pin-modal"),
+  avisoToast: document.getElementById("aviso-toast")
+};
+
+function mostrarAviso(msg) {
+  if (!el.avisoToast) return;
+  el.avisoToast.textContent = msg;
+  el.avisoToast.classList.add("visivel");
+  clearTimeout(mostrarAviso._t);
+  mostrarAviso._t = setTimeout(() => el.avisoToast.classList.remove("visivel"), 2800);
+}
+
+function servicoBloqueado() {
+  return estado.assinatura?.status === "inativo";
+}
+
+function refEstab(id = estabelecimentoId) {
+  return doc(db, "estabelecimentos", id);
+}
+
+async function salvarCampos(campos) {
+  try {
+    await updateDoc(refEstab(), {
+      ...campos,
+      atualizadoEm: serverTimestamp()
+    });
+  } catch (err) {
+    const snap = await getDoc(refEstab());
+    if (!snap.exists()) {
+      await setDoc(refEstab(), {
+        ...estadoPadrao(),
+        ...campos,
+        criadoEm: serverTimestamp(),
+        atualizadoEm: serverTimestamp()
+      });
+      if (usuarioAdmin) await carregarTodosEstabelecimentos();
+    } else {
+      console.error("Erro ao salvar no Firestore:", err);
+      mostrarAviso("Erro ao salvar dados no Firestore.");
+    }
+  }
+}
+
+function contarMesasEmUso() {
+  const comandas = estado.comandas || {};
+  return Object.entries(comandas).filter(([, itens]) =>
+    Array.isArray(itens) && itens.some((it) => it.status !== "cancelado")
+  ).length;
+}
+
+function calcularExcedenteAtual() {
+  const valorUnit = Number(estado.assinatura?.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA) || VALOR_PADRAO_MESA_EXTRA;
+  const mesasExtrasPontuais = Math.max(0, Number(estado.assinatura?.mesasExcedentesPontuais || 0));
+  const maiorMesaEmUso = Object.keys(estado.comandas || {}).reduce((max, nomeMesa) => {
+    const itens = estado.comandas[nomeMesa];
+    const ativa = Array.isArray(itens) && itens.some((it) => it.status !== "cancelado");
+    return ativa ? Math.max(max, numeroDaMesa(nomeMesa)) : max;
+  }, 0);
+
+  const excessoReal = Math.max(mesasExtrasPontuais, Math.max(0, maiorMesaEmUso - LIMITE_MESAS_BASE));
+  const valorExcedente = excessoReal * valorUnit;
+  return { excessoReal, valorExcedente, valorUnit };
+}
+
+function aplicarBaixaInsumosPorVenda(itensVendidos) {
+  const insumosAtualizados = (estado.insumos || []).map((ins) => ({ ...ins }));
+  itensVendidos.forEach((venda) => {
+    const itemCard = estado.cardapio.find((c) => c.nome === venda.nome || c.id === venda.itemId);
+    if (!itemCard || !itemCard.insumoId || !(Number(itemCard.baixaPorVenda) > 0)) return;
+    const idx = insumosAtualizados.findIndex((i) => i.id === itemCard.insumoId);
+    if (idx < 0) return;
+    const totalBaixa = Number(itemCard.baixaPorVenda) * Number(venda.quantidade || 1);
+    insumosAtualizados[idx].saldo = Math.max(0, Number((Number(insumosAtualizados[idx].saldo || 0) - totalBaixa).toFixed(2)));
+    insumosAtualizados[idx].consumido = Number((Number(insumosAtualizados[idx].consumido || 0) + totalBaixa).toFixed(2));
+  });
+  return insumosAtualizados;
+}
+
+function estornarInsumoPorCancelamento(itemCancelado) {
+  const itemCard = estado.cardapio.find((c) => c.nome === itemCancelado.nome || c.id === itemCancelado.itemId);
+  if (!itemCard || !itemCard.insumoId || !(Number(itemCard.baixaPorVenda) > 0)) {
+    return estado.insumos || [];
+  }
+  const estorno = Number(itemCard.baixaPorVenda) * Number(itemCancelado.quantidade || 1);
+  return (estado.insumos || []).map((ins) => {
+    if (ins.id !== itemCard.insumoId) return ins;
+    return {
+      ...ins,
+      saldo: Number((Number(ins.saldo || 0) + estorno).toFixed(2)),
+      consumido: Math.max(0, Number((Number(ins.consumido || 0) - estorno).toFixed(2)))
+    };
+  });
+}
+
+function aplicarIdentidade() {
+  const nome = estado.identidade?.nome || "Quiosque Beira Mar";
+  const subtitulo = estado.identidade?.subtitulo || "Cardápio digital e comanda compartilhada da mesa";
+  const iniciais = extrairIniciais(nome);
+
+  document.title = `${nome} — Cardápio e Comanda`;
+  if (el.tituloQuiosque) el.tituloQuiosque.textContent = nome;
+  if (el.subtituloQuiosque) el.subtituloQuiosque.textContent = subtitulo;
+  if (el.logoBox) {
+    el.logoBox.innerHTML = criarSvgPaisagemIniciais(iniciais, 60);
+  }
+
+  if (el.bannerBloqueado) {
+    el.bannerBloqueado.classList.toggle("painel-oculto", !servicoBloqueado());
+  }
+
+  if (el.boxQrCentral) {
+    const urlLoja = new URL(window.location.href);
+    urlLoja.searchParams.set("loja", estabelecimentoId);
+    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(urlLoja.toString())}`;
+    el.boxQrCentral.innerHTML = `
+      <img src="${qrSrc}" alt="QR Code da loja" width="140" height="140" />
+      <div>
+        <strong>${nome}</strong>
+        <p class="dica-transparencia" style="margin-top: 4px;">ID: <code>${estabelecimentoId}</code> • Até ${LIMITE_MESAS_BASE} mesas disponíveis.</p>
+      </div>
+    `;
+  }
+}
+
+function renderizarMesas() {
+  const numAtual = numeroDaMesa(estado.mesaAtual);
+  const maiorSolicitada = Math.max(
+    LIMITE_MESAS_BASE,
+    LIMITE_MESAS_BASE + Number(estado.assinatura?.mesasExcedentesPontuais || 0),
+    numAtual
+  );
+
+  if (el.seletorMesa) {
+    const opcoes = [];
+    for (let i = 1; i <= maiorSolicitada; i++) {
+      const m = `Mesa ${String(i).padStart(2, "0")}`;
+      opcoes.push(`<option value="${m}" ${m === estado.mesaAtual ? "selected" : ""}>${m}</option>`);
+    }
+    el.seletorMesa.innerHTML = opcoes.join("");
+  }
+
+  const labelMesa = `Mesa ${String(numAtual).padStart(2, "0")}`;
+  if (el.labelMesaTopo) el.labelMesaTopo.textContent = labelMesa;
+  if (el.labelMesaCardapio) el.labelMesaCardapio.textContent = labelMesa;
+  if (el.labelMesaQuiosque) el.labelMesaQuiosque.textContent = labelMesa;
+
+  const emUso = contarMesasEmUso();
+  const { excessoReal, valorExcedente, valorUnit } = calcularExcedenteAtual();
+
+  if (el.infoMesasEmUso) el.infoMesasEmUso.textContent = `${emUso} mesa(s)`;
+  if (el.infoCotaBaseMesas) el.infoCotaBaseMesas.textContent = `${LIMITE_MESAS_BASE} mesas disponíveis`;
+  if (el.infoExcedentePontual) {
+    el.infoExcedentePontual.textContent = `${excessoReal} extra (${formatarMoeda(valorExcedente)})`;
+  }
+  if (el.resumoSolicitacaoMesas) {
+    el.resumoSolicitacaoMesas.textContent = `Cota padrão: ${LIMITE_MESAS_BASE} mesas. Excedente pontual: ${formatarMoeda(valorUnit)} por mesa extra na renovação.`;
+  }
+}
+
+function renderizarCategorias() {
+  const todas = ["Todas", ...estado.categorias];
+  if (el.barraCategorias) {
+    el.barraCategorias.innerHTML = todas
+      .map((cat) => `<button type="button" class="cat-btn ${cat === estado.categoriaAtiva ? "ativa" : ""}" data-cat="${cat}">${cat}</button>`)
+      .join("");
+  }
+
+  if (el.selectCatItem) {
+    el.selectCatItem.innerHTML = estado.categorias.map((c) => `<option value="${c}">${c}</option>`).join("");
+  }
+
+  if (el.listaCategoriasGestao) {
+    el.listaCategoriasGestao.innerHTML = estado.categorias
+      .map((cat) => `<span class="cat-btn">${cat}</span>`)
+      .join("");
+  }
+}
+
+function renderizarCardapio() {
+  if (el.listaCardapio) {
+    const itens = estado.cardapio.filter(
+      (i) => i.disponivel && (estado.categoriaAtiva === "Todas" || i.categoria === estado.categoriaAtiva)
+    );
+    el.listaCardapio.innerHTML = itens.length
+      ? itens
+          .map(
+            (item) => `
+            <article class="item-cardapio">
+              <div>
+                <span class="item-cat">${item.categoria}</span>
+                <h3 class="item-nome">${item.nome}</h3>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="item-preco">${formatarMoeda(item.preco)}</span>
+                <button type="button" class="btn btn-principal btn-sm" data-add-id="${item.id}">+ Pedir</button>
+              </div>
+            </article>
+          `
+          )
+          .join("")
+      : `<p class="dica-transparencia">Nenhum item disponível nesta categoria.</p>`;
+  }
+
+  if (el.selectItemFisico) {
+    const ativos = estado.cardapio.filter((i) => i.disponivel);
+    el.selectItemFisico.innerHTML = ativos
+      .map((i) => `<option value="${i.id}">${i.nome} — ${formatarMoeda(i.preco)}</option>`)
+      .join("");
+  }
+
+  if (el.selectInsumoItem) {
+    const opcoesInsumos = [`<option value="">Sem vínculo de insumo</option>`].concat(
+      (estado.insumos || []).map(
+        (ins) => `<option value="${ins.id}">${ins.nome} (${ins.categoria} • ${ins.unidade})</option>`
+      )
+    );
+    el.selectInsumoItem.innerHTML = opcoesInsumos.join("");
+  }
+
+  if (el.listaGestaoCardapio) {
+    el.listaGestaoCardapio.innerHTML = estado.cardapio
+      .map((item) => {
+        const ins = (estado.insumos || []).find((x) => x.id === item.insumoId);
+        const vinculoTxt = ins && item.baixaPorVenda ? ` • Baixa: ${item.baixaPorVenda} ${ins.unidade} de ${ins.nome}` : "";
+        return `
+          <div class="linha-comanda">
+            <div>
+              <strong>${item.nome}</strong>
+              <div class="dica-transparencia">${item.categoria} • ${formatarMoeda(item.preco)}${vinculoTxt}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-sm ${item.disponivel ? "btn-destaque" : "btn-principal"}" data-toggle-item="${item.id}">
+                ${item.disponivel ? "Pausar" : "Ativar"}
+              </button>
+              <button type="button" class="btn btn-perigo btn-sm" data-del-item="${item.id}">Remover</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+}
+
+function renderizarCarrinho() {
+  if (!el.carrinhoCliente) return;
+  if (!estado.carrinhoQR.length) {
+    el.carrinhoCliente.innerHTML = `<p class="dica-transparencia">Seu pedido atual está vazio.</p>`;
+    return;
+  }
+  el.carrinhoCliente.innerHTML = estado.carrinhoQR
+    .map(
+      (it, idx) => `
+      <div class="linha-comanda">
+        <div>
+          <strong>${it.nome}</strong>
+          <div class="dica-transparencia">${it.quantidade}x ${formatarMoeda(it.preco)} = ${formatarMoeda(it.quantidade * it.preco)}</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-rem-cart="${idx}">Remover</button>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function renderizarComandas() {
+  const mesa = normalizarNomeMesa(estado.mesaAtual);
+  const itens = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
+  const total = itens
+    .filter((i) => i.status !== "cancelado")
+    .reduce((acc, i) => acc + (Number(i.preco) || 0) * (Number(i.quantidade) || 1), 0);
+
+  if (el.comandaClienteLista) {
+    el.comandaClienteLista.innerHTML = itens.length
+      ? itens
+          .map((it) => {
+            const cancelado = it.status === "cancelado";
+            return `
+              <div class="linha-comanda ${cancelado ? "linha-cancelada" : ""}">
+                <div>
+                  <strong class="${cancelado ? "texto-cancelado" : ""}">${it.nome}</strong>
+                  ${cancelado ? `<span class="dica-transparencia" style="color:#991b1b;font-weight:700;"> (Cancelado)</span>` : ""}
+                  <div class="dica-transparencia">${it.quantidade}x ${formatarMoeda(it.preco)} • ${it.hora || ""} • ${it.responsavel || ""}</div>
+                </div>
+                <strong class="${cancelado ? "texto-cancelado" : ""}">${formatarMoeda((Number(it.preco) || 0) * (Number(it.quantidade) || 1))}</strong>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="dica-transparencia">Nenhum item lançado na ${mesa}.</p>`;
+  }
+
+  if (el.comandaClienteTotal) el.comandaClienteTotal.textContent = formatarMoeda(total);
+
+  if (el.comandaQuiosqueLista) {
+    el.comandaQuiosqueLista.innerHTML = itens.length
+      ? itens
+          .map((it) => {
+            const cancelado = it.status === "cancelado";
+            return `
+              <div class="linha-comanda ${cancelado ? "linha-cancelada" : ""}">
+                <div>
+                  <strong class="${cancelado ? "texto-cancelado" : ""}">${it.nome}</strong>
+                  <div class="dica-transparencia">${it.quantidade}x ${formatarMoeda(it.preco)} • ${it.hora || ""} • ${it.responsavel || ""}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong>${formatarMoeda((Number(it.preco) || 0) * (Number(it.quantidade) || 1))}</strong>
+                  ${!cancelado ? `<button type="button" class="btn btn-perigo btn-sm" data-cancel-item="${it.id}">Cancelar</button>` : ""}
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="dica-transparencia">Sem lançamentos na ${mesa}.</p>`;
+  }
+
+  if (el.comandaQuiosqueTotal) el.comandaQuiosqueTotal.textContent = formatarMoeda(total);
+}
+
+function renderizarInsumosEGráficos() {
+  const insumos = estado.insumos || [];
+
+  if (el.graficoSaldoMinimo) {
+    el.graficoSaldoMinimo.innerHTML = insumos.length
+      ? insumos
+          .slice(0, 8)
+          .map((ins) => {
+            const saldo = Number(ins.saldo || 0);
+            const minimo = Math.max(1, Number(ins.minimo || 1));
+            const pct = Math.min(100, Math.round((saldo / (minimo * 2)) * 100));
+            const abaixo = saldo <= minimo;
+            return `
+              <div class="barra-insumo-item">
+                <div class="barra-insumo-topo">
+                  <span>${ins.nome}</span>
+                  <span>${saldo} / mín ${ins.minimo} ${ins.unidade}</span>
+                </div>
+                <div class="barra-trilho">
+                  <div class="barra-preenchimento ${abaixo ? "alerta" : ""}" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="dica-transparencia">Cadastre ou carregue a pré-lista de insumos para visualizar.</p>`;
+  }
+
+  if (el.graficoConsumoPeriodo) {
+    const maiorConsumo = Math.max(1, ...insumos.map((i) => Number(i.consumido || 0)));
+    el.graficoConsumoPeriodo.innerHTML = insumos.length
+      ? insumos
+          .slice(0, 8)
+          .map((ins) => {
+            const cons = Number(ins.consumido || 0);
+            const pct = Math.min(100, Math.round((cons / maiorConsumo) * 100));
+            return `
+              <div class="barra-insumo-item">
+                <div class="barra-insumo-topo">
+                  <span>${ins.nome}</span>
+                  <span>${cons} ${ins.unidade}</span>
+                </div>
+                <div class="barra-trilho">
+                  <div class="barra-preenchimento destaque" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="dica-transparencia">Sem saídas registradas no período.</p>`;
+  }
+
+  if (el.listaInsumosGestao) {
+    el.listaInsumosGestao.innerHTML = insumos.length
+      ? insumos
+          .map((ins) => {
+            const saldo = Number(ins.saldo || 0);
+            const minimo = Number(ins.minimo || 0);
+            const alerta = saldo <= minimo;
+            return `
+              <div class="linha-comanda">
+                <div>
+                  <strong>${ins.nome}</strong>
+                  <div class="dica-transparencia">
+                    ${ins.categoria} • Saldo: <strong>${saldo} ${ins.unidade}</strong> (Mín.: ${minimo} ${ins.unidade}) • Saída: ${Number(ins.consumido || 0)} ${ins.unidade}
+                    ${alerta ? `<span style="color:#991b1b;font-weight:800;"> • Repor</span>` : ""}
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-principal btn-sm" data-repor-insumo="${ins.id}">+ Repor</button>
+                  <button type="button" class="btn btn-sm" data-ajustar-insumo="${ins.id}">Ajustar Saldo</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("")
+      : `<p class="dica-transparencia">Nenhum insumo cadastrado ainda.</p>`;
+  }
+}
+
+function renderizarColaboradores() {
+  const ativos = (estado.colaboradores || []).filter((c) => c.ativo);
+  if (el.selectColaboradorFisico) {
+    el.selectColaboradorFisico.innerHTML = ativos.length
+      ? ativos.map((c) => `<option value="${c.nome} (${c.funcao})">${c.nome} — ${c.funcao}</option>`).join("")
+      : `<option value="Balcão / Caixa">Balcão / Caixa</option>`;
+  }
+
+  if (el.listaColaboradores) {
+    el.listaColaboradores.innerHTML = (estado.colaboradores || [])
+      .map(
+        (c) => `
+        <div class="linha-comanda">
+          <div>
+            <strong>${c.nome}</strong>
+            <div class="dica-transparencia">${c.funcao} • ${c.ativo ? "Ativo" : "Afastado"}</div>
+          </div>
+          <button type="button" class="btn btn-sm" data-toggle-col="${c.id}">${c.ativo ? "Desativar" : "Ativar"}</button>
+        </div>
+      `
+      )
+      .join("");
+  }
+}
+
+function calcularFaturamentoBruto() {
+  let total = 0;
+  Object.values(estado.comandas || {}).forEach((itens) => {
+    if (!Array.isArray(itens)) return;
+    itens.forEach((it) => {
+      if (it.status !== "cancelado") {
+        total += (Number(it.preco) || 0) * (Number(it.quantidade) || 1);
+      }
+    });
+  });
+  return total;
+}
+
+function renderizarFinanceiroDono() {
+  if (!el.areaFinanceiroDono) return;
+  el.areaFinanceiroDono.classList.toggle("painel-oculto", !financeiroLiberado);
+  if (!financeiroLiberado) return;
+
+  const bruto = calcularFaturamentoBruto();
+  const despesasTotal = (estado.despesas || []).reduce((acc, d) => acc + (Number(d.valor) || 0), 0);
+  const saldo = bruto - despesasTotal;
+
+  if (el.finFaturamentoBruto) el.finFaturamentoBruto.textContent = formatarMoeda(bruto);
+  if (el.finTotalDespesas) el.finTotalDespesas.textContent = formatarMoeda(despesasTotal);
+  if (el.finSaldoLiquido) el.finSaldoLiquido.textContent = formatarMoeda(saldo);
+
+  if (el.listaDespesasDono) {
+    el.listaDespesasDono.innerHTML = (estado.despesas || []).length
+      ? estado.despesas
+          .map(
+            (d, idx) => `
+            <div class="linha-comanda">
+              <span><strong>${d.descricao}</strong> <small>(${d.hora || ""})</small></span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <strong style="color:#991b1b;">${formatarMoeda(d.valor)}</strong>
+                <button type="button" class="btn btn-perigo btn-sm" data-del-desp="${idx}">Excluir</button>
+              </div>
+            </div>
+          `
+          )
+          .join("")
+      : `<p class="dica-transparencia">Nenhuma despesa registrada no expediente.</p>`;
+  }
+
+  if (el.listaFechamentosDono) {
+    el.listaFechamentosDono.innerHTML = (estado.fechamentos || []).length
+      ? estado.fechamentos
+          .slice()
+          .reverse()
+          .map(
+            (f) => `
+            <div class="linha-comanda">
+              <span><strong>${f.dataHora}</strong> • Bruto: ${formatarMoeda(f.bruto)} • Despesas: ${formatarMoeda(f.despesas)}</span>
+              <strong style="color:#166534;">Saldo: ${formatarMoeda(f.saldo)}</strong>
+            </div>
+          `
+          )
+          .join("")
+      : `<p class="dica-transparencia">Nenhum fechamento salvo ainda.</p>`;
+  }
+}
+
+async function carregarTodosEstabelecimentos() {
+  if (!usuarioAdmin) {
+    listaEstabelecimentos = [];
+    renderizarAdminGeral();
+    return;
+  }
+  try {
+    const snap = await getDocs(collection(db, "estabelecimentos"));
+    const itens = [];
+    snap.forEach((docSnap) => {
+      const dados = normalizarDadosDoc(docSnap.data());
+      const mesasExtras = Number(dados.assinatura?.mesasExcedentesPontuais || 0);
+      const valorUnit = Number(dados.assinatura?.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA) || VALOR_PADRAO_MESA_EXTRA;
+      itens.push({
+        id: docSnap.id,
+        nome: dados.identidade?.nome || docSnap.id,
+        status: dados.assinatura?.status || "ativo",
+        dataRenovacao: dados.assinatura?.dataRenovacao || "",
+        mesasExtras,
+        valorExcedente: mesasExtras * valorUnit
+      });
+    });
+    listaEstabelecimentos = itens.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    renderizarAdminGeral();
+  } catch (err) {
+    console.error("Erro ao carregar estabelecimentos:", err);
+  }
+}
+
+function renderizarAdminGeral() {
+  const visivel = Boolean(usuarioAdmin);
+  if (el.secaoAdminGeral) {
+    el.secaoAdminGeral.classList.toggle("painel-oculto", !visivel);
+  }
+  if (!visivel) return;
+
+  if (el.labelEstabAtivo) el.labelEstabAtivo.textContent = `Estabelecimento: ${estabelecimentoId}`;
+  if (el.inputIdEstabelecimento && document.activeElement !== el.inputIdEstabelecimento) {
+    el.inputIdEstabelecimento.value = estabelecimentoId;
+  }
+  if (el.inputNomeQuiosque && document.activeElement !== el.inputNomeQuiosque) {
+    el.inputNomeQuiosque.value = estado.identidade?.nome || "";
+  }
+  if (el.inputValorMesaExtra && document.activeElement !== el.inputValorMesaExtra) {
+    el.inputValorMesaExtra.value = String(estado.assinatura?.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA);
+  }
+  if (el.inputDataRenovacao && document.activeElement !== el.inputDataRenovacao) {
+    el.inputDataRenovacao.value = estado.assinatura?.dataRenovacao || dataMais30DiasISO();
+  }
+  if (el.selectStatusAssinatura && document.activeElement !== el.selectStatusAssinatura) {
+    el.selectStatusAssinatura.value = estado.assinatura?.status || "ativo";
+  }
+
+  if (el.listaEstabelecimentosAdmin) {
+    el.listaEstabelecimentosAdmin.innerHTML = listaEstabelecimentos.length
+      ? listaEstabelecimentos
+          .map(
+            (item) => `
+            <div class="linha-comanda">
+              <div>
+                <strong>${item.nome}</strong> (<code>${item.id}</code>) • Status: <strong>${item.status}</strong> • Renovação: <strong>${formatarDataBR(item.dataRenovacao)}</strong>
+                <div class="dica-transparencia">
+                  Excedente pontual acumulado: <strong>${item.mesasExtras} mesa(s)</strong> = <strong>+${formatarMoeda(item.valorExcedente)}</strong> na renovação
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm btn-principal" data-abrir-estab="${item.id}">Abrir</button>
+            </div>
+          `
+          )
+          .join("")
+      : `<p class="dica-transparencia">Nenhum estabelecimento encontrado.</p>`;
+  }
+}
+
+function aplicarModoVisual() {
+  if (el.visaoCliente && el.visaoQuiosque) {
+    el.visaoCliente.className = estado.modoQuiosque ? "painel-oculto" : "painel-ativo";
+    el.visaoQuiosque.className = estado.modoQuiosque ? "painel-ativo" : "painel-oculto";
+  }
+  if (el.btnAlternarModo) {
+    el.btnAlternarModo.textContent = estado.modoQuiosque ? "Ver Cardápio" : "Painel do Quiosque";
+  }
+}
+
+function renderizarTudo() {
+  aplicarIdentidade();
+  aplicarModoVisual();
+  renderizarMesas();
+  renderizarCategorias();
+  renderizarCardapio();
+  renderizarCarrinho();
+  renderizarComandas();
+  renderizarInsumosEGráficos();
+  renderizarColaboradores();
+  renderizarFinanceiroDono();
+  renderizarAdminGeral();
+}
+
+function abrirModalAcesso(modo = "quiosque") {
+  modoModalAcesso = modo;
+  if (el.tituloModalAcesso) {
+    el.tituloModalAcesso.textContent =
+      modo === "admin" ? "Acesso Restrito — ADM Geral" : "Acesso Restrito — Painel do Quiosque";
+  }
+  if (el.textoModalAcesso) {
+    el.textoModalAcesso.textContent =
+      modo === "admin"
+        ? "Entre com sua conta autenticada do ADM Geral."
+        : "Informe o PIN do proprietário/quiosque ou entre com sua conta.";
+  }
+  if (el.erroPinModal) el.erroPinModal.textContent = "";
+  if (el.senhaAdmin) el.inputSenhaAdmin.value = "";
+  if (el.modalLogin) el.modalLogin.classList.add("aberto");
+}
+
+function fecharModalAcesso() {
+  if (el.modalLogin) el.modalLogin.classList.remove("aberto");
+}
+
+function assinarEstabelecimento() {
+  if (unsubscribeDoc) {
+    unsubscribeDoc();
+    unsubscribeDoc = null;
+  }
+  localStorage.setItem("quiosque_praia_estab_ativo", estabelecimentoId);
+  unsubscribeDoc = onSnapshot(refEstab(estabelecimentoId), (snap) => {
+    if (snap.exists()) {
+      const dados = normalizarDadosDoc(snap.data());
+      estado = {
+        ...estado,
+        ...dados
+      };
+    } else {
+      estado = {
+        ...estado,
+        ...estadoPadrao()
+      };
+    }
+    renderizarTudo();
+  });
+}
+
+// Eventos
+if (el.btnAlternarModo) {
+  el.btnAlternarModo.addEventListener("click", () => {
+    if (estado.modoQuiosque) {
+      estado.modoQuiosque = false;
+      aplicarModoVisual();
+      return;
+    }
+    if (usuarioAdmin || financeiroLiberado) {
+      estado.modoQuiosque = true;
+      renderizarTudo();
+      return;
+    }
+    abrirModalAcesso("quiosque");
+  });
+}
+
+if (el.btnVoltarCliente) {
+  el.btnVoltarCliente.addEventListener("click", () => {
+    estado.modoQuiosque = false;
+    aplicarModoVisual();
+  });
+}
+
+if (el.seletorMesa) {
+  el.seletorMesa.addEventListener("change", (e) => {
+    estado.mesaAtual = normalizarNomeMesa(e.target.value);
+    renderizarMesas();
+    renderizarComandas();
+  });
+}
+
+if (el.inputMesaManual) {
+  el.inputMesaManual.addEventListener("change", (e) => {
+    const num = Math.max(1, parseInt(String(e.target.value || "").replace(/\D+/g, ""), 10) || 1);
+    estado.mesaAtual = normalizarNomeMesa(num);
+    renderizarMesas();
+    renderizarComandas();
+  });
+}
+
+if (el.btnSolicitarMaisMesas) {
+  el.btnSolicitarMaisMesas.addEventListener("click", async () => {
+    const qtdStr = prompt("Quantas mesas adicionais acima de 100 você precisa nesta ocasião pontual?", "10");
+    if (qtdStr === null) return;
+    const qtdExtra = Math.max(0, parseInt(String(qtdStr).replace(/\D+/g, ""), 10) || 0);
+    if (!qtdExtra) return;
+
+    const valorUnit = Number(estado.assinatura?.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA) || VALOR_PADRAO_MESA_EXTRA;
+    const valorCalculado = qtdExtra * valorUnit;
+    const confirmar = confirm(
+      `Confirmar ${qtdExtra} mesa(s) extra(s) nesta ocasião?\nValor excedente calculado: +${formatarMoeda(valorCalculado)} (apresentado na renovação).`
+    );
+    if (!confirmar) return;
+
+    const novasExtras = Math.max(Number(estado.assinatura?.mesasExcedentesPontuais || 0), qtdExtra);
+    const historico = [
+      ...(estado.assinatura?.historicoExcedentes || []),
+      { data: new Date().toLocaleDateString("pt-BR"), mesasExtras: qtdExtra, valorUnit, total: valorCalculado }
+    ];
+
+    await salvarCampos({
+      assinatura: {
+        ...estado.assinatura,
+        limiteBaseMesas: LIMITE_MESAS_BASE,
+        mesasExcedentesPontuais: novasExtras,
+        historicoExcedentes: historico
+      }
+    });
+    mostrarAviso(`Excedente pontual de ${qtdExtra} mesa(s) (+${formatarMoeda(valorCalculado)}) registrado para renovação.`);
+  });
+}
+
+if (el.barraCategorias) {
+  el.barraCategorias.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cat]");
+    if (!btn) return;
+    estado.categoriaAtiva = btn.dataset.cat || "Todas";
+    renderizarCategorias();
+    renderizarCardapio();
+  });
+}
+
+if (el.listaCardapio) {
+  el.listaCardapio.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-add-id]");
+    if (!btn || servicoBloqueado()) return;
+    const item = estado.cardapio.find((i) => i.id === btn.dataset.addId && i.disponivel);
+    if (!item) return;
+
+    const existente = estado.carrinhoQR.find((c) => c.itemId === item.id);
+    if (existente) {
+      existente.quantidade += 1;
+    } else {
+      estado.carrinhoQR.push({
+        itemId: item.id,
+        nome: item.nome,
+        preco: Number(item.preco) || 0,
+        quantidade: 1
+      });
+    }
+    renderizarCarrinho();
+  });
+}
+
+if (el.carrinhoCliente) {
+  el.carrinhoCliente.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rem-cart]");
+    if (!btn) return;
+    estado.carrinhoQR.splice(Number(btn.dataset.remCart), 1);
+    renderizarCarrinho();
+  });
+}
+
+if (el.btnEnviarPedidoQR) {
+  el.btnEnviarPedidoQR.addEventListener("click", async () => {
+    if (servicoBloqueado()) {
+      mostrarAviso("Serviço suspenso no momento.");
+      return;
+    }
+    if (!estado.carrinhoQR.length) {
+      mostrarAviso("Adicione ao menos um item ao pedido.");
+      return;
+    }
+
+    const mesa = normalizarNomeMesa(estado.mesaAtual);
+    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+    const novosItens = estado.carrinhoQR.map((it, idx) => ({
+      id: `qr-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+      itemId: it.itemId,
+      nome: it.nome,
+      preco: Number(it.preco) || 0,
+      quantidade: Number(it.quantidade) || 1,
+      responsavel: "Cliente (QR Code)",
+      status: "ativo",
+      hora: horaAtual()
+    }));
+
+    const insumosPosVenda = aplicarBaixaInsumosPorVenda(novosItens);
+    estado.carrinhoQR = [];
+    renderizarCarrinho();
+
+    await salvarCampos({
+      comandas: {
+        ...estado.comandas,
+        [mesa]: [...atualMesa, ...novosItens]
+      },
+      insumos: insumosPosVenda
+    });
+    mostrarAviso("Pedido enviado e estoque de insumos atualizado.");
+  });
+}
+
+if (el.formLancamentoFisico) {
+  el.formLancamentoFisico.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (servicoBloqueado()) return;
+    const item = estado.cardapio.find((i) => i.id === el.selectItemFisico.value && i.disponivel);
+    if (!item) return;
+
+    const quantidade = Math.max(1, Number(el.inputQtdFisico.value) || 1);
+    const responsavel = el.selectColaboradorFisico.value || "Balcão / Caixa";
+    const mesa = normalizarNomeMesa(estado.mesaAtual);
+    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+
+    const novo = {
+      id: `fis-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      itemId: item.id,
+      nome: item.nome,
+      preco: Number(item.preco) || 0,
+      quantidade,
+      responsavel,
+      status: "ativo",
+      hora: horaAtual()
+    };
+
+    const insumosPosVenda = aplicarBaixaInsumosPorVenda([novo]);
+    el.inputQtdFisico.value = "1";
+
+    await salvarCampos({
+      comandas: {
+        ...estado.comandas,
+        [mesa]: [...atualMesa, novo]
+      },
+      insumos: insumosPosVenda
+    });
+    mostrarAviso(`Lançado ${quantidade}x ${item.nome} na ${mesa}.`);
+  });
+}
+
+if (el.comandaQuiosqueLista) {
+  el.comandaQuiosqueLista.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-cancel-item]");
+    if (!btn) return;
+    const mesa = normalizarNomeMesa(estado.mesaAtual);
+    const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
+    const alvo = atualMesa.find((x) => x.id === btn.dataset.cancelItem);
+    if (!alvo || alvo.status === "cancelado") return;
+
+    const novaMesa = atualMesa.map((x) =>
+      x.id === alvo.id ? { ...x, status: "cancelado", canceladoEm: horaAtual() } : x
+    );
+    const insumosEstornados = estornarInsumoPorCancelamento(alvo);
+
+    await salvarCampos({
+      comandas: {
+        ...estado.comandas,
+        [mesa]: novaMesa
+      },
+      insumos: insumosEstornados
+    });
+    mostrarAviso(`Item "${alvo.nome}" cancelado.`);
+  });
+}
+
+if (el.btnLimparComanda) {
+  el.btnLimparComanda.addEventListener("click", async () => {
+    const mesa = normalizarNomeMesa(estado.mesaAtual);
+    if (!confirm(`Fechar e limpar a comanda da ${mesa}?`)) return;
+    await salvarCampos({
+      comandas: {
+        ...estado.comandas,
+        [mesa]: []
+      }
+    });
+    mostrarAviso(`Comanda da ${mesa} limpa.`);
+  });
+}
+
+if (el.formNovaCategoria) {
+  el.formNovaCategoria.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nomeCat = el.inputNomeCategoria.value.trim();
+    if (!nomeCat) return;
+    const cats = estado.categorias.includes(nomeCat) ? estado.categorias : [...estado.categorias, nomeCat];
+    el.inputNomeCategoria.value = "";
+    await salvarCampos({ categorias: cats });
+  });
+}
+
+if (el.formNovoItem) {
+  el.formNovoItem.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = el.inputNomeItem.value.trim();
+    const categoria = el.selectCatItem.value || "Bebidas";
+    const preco = Number(el.inputPrecoItem.value);
+    const insumoId = el.selectInsumoItem.value || "";
+    const baixaPorVenda = insumoId ? Math.max(0.1, Number(el.inputBaixaInsumo.value) || 1) : 0;
+    if (!nome || !(preco > 0)) return;
+
+    const novoItem = {
+      id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      nome,
+      categoria,
+      preco,
+      disponivel: true,
+      insumoId,
+      baixaPorVenda
+    };
+
+    el.inputNomeItem.value = "";
+    el.inputPrecoItem.value = "";
+    await salvarCampos({ cardapio: [...estado.cardapio, novoItem] });
+    mostrarAviso(`Item "${nome}" salvo.`);
+  });
+}
+
+if (el.listaGestaoCardapio) {
+  el.listaGestaoCardapio.addEventListener("click", async (e) => {
+    const btnToggle = e.target.closest("[data-toggle-item]");
+    if (btnToggle) {
+      const novoCard = estado.cardapio.map((i) =>
+        i.id === btnToggle.dataset.toggleItem ? { ...i, disponivel: !i.disponivel } : i
+      );
+      await salvarCampos({ cardapio: novoCard });
+      return;
+    }
+    const btnDel = e.target.closest("[data-del-item]");
+    if (btnDel) {
+      const novoCard = estado.cardapio.filter((i) => i.id !== btnDel.dataset.delItem);
+      await salvarCampos({ cardapio: novoCard });
+    }
+  });
+}
+
+if (el.btnCarregarPrelistaInsumos) {
+  el.btnCarregarPrelistaInsumos.addEventListener("click", async () => {
+    const atuais = Array.isArray(estado.insumos) ? [...estado.insumos] : [];
+    PRE_LISTA_INSUMOS.forEach((padrao) => {
+      const existe = atuais.some((x) => x.nome.toLowerCase() === padrao.nome.toLowerCase());
+      if (!existe) atuais.push({ ...padrao });
+    });
+    await salvarCampos({ insumos: atuais });
+    mostrarAviso("Pré-lista padrão de bebidas e ingredientes carregada.");
+  });
+}
+
+if (el.formNovoInsumo) {
+  el.formNovoInsumo.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = el.inputNomeInsumo.value.trim();
+    const categoria = el.selectCatInsumo.value || "Outros";
+    const unidade = el.inputUnidadeInsumo.value.trim() || "un";
+    const saldo = Math.max(0, Number(el.inputSaldoInsumo.value) || 0);
+    const minimo = Math.max(0, Number(el.inputMinimoInsumo.value) || 0);
+    if (!nome) return;
+
+    const novoInsumo = {
+      id: `ins-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      nome,
+      categoria,
+      unidade,
+      saldo,
+      minimo,
+      consumido: 0
+    };
+
+    e.target.reset();
+    el.inputUnidadeInsumo.value = "un";
+    el.inputSaldoInsumo.value = "0";
+    el.inputMinimoInsumo.value = "5";
+
+    await salvarCampos({ insumos: [...(estado.insumos || []), novoInsumo] });
+    mostrarAviso(`Insumo "${nome}" adicionado.`);
+  });
+}
+
+if (el.listaInsumosGestao) {
+  el.listaInsumosGestao.addEventListener("click", async (e) => {
+    const btnRepor = e.target.closest("[data-repor-insumo]");
+    if (btnRepor) {
+      const ins = (estado.insumos || []).find((x) => x.id === btnRepor.dataset.reporInsumo);
+      if (!ins) return;
+      const qtdStr = prompt(`Quantidade a repor para "${ins.nome}" (${ins.unidade}):`, "10");
+      if (qtdStr === null) return;
+      const qtd = Number(String(qtdStr).replace(",", "."));
+      if (!(qtd > 0)) return;
+      const novos = (estado.insumos || []).map((x) =>
+        x.id === ins.id ? { ...x, saldo: Number((Number(x.saldo || 0) + qtd).toFixed(2)) } : x
+      );
+      await salvarCampos({ insumos: novos });
+      mostrarAviso(`Reposição de +${qtd} ${ins.unidade} em "${ins.nome}".`);
+      return;
+    }
+
+    const btnAjustar = e.target.closest("[data-ajustar-insumo]");
+    if (btnAjustar) {
+      const ins = (estado.insumos || []).find((x) => x.id === btnAjustar.dataset.ajustarInsumo);
+      if (!ins) return;
+      const novoSaldoStr = prompt(`Novo saldo exato de "${ins.nome}" (${ins.unidade}):`, String(ins.saldo || 0));
+      if (novoSaldoStr === null) return;
+      const novoSaldo = Number(String(novoSaldoStr).replace(",", "."));
+      if (Number.isNaN(novoSaldo) || novoSaldo < 0) return;
+      const novos = (estado.insumos || []).map((x) =>
+        x.id === ins.id ? { ...x, saldo: Number(novoSaldo.toFixed(2)) } : x
+      );
+      await salvarCampos({ insumos: novos });
+      mostrarAviso(`Saldo de "${ins.nome}" ajustado para ${novoSaldo} ${ins.unidade}.`);
+    }
+  });
+}
+
+if (el.formNovoColaborador) {
+  el.formNovoColaborador.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = el.inputNomeColaborador.value.trim();
+    const funcao = el.inputFuncaoColaborador.value.trim();
+    if (!nome || !funcao) return;
+    el.inputNomeColaborador.value = "";
+    el.inputFuncaoColaborador.value = "";
+    await salvarCampos({
+      colaboradores: [
+        ...(estado.colaboradores || []),
+        { id: `col-${Date.now()}`, nome, funcao, ativo: true }
+      ]
+    });
+  });
+}
+
+if (el.listaColaboradores) {
+  el.listaColaboradores.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-toggle-col]");
+    if (!btn) return;
+    const cols = (estado.colaboradores || []).map((c) =>
+      c.id === btn.dataset.toggleCol ? { ...c, ativo: !c.ativo } : c
+    );
+    await salvarCampos({ colaboradores: cols });
+  });
+}
+
+if (el.btnAbrirFinanceiroDono) {
+  el.btnAbrirFinanceiroDono.addEventListener("click", () => {
+    const pin = (el.inputPinDonoLogin?.value || "").trim();
+    if (pin === String(estado.pinDono || PIN_DONO_PADRAO) || usuarioAdmin) {
+      financeiroLiberado = true;
+      if (el.inputPinDonoLogin) el.inputPinDonoLogin.value = "";
+      renderizarFinanceiroDono();
+      mostrarAviso("Financeiro liberado.");
+    } else {
+      mostrarAviso("PIN do proprietário inválido.");
+    }
+  });
+}
+
+if (el.formNovaDespesa) {
+  el.formNovaDespesa.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!financeiroLiberado && !usuarioAdmin) return;
+    const descricao = el.inputDescDespesa.value.trim();
+    const valor = Number(el.inputValorDespesa.value);
+    if (!descricao || !(valor > 0)) return;
+    const novas = [...(estado.despesas || []), { descricao, valor, hora: horaAtual() }];
+    el.inputDescDespesa.value = "";
+    el.inputValorDespesa.value = "";
+    await salvarCampos({ despesas: novas });
+    mostrarAviso("Despesa registrada.");
+  });
+}
+
+if (el.listaDespesasDono) {
+  el.listaDespesasDono.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-del-desp]");
+    if (!btn || (!financeiroLiberado && !usuarioAdmin)) return;
+    const novas = [...(estado.despesas || [])];
+    novas.splice(Number(btn.dataset.delDesp), 1);
+    await salvarCampos({ despesas: novas });
+  });
+}
+
+if (el.btnEncerrarExpediente) {
+  el.btnEncerrarExpediente.addEventListener("click", async () => {
+    if (!financeiroLiberado && !usuarioAdmin) return;
+    const bruto = calcularFaturamentoBruto();
+    const despesasTotal = (estado.despesas || []).reduce((acc, d) => acc + (Number(d.valor) || 0), 0);
+    const saldo = bruto - despesasTotal;
+    const novoFech = {
+      dataHora: new Date().toLocaleString("pt-BR"),
+      bruto,
+      despesas: despesasTotal,
+      saldo
+    };
+    await salvarCampos({
+      fechamentos: [...(estado.fechamentos || []), novoFech],
+      comandas: {},
+      despesas: []
+    });
+    mostrarAviso("Expediente encerrado e salvo.");
+  });
+}
+
+if (el.btnSalvarIdentidade) {
+  el.btnSalvarIdentidade.addEventListener("click", async () => {
+    if (!usuarioAdmin) return;
+    const novoId = sanitizarId(el.inputIdEstabelecimento.value);
+    const novoNome = el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar";
+    const valorMesaExtra = Math.max(0, Number(el.inputValorMesaExtra.value) || VALOR_PADRAO_MESA_EXTRA);
+    const dataRenovacao = el.inputDataRenovacao.value || dataMais30DiasISO();
+    const status = el.selectStatusAssinatura.value || "ativo";
+
+    estabelecimentoId = novoId;
+    localStorage.setItem("quiosque_praia_estab_ativo", novoId);
+
+    const snap = await getDoc(refEstab(novoId));
+    const payload = {
+      identidade: {
+        ...estado.identidade,
+        nome: novoNome
+      },
+      assinatura: {
+        ...estado.assinatura,
+        limiteBaseMesas: LIMITE_MESAS_BASE,
+        valorMesaExtra,
+        dataRenovacao,
+        status
+      },
+      atualizadoEm: serverTimestamp()
+    };
+
+    if (!snap.exists()) {
+      await setDoc(refEstab(novoId), {
+        ...estadoPadrao(),
+        ...payload,
+        criadoEm: serverTimestamp()
+      });
+    } else {
+      await updateDoc(refEstab(novoId), payload);
+    }
+
+    assinarEstabelecimento();
+    await carregarTodosEstabelecimentos();
+    mostrarAviso(`Estabelecimento "${novoNome}" salvo.`);
+  });
+}
+
+if (el.btnAtualizarListaEstab) {
+  el.btnAtualizarListaEstab.addEventListener("click", carregarTodosEstabelecimentos);
+}
+
+if (el.listaEstabelecimentosAdmin) {
+  el.listaEstabelecimentosAdmin.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-abrir-estab]");
+    if (!btn) return;
+    estabelecimentoId = sanitizarId(btn.dataset.abrirEstab);
+    assinarEstabelecimento();
+    renderizarAdminGeral();
+  });
+}
+
+if (el.btnEntrarGoogle) {
+  el.btnEntrarGoogle.addEventListener("click", async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      fecharModalAcesso();
+      estado.modoQuiosque = true;
+      renderizarTudo();
+    } catch (err) {
+      console.error("Erro login Google:", err);
+      if (el.erroPinModal) el.erroPinModal.textContent = "Não foi possível entrar com o Google.";
+    }
+  });
+}
+
+if (el.btnConfirmarPinModal) {
+  el.btnConfirmarPinModal.addEventListener("click", async () => {
+    const email = (el.inputEmailAdmin?.value || "").trim();
+    const senhaOuPin = (el.inputSenhaAdmin?.value || "").trim();
+
+    if (email && senhaOuPin) {
+      try {
+        await signInWithEmailAndPassword(auth, email, senhaOuPin);
+        fecharModalAcesso();
+        estado.modoQuiosque = true;
+        renderizarTudo();
+        return;
+      } catch (err) {
+        if (el.erroPinModal) el.erroPinModal.textContent = "E-mail ou senha inválidos.";
+        return;
+      }
+    }
+
+    if (modoModalAcesso === "quiosque" && senhaOuPin === String(estado.pinDono || PIN_DONO_PADRAO)) {
+      financeiroLiberado = true;
+      fecharModalAcesso();
+      estado.modoQuiosque = true;
+      renderizarTudo();
+      mostrarAviso("Painel do quiosque liberado.");
+      return;
+    }
+
+    if (el.erroPinModal) {
+      el.erroPinModal.textContent = "Credenciais ou PIN inválidos.";
+    }
+  });
+}
+
+if (el.btnCancelarPinModal) {
+  el.btnCancelarPinModal.addEventListener("click", fecharModalAcesso);
+}
+
+if (el.btnSairAdmin) {
+  el.btnSairAdmin.addEventListener("click", async () => {
+    financeiroLiberado = false;
+    estado.modoQuiosque = false;
+    try {
+      await signOut(auth);
+    } catch {}
+    renderizarTudo();
+  });
+}
+
+let eventoInstalacao = null;
+const btnInstalarApp = document.getElementById("btn-instalar-app");
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  eventoInstalacao = e;
+});
+
+if (btnInstalarApp) {
+  btnInstalarApp.addEventListener("click", async () => {
+    if (!eventoInstalacao) {
+      mostrarAviso("Para instalar, use a opção 'Adicionar à tela inicial' no menu do navegador.");
+      return;
+    }
+    eventoInstalacao.prompt();
+    await eventoInstalacao.userChoice.catch(() => null);
+    eventoInstalacao = null;
+  });
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+  });
+}
+
+onAuthStateChanged(auth, async (user) => {
+  usuarioAdmin = user || null;
+  if (usuarioAdmin) {
+    financeiroLiberado = true;
+    await carregarTodosEstabelecimentos();
+  } else {
+    listaEstabelecimentos = [];
+  }
+  renderizarTudo();
+});
+
+assinarEstabelecimento();
+renderizarTudo();
