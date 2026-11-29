@@ -433,6 +433,98 @@
       color: var(--texto-escuro);
     }
 
+    .box-balanco-circular {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .balanco-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .balanco-corpo {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .balanco-corpo {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    .rosca-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rosca-centro {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 28px;
+    }
+
+    .rosca-centro strong {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--texto-escuro);
+      line-height: 1.15;
+    }
+
+    .rosca-centro span {
+      margin-top: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--texto-suave);
+    }
+
+    .legenda-rosca-lista {
+      width: 100%;
+      display: grid;
+      gap: 10px;
+    }
+
+    .legenda-rosca-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--texto-escuro);
+    }
+
+    .cor-legenda {
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -792,6 +884,29 @@
               </div>
             </div>
 
+            <div id="bloco-balanco-circular" class="box-balanco-circular">
+              <div class="balanco-topo">
+                <div>
+                  <h3 style="margin: 0;">Balanço Diário por Categoria</h3>
+                  <span class="dica-transparencia">Percentual e valor das vendas ativas do dia por ramificação do cardápio.</span>
+                </div>
+                <button type="button" id="btn-alternar-grafico-balanco" class="btn btn-sm">
+                  Ocultar Gráfico
+                </button>
+              </div>
+
+              <div id="conteudo-grafico-balanco" class="balanco-corpo">
+                <div class="rosca-wrap">
+                  <svg id="svg-rosca-balanco" width="220" height="220" viewBox="0 0 220 220" aria-label="Gráfico circular do balanço diário por categoria"></svg>
+                  <div class="rosca-centro">
+                    <strong id="rosca-valor-centro">R$ 0,00</strong>
+                    <span>Total do Dia</span>
+                  </div>
+                </div>
+                <div id="legenda-rosca-balanco" class="legenda-rosca-lista"></div>
+              </div>
+            </div>
+
             <form id="form-nova-despesa" class="form-grid" style="margin-bottom: 12px;">
               <input type="text" id="input-desc-despesa" placeholder="Descrição da despesa (ex.: Gelo, Reposição)" required />
               <input type="number" id="input-valor-despesa" step="0.01" min="0.01" placeholder="Valor (R$)" required />
@@ -915,7 +1030,8 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v12";
+      const STORAGE_KEY = "qb_sistema_espelhado_v13";
+      const CORES_BALANCO = ["#66a8f7", "#ffa426", "#6fd683", "#f06565", "#4cc9b0", "#b185db"];
 
       function dataMaisDias(dias) {
         const d = new Date();
@@ -930,6 +1046,7 @@
         urlLogo: "",
         urlPraia: "",
         fotoCardapioFisico: "",
+        graficoBalancoVisivel: true,
         qtdMesas: 100,
         mesaAtual: "Mesa 01",
         pinAdmin: "1234",
@@ -1059,6 +1176,9 @@
           if (!raw || Number(raw.qtdMesas) === 10 || Number(raw.qtdMesas) === 5) {
             merged.qtdMesas = 100;
           }
+          if (typeof merged.graficoBalancoVisivel !== "boolean") {
+            merged.graficoBalancoVisivel = true;
+          }
           if (acessoClienteRestrito) {
             merged.adminAutenticado = false;
             merged.quiosqueAutenticado = false;
@@ -1097,6 +1217,147 @@
 
       function moeda(v) {
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function descobrirCategoriaItem(item) {
+        if (item && item.categoria) return item.categoria;
+        const encontrado = db.cardapio.find((c) => normalizarChaveItem(c.nome) === normalizarChaveItem(item && item.nome));
+        return (encontrado && encontrado.categoria) || "Outros";
+      }
+
+      function calcularBalancoPorCategoria() {
+        const mapa = new Map();
+        let totalGeral = 0;
+
+        Object.values(db.comandas || {}).forEach((itensMesa) => {
+          if (!Array.isArray(itensMesa)) return;
+          itensMesa.forEach((item) => {
+            if (item.status === "cancelado") return;
+            const valor = Number(item.preco || 0) * Number(item.qtd || 1);
+            if (!(valor > 0)) return;
+            const cat = descobrirCategoriaItem(item);
+            mapa.set(cat, (mapa.get(cat) || 0) + valor);
+            totalGeral += valor;
+          });
+        });
+
+        const entradas = Array.from(mapa.entries())
+          .map(([categoria, valor]) => ({ categoria, valor }))
+          .sort((a, b) => b.valor - a.valor);
+
+        if (!entradas.length || !(totalGeral > 0)) {
+          return { totalGeral: 0, fatias: [] };
+        }
+
+        const brutos = entradas.map((e, idx) => {
+          const exato = (e.valor / totalGeral) * 100;
+          const piso = Math.floor(exato);
+          return {
+            ...e,
+            cor: CORES_BALANCO[idx % CORES_BALANCO.length],
+            exato,
+            percentual: piso,
+            resto: exato - piso
+          };
+        });
+
+        let somaPct = brutos.reduce((acc, f) => acc + f.percentual, 0);
+        let faltam = 100 - somaPct;
+        const ordenadosPorResto = brutos.slice().sort((a, b) => b.resto - a.resto);
+        for (let i = 0; i < faltam && i < ordenadosPorResto.length; i++) {
+          ordenadosPorResto[i].percentual += 1;
+        }
+
+        return { totalGeral, fatias: brutos };
+      }
+
+      function pontoPolar(cx, cy, raio, anguloGraus) {
+        const rad = ((anguloGraus - 90) * Math.PI) / 180;
+        return {
+          x: cx + raio * Math.cos(rad),
+          y: cy + raio * Math.sin(rad)
+        };
+      }
+
+      function caminhoFatiaRosca(cx, cy, raioExterno, raioInterno, inicioGraus, fimGraus) {
+        const delta = fimGraus - inicioGraus;
+        if (delta >= 359.99) {
+          return [
+            `M ${cx} ${cy - raioExterno}`,
+            `A ${raioExterno} ${raioExterno} 0 1 1 ${cx} ${cy + raioExterno}`,
+            `A ${raioExterno} ${raioExterno} 0 1 1 ${cx} ${cy - raioExterno}`,
+            `M ${cx} ${cy - raioInterno}`,
+            `A ${raioInterno} ${raioInterno} 0 1 0 ${cx} ${cy + raioInterno}`,
+            `A ${raioInterno} ${raioInterno} 0 1 0 ${cx} ${cy - raioInterno}`,
+            "Z"
+          ].join(" ");
+        }
+
+        const p1 = pontoPolar(cx, cy, raioExterno, inicioGraus);
+        const p2 = pontoPolar(cx, cy, raioExterno, fimGraus);
+        const p3 = pontoPolar(cx, cy, raioInterno, fimGraus);
+        const p4 = pontoPolar(cx, cy, raioInterno, inicioGraus);
+        const arcoGrande = delta > 180 ? 1 : 0;
+
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${raioExterno} ${raioExterno} 0 ${arcoGrande} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+          `A ${raioInterno} ${raioInterno} 0 ${arcoGrande} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+          "Z"
+        ].join(" ");
+      }
+
+      function renderBalancoCircular() {
+        const btnToggle = document.getElementById("btn-alternar-grafico-balanco");
+        const corpo = document.getElementById("conteudo-grafico-balanco");
+        const svg = document.getElementById("svg-rosca-balanco");
+        const legenda = document.getElementById("legenda-rosca-balanco");
+        const centroValor = document.getElementById("rosca-valor-centro");
+
+        const visivel = Boolean(db.graficoBalancoVisivel);
+        btnToggle.textContent = visivel ? "Ocultar Gráfico" : "Ver Gráfico";
+        corpo.classList.toggle("painel-oculto", !visivel);
+        if (!visivel) return;
+
+        const { totalGeral, fatias } = calcularBalancoPorCategoria();
+        centroValor.textContent = moeda(totalGeral);
+
+        if (!fatias.length || !(totalGeral > 0)) {
+          svg.innerHTML = `
+            <circle cx="110" cy="110" r="76" fill="none" stroke="rgba(14, 107, 136, 0.22)" stroke-width="36" />
+          `;
+          legenda.innerHTML = `
+            <div class="legenda-rosca-item">
+              <span class="cor-legenda" style="background: rgba(14, 107, 136, 0.35);"></span>
+              <span>Sem vendas ativas lançadas hoje — 0% (${moeda(0)})</span>
+            </div>
+          `;
+          return;
+        }
+
+        let anguloAtual = 0;
+        const pathsHtml = fatias
+          .map((f) => {
+            const proporcao = f.valor / totalGeral;
+            const proximoAngulo = anguloAtual + proporcao * 360;
+            const d = caminhoFatiaRosca(110, 110, 94, 58, anguloAtual, proximoAngulo);
+            anguloAtual = proximoAngulo;
+            return `<path d="${d}" fill="${f.cor}" stroke="rgba(255,255,255,0.75)" stroke-width="1.5" fill-rule="evenodd" />`;
+          })
+          .join("");
+
+        svg.innerHTML = pathsHtml;
+        legenda.innerHTML = fatias
+          .map(
+            (f) => `
+              <div class="legenda-rosca-item">
+                <span class="cor-legenda" style="background: ${f.cor};"></span>
+                <span>${f.categoria} — ${f.percentual}% (${moeda(f.valor)})</span>
+              </div>
+            `
+          )
+          .join("");
       }
 
       function calcularFaturamentoBruto() {
@@ -1260,6 +1521,8 @@
         document.getElementById("fin-total-despesas").textContent = moeda(despesasTotal);
         document.getElementById("fin-saldo-liquido").textContent = moeda(saldo);
 
+        renderBalancoCircular();
+
         const listaDesp = document.getElementById("lista-despesas-dono");
         if (!db.despesas.length) {
           listaDesp.innerHTML = `<div class="linha-lista"><span>Nenhuma despesa registrada no expediente atual.</span></div>`;
@@ -1414,7 +1677,7 @@
         if (existente) {
           existente.qtd += 1;
         } else {
-          db.carrinhos[mesa].push({ nome: item.nome, preco: item.preco, qtd: 1 });
+          db.carrinhos[mesa].push({ nome: item.nome, categoria: item.categoria, preco: item.preco, qtd: 1 });
         }
         salvar();
         renderCarrinho();
@@ -1923,6 +2186,12 @@
         mostrarAviso("Financeiro do proprietário bloqueado.");
       });
 
+      document.getElementById("btn-alternar-grafico-balanco").addEventListener("click", () => {
+        db.graficoBalancoVisivel = !db.graficoBalancoVisivel;
+        salvar();
+        renderBalancoCircular();
+      });
+
       document.getElementById("btn-salvar-pin-dono").addEventListener("click", () => {
         const novoPinDono = document.getElementById("input-novo-pin-dono").value.trim();
         if (!novoPinDono) {
@@ -2013,7 +2282,7 @@
         const prod = db.cardapio.find((x) => x.nome === nomeItem);
         if (!prod) return;
         if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
-        db.comandas[db.mesaAtual].push({ nome: prod.nome, preco: prod.preco, qtd, responsavel, status: "ativo" });
+        db.comandas[db.mesaAtual].push({ nome: prod.nome, categoria: prod.categoria, preco: prod.preco, qtd, responsavel, status: "ativo" });
         salvar();
         renderComandas();
         renderFinanceiroDono();
