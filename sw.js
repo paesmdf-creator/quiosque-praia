@@ -1,8 +1,10 @@
-const CACHE_NAME = "quiosque-praia-v2";
+const CACHE_NAME = "quiosque-praia-v3";
 const CORE_ASSETS = [
-  "/quiosque-praia/",
-  "/quiosque-praia/index.html",
-  "/quiosque-praia/manifest.json"
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./manifest.json"
 ];
 
 self.addEventListener("install", (event) => {
@@ -15,9 +17,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
+      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();
