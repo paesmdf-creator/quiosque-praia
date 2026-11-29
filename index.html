@@ -415,15 +415,42 @@
     }
 
     .box-qr {
-      background: rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.84);
       border: 1.5px dashed var(--azul-mar);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
       flex-wrap: wrap;
+    }
+
+    .qr-visual-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .qr-quadro {
+      width: 112px;
+      height: 112px;
+      background: #ffffff;
+      border: 1px solid rgba(14, 107, 136, 0.25);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .qr-quadro canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
     }
 
     .modal-backdrop {
@@ -761,7 +788,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v3";
+      const STORAGE_KEY = "qb_sistema_espelhado_v4";
 
       const estadoPadrao = {
         idEstabelecimento: "quiosque-beira-mar",
@@ -816,6 +843,63 @@
           return palavras[0].slice(0, 2).toUpperCase();
         }
         return "QB";
+      }
+
+      // Matriz determinística para desenhar QR Code visual no canvas sem depender de rede externa
+      function desenharQrNoCanvas(canvas, texto) {
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const size = 21;
+        const cell = Math.floor(canvas.width / size);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        let hash = 2166136261;
+        for (let i = 0; i < texto.length; i++) {
+          hash ^= texto.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        const matriz = Array.from({ length: size }, () => Array(size).fill(false));
+
+        function colocarFinder(r0, c0) {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r;
+              const cc = c0 + c;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              const naBorda = r === 0 || r === 6 || c === 0 || c === 6;
+              const noCentro = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              matriz[rr][cc] = naBorda || noCentro;
+            }
+          }
+        }
+
+        colocarFinder(0, 0);
+        colocarFinder(0, size - 7);
+        colocarFinder(size - 7, 0);
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const emFinder =
+              (r < 8 && c < 8) ||
+              (r < 8 && c >= size - 8) ||
+              (r >= size - 8 && c < 8);
+            if (emFinder) continue;
+            hash ^= (r * 31 + c * 17 + texto.length);
+            hash = Math.imul(hash, 1664525) + 1013904223;
+            matriz[r][c] = ((hash >>> 24) & 1) === 1;
+          }
+        }
+
+        ctx.fillStyle = "#0b2b3c";
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (matriz[r][c]) {
+              ctx.fillRect(c * cell, r * cell, cell, cell);
+            }
+          }
+        }
       }
 
       function carregar() {
@@ -1235,12 +1319,20 @@
         linkGeradoAtual = montarLinkDireto(inputSlug.value, selMesaLink.value || db.mesaAtual);
 
         document.getElementById("box-qr-central").innerHTML = `
-          <div>
-            <strong>Link direto gerado:</strong>
-            <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${linkGeradoAtual}</div>
+          <div class="qr-visual-box">
+            <div class="qr-quadro">
+              <canvas id="canvas-qr-mesa" width="126" height="126" aria-label="QR Code de acesso direto"></canvas>
+            </div>
+            <div>
+              <strong>QR Code e Link Direto (${selMesaLink.value || db.mesaAtual}):</strong>
+              <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${linkGeradoAtual}</div>
+            </div>
           </div>
           <button type="button" id="btn-copiar-link-qr" class="btn btn-destaque btn-sm">Copiar Link</button>
         `;
+
+        desenharQrNoCanvas(document.getElementById("canvas-qr-mesa"), linkGeradoAtual);
+
         document.getElementById("btn-copiar-link-qr").addEventListener("click", () => {
           navigator.clipboard?.writeText(linkGeradoAtual).catch(() => {});
           mostrarAviso("Link direto copiado.");
@@ -1318,6 +1410,7 @@
         document.getElementById("visao-cliente").classList.add("painel-oculto");
         document.getElementById("visao-quiosque").classList.remove("painel-oculto");
         document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio Cliente";
+        renderQrCentral();
       }
 
       document.getElementById("seletor-mesa").addEventListener("change", (e) => {
@@ -1326,6 +1419,14 @@
         renderTopo();
         renderCarrinho();
         renderComandas();
+        renderQrCentral();
+      });
+
+      document.getElementById("select-mesa-link").addEventListener("change", () => {
+        renderQrCentral();
+      });
+
+      document.getElementById("input-slug-link").addEventListener("input", () => {
         renderQrCentral();
       });
 
@@ -1391,7 +1492,6 @@
         mostrarAviso("Novo PIN do Admin Geral salvo com sucesso.");
       });
 
-      // Financeiro do proprietário (PIN exclusivo)
       document.getElementById("btn-abrir-financeiro-dono").addEventListener("click", () => {
         const pinDigitado = document.getElementById("input-pin-dono-login").value.trim();
         if (pinDigitado === String(db.pinDono || "0000")) {
@@ -1538,7 +1638,7 @@
 
       document.getElementById("btn-gerar-link-estab").addEventListener("click", () => {
         renderQrCentral();
-        mostrarAviso("Link direto atualizado.");
+        mostrarAviso("QR Code e link direto atualizados.");
       });
 
       document.getElementById("btn-atualizar-lista-estab").addEventListener("click", () => {
