@@ -8,18 +8,18 @@
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
-      --vidro-claro: rgba(244, 250, 253, 0.78);
-      --vidro-card: rgba(255, 255, 255, 0.72);
-      --vidro-item: rgba(255, 255, 255, 0.84);
+      --vidro-claro: rgba(244, 250, 253, 0.80);
+      --vidro-card: rgba(255, 255, 255, 0.75);
+      --vidro-item: rgba(255, 255, 255, 0.86);
       --texto-escuro: #0b2b3c;
       --texto-suave: #275369;
-      --borda-espelho: rgba(255, 255, 255, 0.68);
+      --borda-espelho: rgba(255, 255, 255, 0.72);
       --sombra-espelho: 0 10px 28px rgba(8, 42, 60, 0.14);
       --azul-mar: #0e6b88;
       --areia-ouro: #e39b18;
       --verde-acao: #198754;
       --vermelho-acao: #c93b3b;
-      --fundo-praia-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 960' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%236ec6e6'/%3E%3Cstop offset='52%25' stop-color='%23bce9f7'/%3E%3Cstop offset='100%25' stop-color='%23fff1c9'/%3E%3C/linearGradient%3E%3ClinearGradient id='sea' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323a3be'/%3E%3Cstop offset='60%25' stop-color='%23127999'/%3E%3Cstop offset='100%25' stop-color='%230c5a75'/%3E%3C/linearGradient%3E%3ClinearGradient id='sand' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fae3ad'/%3E%3Cstop offset='55%25' stop-color='%23ecc77d'/%3E%3Cstop offset='100%25' stop-color='%23d4a453'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='960' fill='url(%23sky)'/%3E%3Ccircle cx='1240' cy='190' r='115' fill='%23fff6cf' opacity='0.9'/%3E%3Cpath d='M0 495 Q420 455 820 500 T1600 485 L1600 665 L0 665 Z' fill='url(%3Esea)'/%3E%3Cpath d='M0 620 Q460 580 920 625 T1600 605 L1600 960 L0 960 Z' fill='url(%3Esand)'/%3E%3Cpath d='M0 612 Q460 572 920 617 T1600 597 L1600 634 Q920 652 460 607 T0 644 Z' fill='%23ffffff' opacity='0.65'/%3E%3Cpath d='M180 715 Q680 680 1180 722 T1600 710 L1600 732 Q1180 744 680 702 T180 734 Z' fill='%23ffffff' opacity='0.35'/%3E%3Cg fill='%231d5c46' opacity='0.78'%3E%3Cpath d='M155 645 Q148 450 105 325 Q162 380 185 450 Q212 355 275 315 Q215 395 202 460 Q258 400 320 405 Q242 440 204 488 L192 645 Z'/%3E%3Cpath d='M1430 645 Q1423 465 1385 350 Q1435 400 1456 465 Q1480 378 1538 342 Q1485 415 1472 475 Q1522 420 1578 425 Q1508 456 1474 500 L1464 645 Z'/%3E%3C/g%3E%3C/svg%3E");
+      --fundo-praia-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 960' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%236ec6e6'/%3E%3Cstop offset='52%25' stop-color='%23bce9f7'/%3E%3Cstop offset='100%25' stop-color='%23fff1c9'/%3E%3C/linearGradient%3E%3ClinearGradient id='sea' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323a3be'/%3E%3Cstop offset='60%25' stop-color='%23127999'/%3E%3Cstop offset='100%25' stop-color='%230c5a75'/%3E%3C/linearGradient%3E%3ClinearGradient id='sand' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fae3ad'/%3E%3Cstop offset='55%25' stop-color='%23ecc77d'/%3E%3Cstop offset='100%25' stop-color='%23d4a453'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='960' fill='url(%3Esky)'/%3E%3Ccircle cx='1240' cy='190' r='115' fill='%23fff6cf' opacity='0.9'/%3E%3Cpath d='M0 495 Q420 455 820 500 T1600 485 L1600 665 L0 665 Z' fill='url(%3Esea)'/%3E%3Cpath d='M0 620 Q460 580 920 625 T1600 605 L1600 960 L0 960 Z' fill='url(%3Esand)'/%3E%3Cpath d='M0 612 Q460 572 920 617 T1600 597 L1600 634 Q920 652 460 607 T0 644 Z' fill='%23ffffff' opacity='0.65'/%3E%3Cpath d='M180 715 Q680 680 1180 722 T1600 710 L1600 732 Q1180 744 680 702 T180 734 Z' fill='%23ffffff' opacity='0.35'/%3E%3Cg fill='%231d5c46' opacity='0.78'%3E%3Cpath d='M155 645 Q148 450 105 325 Q162 380 185 450 Q212 355 275 315 Q215 395 202 460 Q258 400 320 405 Q242 440 204 488 L192 645 Z'/%3E%3Cpath d='M1430 645 Q1423 465 1385 350 Q1435 400 1456 465 Q1480 378 1538 342 Q1485 415 1472 475 Q1522 420 1578 425 Q1508 456 1474 500 L1464 645 Z'/%3E%3C/g%3E%3C/svg%3E");
     }
 
     * { box-sizing: border-box; }
@@ -104,14 +104,31 @@
 
     .banner-bloqueio {
       max-width: 1180px;
-      margin: 0 auto 16px;
-      background: rgba(201, 59, 59, 0.92);
+      margin: 0 auto 14px;
+      background: rgba(201, 59, 59, 0.94);
       color: #ffffff;
       border-radius: 14px;
       padding: 12px 18px;
       font-weight: 700;
       font-size: 14px;
       box-shadow: var(--sombra-espelho);
+    }
+
+    .banner-alerta-pedido {
+      max-width: 1180px;
+      margin: 0 auto 14px;
+      background: rgba(25, 135, 84, 0.94);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 11px 18px;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: var(--sombra-espelho);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .controles-topo {
@@ -125,7 +142,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(255, 255, 255, 0.84);
+      background: rgba(255, 255, 255, 0.86);
       border: 1px solid var(--borda-espelho);
       padding: 0 14px;
       height: 42px;
@@ -138,7 +155,7 @@
     select, input, textarea {
       border-radius: 9px;
       border: 1px solid rgba(14, 107, 136, 0.28);
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       color: var(--texto-escuro);
       font-size: 14px;
       font-weight: 600;
@@ -152,7 +169,7 @@
 
     textarea {
       width: 100%;
-      min-height: 125px;
+      min-height: 120px;
       padding: 10px 12px;
       resize: vertical;
       line-height: 1.45;
@@ -169,7 +186,7 @@
       padding: 0 16px;
       border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.78);
-      background: rgba(255, 255, 255, 0.76);
+      background: rgba(255, 255, 255, 0.78);
       backdrop-filter: blur(10px);
       color: var(--texto-escuro);
       font-weight: 700;
@@ -183,10 +200,10 @@
       text-decoration: none;
     }
 
-    .btn:hover { background: rgba(255, 255, 255, 0.92); }
+    .btn:hover { background: rgba(255, 255, 255, 0.95); }
 
     .btn-principal {
-      background: rgba(25, 135, 84, 0.9);
+      background: rgba(25, 135, 84, 0.92);
       border-color: rgba(255, 255, 255, 0.5);
       color: #ffffff;
     }
@@ -194,7 +211,7 @@
     .btn-principal:hover { background: rgba(25, 135, 84, 1); }
 
     .btn-destaque {
-      background: rgba(227, 155, 24, 0.92);
+      background: rgba(227, 155, 24, 0.94);
       border-color: rgba(255, 255, 255, 0.55);
       color: #092331;
     }
@@ -202,13 +219,13 @@
     .btn-destaque:hover { background: rgba(227, 155, 24, 1); }
 
     .btn-admin-topo {
-      background: rgba(14, 107, 136, 0.88);
+      background: rgba(14, 107, 136, 0.90);
       border-color: rgba(255, 255, 255, 0.65);
       color: #ffffff;
     }
 
     .btn-perigo {
-      background: rgba(201, 59, 59, 0.9);
+      background: rgba(201, 59, 59, 0.92);
       border-color: transparent;
       color: #ffffff;
     }
@@ -263,7 +280,7 @@
       padding: 8px 14px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.8);
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.74);
       color: var(--texto-escuro);
       font-weight: 700;
       font-size: 13px;
@@ -339,7 +356,7 @@
     }
 
     .linha-lista {
-      background: rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.84);
       border: 1px solid rgba(255, 255, 255, 0.88);
       border-radius: 11px;
       padding: 10px 12px;
@@ -372,7 +389,6 @@
       color: #9e1c1c;
       font-size: 11px;
       font-weight: 800;
-      text-decoration: none;
     }
 
     .selo-pago-hora {
@@ -474,9 +490,7 @@
       transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
 
-    .card-mesa-mapa:hover {
-      transform: translateY(-1px);
-    }
+    .card-mesa-mapa:hover { transform: translateY(-1px); }
 
     .card-mesa-mapa.selecionada {
       outline: 3px solid #0b2b3c;
@@ -516,24 +530,9 @@
       line-height: 1.15;
     }
 
-    .mesa-cor-verde {
-      background: #1a8f54;
-      border-color: #116b3d;
-      color: #ffffff;
-    }
-
-    .mesa-cor-amarelo {
-      background: #ffd43b;
-      border-color: #d99b00;
-      color: #16222a;
-    }
-
-    .mesa-cor-laranja {
-      background: #f76707;
-      border-color: #c94a00;
-      color: #ffffff;
-    }
-
+    .mesa-cor-verde { background: #1a8f54; border-color: #116b3d; color: #ffffff; }
+    .mesa-cor-amarelo { background: #ffd43b; border-color: #d99b00; color: #16222a; }
+    .mesa-cor-laranja { background: #f76707; border-color: #c94a00; color: #ffffff; }
     .mesa-cor-vermelho {
       background: #d91e2a;
       border-color: #8c0c15;
@@ -558,7 +557,7 @@
 
     .resumo-comanda-valores {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 8px;
       margin-top: 10px;
       padding-top: 10px;
@@ -566,7 +565,7 @@
     }
 
     .box-valor-comanda {
-      background: rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.84);
       border: 1px solid rgba(255, 255, 255, 0.95);
       border-radius: 10px;
       padding: 8px 10px;
@@ -585,6 +584,21 @@
       margin-top: 2px;
       font-size: 16px;
       color: #9c6200;
+    }
+
+    .barra-divisao-conta {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
     }
 
     .resumo-financeiro-grid {
@@ -786,8 +800,8 @@
     }
 
     .qr-quadro {
-      width: 184px;
-      height: 184px;
+      width: 164px;
+      height: 164px;
       background: #ffffff;
       border: 1px solid rgba(14, 107, 136, 0.25);
       border-radius: 10px;
@@ -803,6 +817,15 @@
       height: 100%;
       object-fit: contain;
       display: block;
+    }
+
+    .grade-qr-mesas {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
     }
 
     .modal-backdrop {
@@ -822,7 +845,7 @@
     .modal-box {
       width: 100%;
       max-width: 440px;
-      background: rgba(248, 252, 255, 0.94);
+      background: rgba(248, 252, 255, 0.96);
       border: 1px solid #ffffff;
       border-radius: 18px;
       padding: 20px;
@@ -833,7 +856,7 @@
       position: fixed;
       bottom: 16px;
       right: 16px;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(10px);
       border: 1px solid var(--azul-mar);
       color: var(--texto-escuro);
@@ -885,8 +908,27 @@
       Serviço temporariamente bloqueado/suspenso por pendência de pagamento do ciclo mensal.
     </div>
 
+    <div id="banner-novo-pedido-quiosque" class="banner-alerta-pedido painel-oculto" role="status">
+      <span id="texto-novo-pedido-quiosque">Novo pedido recebido!</span>
+      <div class="form-linha">
+        <button type="button" id="btn-toggle-som-alerta" class="btn btn-sm">Som: Ligado</button>
+        <button type="button" id="btn-limpar-alerta-pedido" class="btn btn-sm">Dispensar</button>
+      </div>
+    </div>
+
     <main class="container-principal">
       <section id="visao-cliente" class="painel-ativo">
+        <div id="box-escolha-mesa-sem-qr" class="cartao-bloco painel-oculto">
+          <h2>Confirmar Mesa de Atendimento</h2>
+          <p class="dica-transparencia" style="margin: 0 0 10px;">
+            Este link não veio com mesa fixa na URL. Selecione a mesa em que você está para enviar pedidos à comanda correta:
+          </p>
+          <div class="form-linha">
+            <select id="select-mesa-cliente-livre"></select>
+            <button type="button" id="btn-confirmar-mesa-cliente" class="btn btn-principal btn-sm">Confirmar Mesa</button>
+          </div>
+        </div>
+
         <div class="cartao-bloco">
           <h2>Categorias</h2>
           <div id="barra-categorias" class="barra-categorias"></div>
@@ -934,9 +976,10 @@
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
             <h2 style="margin: 0;">Mapa de Mesas (Setor Numérico) e Comanda (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
             <div class="form-linha">
-              <input type="text" id="input-busca-mesa-mapa" placeholder="Buscar mesa (ex.: 12)" style="width: 165px; height: 32px;" />
+              <input type="text" id="input-busca-mesa-mapa" placeholder="Buscar mesa (ex.: 12)" style="width: 155px; height: 32px;" />
               <select id="seletor-mesa" style="height: 32px;"></select>
-              <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 96px; height: 32px;" title="Atendente/quiosque: digite o número da mesa manualmente" />
+              <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 90px; height: 32px;" title="Atendente/quiosque: digite o número da mesa manualmente" />
+              <button type="button" id="btn-som-quiosque-painel" class="btn btn-sm">Som: Ligado</button>
               <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
               <button type="button" id="btn-fechar-comanda-mesa" class="btn btn-perigo btn-sm">Fechar / Arquivar Comanda</button>
             </div>
@@ -954,6 +997,7 @@
           <div id="resumo-mesa-selecionada" class="resumo-mesa-selecionada"></div>
 
           <div id="comanda-quiosque-lista" class="lista-simples" style="margin-top: 12px;"></div>
+
           <div class="resumo-comanda-valores">
             <div class="box-valor-comanda">
               <span>Já pago na hora</span>
@@ -966,6 +1010,24 @@
             <div class="box-valor-comanda">
               <span>Total consumido</span>
               <strong id="comanda-quiosque-total">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="barra-divisao-conta">
+            <div class="form-linha">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                <input type="checkbox" id="check-taxa-servico-10" />
+                <span>Incluir 10% no acerto do pendente</span>
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 6px;">
+                <span>Dividir por:</span>
+                <input type="number" id="input-dividir-pessoas" min="1" max="50" value="1" style="width: 68px; height: 32px;" />
+                <span>pessoa(s)</span>
+              </label>
+            </div>
+            <div>
+              <span>Acerto com taxa: <strong id="valor-acerto-com-taxa">R$ 0,00</strong></span>
+              <span style="margin-left: 12px;">Por pessoa: <strong id="valor-por-pessoa" style="color: var(--azul-mar);">R$ 0,00</strong></span>
             </div>
           </div>
         </div>
@@ -994,7 +1056,7 @@
           </div>
 
           <p class="dica-transparencia" style="margin: 0 0 12px;">
-            Use o botão ao lado para tirar ou anexar a foto do cardápio físico e formular/atualizar os itens sem duplicar o que já existe.
+            A foto é comprimida automaticamente antes de salvar para evitar travamento de memória. Preencha ou ajuste os itens abaixo sem duplicar o que já existe.
           </p>
 
           <form id="form-nova-categoria" class="form-linha">
@@ -1052,15 +1114,18 @@
         </div>
 
         <div class="cartao-bloco">
-          <h2>QR Code Único do Estabelecimento</h2>
+          <h2>QR Codes da Loja e por Mesa</h2>
           <p class="dica-transparencia" style="margin: 0 0 10px;">
-            Este QR Code abre apenas o cardápio e a comanda compartilhada; a troca/digitação manual da mesa fica exclusiva ao quiosque/atendente.
+            Use o link geral (com escolha de mesa na entrada) ou gere links/QR Codes individuais por mesa (<code>?loja=...&amp;mesa=01</code>) para evitar pedidos na mesa errada.
           </p>
           <div class="form-grid" style="margin-bottom: 10px;">
             <input type="text" id="input-slug-link" placeholder="ID / slug da loja (ex.: quiosque-sol)" />
-            <button type="button" id="btn-gerar-link-estab" class="btn btn-destaque">Gerar QR Code da Loja</button>
+            <input type="number" id="input-mesa-qr-especifica" min="1" max="200" value="1" placeholder="Nº da mesa (opcional)" />
+            <button type="button" id="btn-gerar-link-estab" class="btn btn-destaque">Gerar QR Code</button>
+            <button type="button" id="btn-toggle-lista-qr-mesas" class="btn btn-sm">Listar Links de Todas as Mesas</button>
           </div>
           <div id="box-qr-central" class="box-qr"></div>
+          <div id="lista-links-todas-mesas" class="grade-qr-mesas painel-oculto"></div>
         </div>
 
         <div class="cartao-bloco">
@@ -1153,14 +1218,18 @@
 
         <div id="secao-admin-geral" class="cartao-bloco painel-oculto">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 0;">Admin Geral — Ciclos, Bloqueio, Lojas, Mesas e PIN</h2>
+            <h2 style="margin: 0;">Admin Geral — Ciclos, Bloqueio, Lojas, Mesas, Nuvem e PIN</h2>
             <button type="button" id="btn-bloquear-admin" class="btn btn-perigo btn-sm">Bloquear / Sair do Admin</button>
           </div>
 
           <div id="area-identidade-admin" style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
               <strong id="label-estab-ativo">Estabelecimento: quiosque-beira-mar</strong>
-              <button type="button" id="btn-atualizar-lista-estab" class="btn btn-sm">Atualizar Lista</button>
+              <div class="form-linha">
+                <span id="status-sync-nuvem" class="dica-transparencia">Modo local (offline-first)</span>
+                <button type="button" id="btn-sincronizar-agora" class="btn btn-sm">Sincronizar Agora</button>
+                <button type="button" id="btn-atualizar-lista-estab" class="btn btn-sm">Atualizar Lista</button>
+              </div>
             </div>
 
             <div class="form-grid">
@@ -1168,6 +1237,7 @@
               <input type="text" id="input-nome-quiosque" placeholder="Nome do quiosque" />
               <input type="url" id="input-url-logo" placeholder="URL do logo (opcional)" />
               <input type="url" id="input-url-praia" placeholder="URL da foto de praia (opcional)" />
+              <input type="url" id="input-webhook-sync" placeholder="URL Webhook / API nuvem (opcional)" />
               <label>Mesas (1 a 200): <input type="number" id="input-qtd-mesas" min="1" max="200" value="100" /></label>
               <label>Alterar PIN Admin Geral: <input type="text" id="input-novo-pin-admin" placeholder="Novo PIN Admin" /></label>
               <select id="select-plano-admin">
@@ -1219,7 +1289,7 @@
             </div>
 
             <button type="button" id="btn-salvar-identidade" class="btn btn-principal btn-cheio">
-              Salvar Estabelecimento, Ciclo e Plano
+              Salvar Estabelecimento, Ciclo, Nuvem e Plano
             </button>
 
             <div>
@@ -1253,7 +1323,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v17";
+      const STORAGE_KEY = "qb_sistema_espelhado_v18";
       const CORES_BALANCO = ["#66a8f7", "#ffa426", "#6fd683", "#f06565", "#4cc9b0", "#b185db"];
 
       function dataMaisDias(dias) {
@@ -1262,18 +1332,49 @@
         return d.toISOString().slice(0, 10);
       }
 
+      // Hash determinístico leve para armazenamento local (compatível com qualquer contexto HTTP/HTTPS)
+      function hashPin(pin) {
+        const str = String(pin || "");
+        let h1 = 0x811c9dc5;
+        let h2 = 0x01000193;
+        for (let i = 0; i < str.length; i++) {
+          const code = str.charCodeAt(i);
+          h1 ^= code;
+          h1 = Math.imul(h1, 0x01000193);
+          h2 ^= code + i;
+          h2 = Math.imul(h2, 0x27d4eb2d);
+        }
+        return `h_${(h1 >>> 0).toString(16)}_${(h2 >>> 0).toString(16)}_${str.length}`;
+      }
+
+      function conferirPin(pinDigitado, pinArmazenado, fallbackPadrao) {
+        const candidato = String(pinDigitado || "").trim();
+        if (!candidato) return false;
+        const salvo = String(pinArmazenado || hashPin(fallbackPadrao));
+        if (salvo.startsWith("h_")) {
+          return hashPin(candidato) === salvo;
+        }
+        return candidato === salvo;
+      }
+
       const estadoPadrao = {
         idEstabelecimento: "quiosque-beira-mar",
         nomeEstabelecimento: "Quiosque Beira Mar",
         subtitulo: "Cardápio digital e comanda compartilhada da mesa",
         urlLogo: "",
         urlPraia: "",
+        webhookSyncUrl: "",
+        filaSincronizacao: [],
         fotoCardapioFisico: "",
         graficoBalancoVisivel: true,
+        somAlertaAtivo: true,
+        ultimoAlertaPedido: null,
+        taxaServico10: false,
+        dividirPessoas: 1,
         qtdMesas: 100,
         mesaAtual: "Mesa 01",
-        pinAdmin: "1234",
-        pinDono: "0000",
+        pinAdminHash: hashPin("1234"),
+        pinDonoHash: hashPin("0000"),
         adminAutenticado: false,
         quiosqueAutenticado: false,
         financeiroLiberado: false,
@@ -1319,6 +1420,8 @@
       const mesaParam = params.get("mesa");
       const modoParam = params.get("modo");
       const acessoClienteRestrito = Boolean(lojaParam) && modoParam !== "quiosque";
+      const mesaTravadaPorQr = acessoClienteRestrito && Boolean(mesaParam);
+      const mesaSemParametroEmQr = acessoClienteRestrito && !mesaParam;
 
       function normalizarChaveItem(nome) {
         return String(nome || "")
@@ -1405,6 +1508,7 @@
               : [],
             despesas: Array.isArray(raw && raw.despesas) ? raw.despesas : [],
             fechamentos: Array.isArray(raw && raw.fechamentos) ? raw.fechamentos : [],
+            filaSincronizacao: Array.isArray(raw && raw.filaSincronizacao) ? raw.filaSincronizacao : [],
             estabelecimentos: Array.isArray(raw && raw.estabelecimentos) && raw.estabelecimentos.length
               ? raw.estabelecimentos.map((e) => ({
                   ...e,
@@ -1413,11 +1517,24 @@
                 }))
               : estadoPadrao.estabelecimentos
           };
+
+          if (raw && raw.pinAdmin && !raw.pinAdminHash) {
+            merged.pinAdminHash = hashPin(raw.pinAdmin);
+          }
+          if (raw && raw.pinDono && !raw.pinDonoHash) {
+            merged.pinDonoHash = hashPin(raw.pinDono);
+          }
+          delete merged.pinAdmin;
+          delete merged.pinDono;
+
           if (!raw || Number(raw.qtdMesas) === 10 || Number(raw.qtdMesas) === 5) {
             merged.qtdMesas = 100;
           }
           if (typeof merged.graficoBalancoVisivel !== "boolean") {
             merged.graficoBalancoVisivel = true;
+          }
+          if (typeof merged.somAlertaAtivo !== "boolean") {
+            merged.somAlertaAtivo = true;
           }
           if (acessoClienteRestrito) {
             merged.adminAutenticado = false;
@@ -1435,12 +1552,102 @@
       let linkGeradoAtual = "";
       let tipoLoginPendente = "admin";
       let filtroBuscaMesaMapa = "";
+      let listaQrMesasVisivel = false;
 
-      function salvar() {
+      function tocarAvisoSonoro() {
+        if (!db.somAlertaAtivo) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const agora = ctx.currentTime;
+          [0, 0.22].forEach((offset) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(880, agora + offset);
+            gain.gain.setValueAtTime(0.14, agora + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, agora + offset + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(agora + offset);
+            osc.stop(agora + offset + 0.17);
+          });
+          setTimeout(() => ctx.close().catch(() => {}), 700);
+        } catch {
+          // Navegador pode bloquear áudio antes de interação do usuário
+        }
+      }
+
+      async function processarFilaSincronizacao() {
+        const statusEl = document.getElementById("status-sync-nuvem");
+        const url = String(db.webhookSyncUrl || "").trim();
+        if (!url) {
+          if (statusEl) statusEl.textContent = "Modo local (offline-first)";
+          return;
+        }
+        if (!navigator.onLine) {
+          if (statusEl) statusEl.textContent = `Offline (${db.filaSincronizacao.length} na fila)`;
+          return;
+        }
+        if (!db.filaSincronizacao.length) {
+          if (statusEl) statusEl.textContent = "Nuvem conectada • Sincronizado";
+          return;
+        }
+
+        const pendentes = db.filaSincronizacao.slice();
+        const restam = [];
+        for (const evento of pendentes) {
+          try {
+            const resp = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                loja: db.idEstabelecimento,
+                enviadoEm: new Date().toISOString(),
+                evento
+              })
+            });
+            if (!resp.ok) restam.push(evento);
+          } catch {
+            restam.push(evento);
+          }
+        }
+        db.filaSincronizacao = restam;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch {}
+        if (statusEl) {
+          statusEl.textContent = restam.length
+            ? `Nuvem pendente (${restam.length} na fila)`
+            : "Nuvem conectada • Sincronizado";
+        }
+      }
+
+      function enfileirarEventoSync(tipoEvento, payload) {
+        if (!String(db.webhookSyncUrl || "").trim()) return;
+        db.filaSincronizacao.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          tipo: tipoEvento,
+          ts: Date.now(),
+          payload
+        });
+        if (db.filaSincronizacao.length > 200) {
+          db.filaSincronizacao = db.filaSincronizacao.slice(-200);
+        }
+      }
+
+      function salvar(eventoSyncTipo, eventoSyncPayload) {
+        if (eventoSyncTipo) {
+          enfileirarEventoSync(eventoSyncTipo, eventoSyncPayload);
+        }
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
         } catch {
-          mostrarAviso("Aviso: limite de armazenamento local atingido (ex.: foto muito pesada).");
+          mostrarAviso("Aviso: armazenamento local cheio. Limpe fotos antigas ou encerre o expediente.");
+        }
+        if (eventoSyncTipo && String(db.webhookSyncUrl || "").trim()) {
+          processarFilaSincronizacao();
         }
       }
 
@@ -1458,6 +1665,36 @@
 
       function moeda(v) {
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function registrarAlertaPedido(mesa, resumo) {
+        db.ultimoAlertaPedido = {
+          mesa,
+          resumo,
+          hora: formatarHoraCurta(Date.now()),
+          dispensado: false
+        };
+        renderAlertaPedidoQuiosque();
+        if (!acessoClienteRestrito && db.quiosqueAutenticado) {
+          tocarAvisoSonoro();
+        }
+      }
+
+      function renderAlertaPedidoQuiosque() {
+        const banner = document.getElementById("banner-novo-pedido-quiosque");
+        const txt = document.getElementById("texto-novo-pedido-quiosque");
+        const b1 = document.getElementById("btn-toggle-som-alerta");
+        const b2 = document.getElementById("btn-som-quiosque-painel");
+        const rotuloSom = db.somAlertaAtivo ? "Som: Ligado" : "Som: Mudo";
+        if (b1) b1.textContent = rotuloSom;
+        if (b2) b2.textContent = rotuloSom;
+
+        if (!acessoClienteRestrito && db.quiosqueAutenticado && db.ultimoAlertaPedido && !db.ultimoAlertaPedido.dispensado) {
+          txt.textContent = `Novo pedido na ${db.ultimoAlertaPedido.mesa} (${db.ultimoAlertaPedido.hora}): ${db.ultimoAlertaPedido.resumo}`;
+          banner.classList.remove("painel-oculto");
+        } else {
+          banner.classList.add("painel-oculto");
+        }
       }
 
       function calcularStatusOperacionalMesa(nomeMesa) {
@@ -1733,6 +1970,37 @@
         }
       }
 
+      function comprimirImagemParaStorage(arquivo, maxLargura = 900, qualidade = 0.72) {
+        return new Promise((resolve, reject) => {
+          const leitor = new FileReader();
+          leitor.onerror = () => reject(new Error("Falha ao ler imagem"));
+          leitor.onload = () => {
+            const img = new Image();
+            img.onerror = () => resolve(String(leitor.result || ""));
+            img.onload = () => {
+              let w = img.width || maxLargura;
+              let h = img.height || Math.round(maxLargura * 0.75);
+              if (w > maxLargura) {
+                h = Math.round((h * maxLargura) / w);
+                w = maxLargura;
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              if (!ctx) {
+                resolve(String(leitor.result || ""));
+                return;
+              }
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/jpeg", qualidade));
+            };
+            img.src = String(leitor.result || "");
+          };
+          leitor.readAsDataURL(arquivo);
+        });
+      }
+
       function interpretarLinhasCardapio(textoRaw) {
         const linhas = String(textoRaw || "")
           .split(/\r?\n/)
@@ -1844,7 +2112,7 @@
           }
         });
 
-        salvar();
+        salvar("cardapio_lote", { atualizados, adicionados });
         renderCategorias();
         renderCardapio();
         renderPreviaLote();
@@ -1858,7 +2126,7 @@
           return;
         }
         area.classList.remove("painel-oculto");
-        document.getElementById("status-pin-dono").textContent = `PIN atual do ADM Titular: ${db.pinDono}`;
+        document.getElementById("status-pin-dono").textContent = "PIN do ADM Titular protegido";
 
         const bruto = calcularFaturamentoBruto();
         const despesasTotal = calcularTotalDespesas();
@@ -1909,7 +2177,7 @@
             `;
             row.querySelector("button").addEventListener("click", () => {
               db.despesas.splice(idx, 1);
-              salvar();
+              salvar("despesa_removida", { idx });
               renderFinanceiroDono();
             });
             listaDesp.appendChild(row);
@@ -1935,10 +2203,32 @@
         }
       }
 
+      function renderSeletorMesaClienteLivre() {
+        const box = document.getElementById("box-escolha-mesa-sem-qr");
+        const sel = document.getElementById("select-mesa-cliente-livre");
+        if (!box || !sel) return;
+        if (!mesaSemParametroEmQr) {
+          box.classList.add("painel-oculto");
+          return;
+        }
+        box.classList.remove("painel-oculto");
+        const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
+        sel.innerHTML = "";
+        for (let i = 1; i <= totalMesas; i++) {
+          const nomeMesa = `Mesa ${String(i).padStart(2, "0")}`;
+          const opt = document.createElement("option");
+          opt.value = nomeMesa;
+          opt.textContent = nomeMesa;
+          sel.appendChild(opt);
+        }
+        sel.value = db.mesaAtual;
+      }
+
       function renderTopo() {
         document.getElementById("nome-quiosque-titulo").textContent = db.nomeEstabelecimento;
         document.getElementById("subtitulo-quiosque").textContent = db.subtitulo;
-        document.getElementById("label-mesa-topo").textContent = db.mesaAtual;
+        const sufixoTrava = mesaTravadaPorQr ? " (QR fixo)" : "";
+        document.getElementById("label-mesa-topo").textContent = `${db.mesaAtual}${sufixoTrava}`;
         document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
         document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
 
@@ -1993,9 +2283,8 @@
         sel.value = db.mesaAtual;
         const numMatch = db.mesaAtual.match(/\d+/);
         document.getElementById("input-mesa-manual").value = numMatch ? String(parseInt(numMatch[0], 10)) : "1";
-        document.getElementById("label-mesa-topo").textContent = db.mesaAtual;
-        document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
-        document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
+        renderSeletorMesaClienteLivre();
+        renderAlertaPedidoQuiosque();
       }
 
       function renderCategorias() {
@@ -2099,7 +2388,7 @@
           `;
           row.querySelector("button").addEventListener("click", () => {
             db.cardapio.splice(idx, 1);
-            salvar();
+            salvar("cardapio_remover", { nome: it.nome });
             renderCardapio();
           });
           gestao.appendChild(row);
@@ -2125,6 +2414,25 @@
           .join("");
       }
 
+      function atualizarDivisaoConta(pendenteTotal) {
+        const check10 = document.getElementById("check-taxa-servico-10");
+        const inputDiv = document.getElementById("input-dividir-pessoas");
+        const elTaxa = document.getElementById("valor-acerto-com-taxa");
+        const elPessoa = document.getElementById("valor-por-pessoa");
+        if (!check10 || !inputDiv || !elTaxa || !elPessoa) return;
+
+        check10.checked = Boolean(db.taxaServico10);
+        const pessoas = Math.max(1, Math.min(50, Number(db.dividirPessoas) || 1));
+        inputDiv.value = String(pessoas);
+
+        const fator = db.taxaServico10 ? 1.1 : 1.0;
+        const acertoComTaxa = Number(pendenteTotal || 0) * fator;
+        const porPessoa = acertoComTaxa / pessoas;
+
+        elTaxa.textContent = moeda(acertoComTaxa);
+        elPessoa.textContent = moeda(porPessoa);
+      }
+
       function alternarPagoNaHoraComandaQuiosque(indice) {
         if (acessoClienteRestrito || !db.quiosqueAutenticado) {
           mostrarAviso("Apenas o quiosque pode alterar o status Pago na hora.");
@@ -2133,7 +2441,7 @@
         const itens = db.comandas[db.mesaAtual] || [];
         if (!itens[indice] || itens[indice].status === "cancelado") return;
         itens[indice].pagoNaHora = !Boolean(itens[indice].pagoNaHora);
-        salvar();
+        salvar("pago_na_hora", { mesa: db.mesaAtual, item: itens[indice].nome, pagoNaHora: itens[indice].pagoNaHora });
         renderComandas();
         renderFinanceiroDono();
         mostrarAviso(
@@ -2151,7 +2459,7 @@
         const itens = db.comandas[db.mesaAtual] || [];
         if (!itens[indice]) return;
         itens[indice].status = "cancelado";
-        salvar();
+        salvar("cancelar_item", { mesa: db.mesaAtual, item: itens[indice].nome });
         renderComandas();
         renderFinanceiroDono();
         mostrarAviso(`Item "${itens[indice].nome}" marcado como cancelado e espelhado ao cliente.`);
@@ -2245,6 +2553,8 @@
         document.getElementById("comanda-quiosque-pago-hora").textContent = moeda(pagoNaHoraTotal);
         document.getElementById("comanda-quiosque-pendente").textContent = moeda(pendenteTotal);
         document.getElementById("comanda-quiosque-total").textContent = moeda(totalConsumido);
+
+        atualizarDivisaoConta(pendenteTotal);
       }
 
       function renderColaboradores() {
@@ -2280,7 +2590,7 @@
         });
       }
 
-      function montarLinkEstabelecimento(slug) {
+      function montarLinkEstabelecimento(slug, numeroMesaOpcional) {
         const cleanOrigin = window.location.origin && window.location.origin !== "null" ? window.location.origin : "";
         const cleanPath = window.location.pathname || "/index.html";
         const base = cleanOrigin ? `${cleanOrigin}${cleanPath}` : cleanPath;
@@ -2289,13 +2599,46 @@
           .toLowerCase()
           .replace(/[^a-z0-9-_]+/g, "-")
           .replace(/^-+|-+$/g, "") || "quiosque-beira-mar";
+
+        const numMesa = parseInt(String(numeroMesaOpcional || "").replace(/\D+/g, ""), 10);
+        if (numMesa > 0) {
+          const mesaFmt = String(numMesa).padStart(2, "0");
+          return `${base}?loja=${encodeURIComponent(lojaLimpa)}&mesa=${encodeURIComponent(mesaFmt)}`;
+        }
         return `${base}?loja=${encodeURIComponent(lojaLimpa)}`;
+      }
+
+      function renderListaTodasMesasQr(slug) {
+        const box = document.getElementById("lista-links-todas-mesas");
+        if (!box) return;
+        box.classList.toggle("painel-oculto", !listaQrMesasVisivel);
+        if (!listaQrMesasVisivel) return;
+
+        const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
+        box.innerHTML = "";
+        for (let i = 1; i <= totalMesas; i++) {
+          const fmt = String(i).padStart(2, "0");
+          const urlMesa = montarLinkEstabelecimento(slug, i);
+          const item = document.createElement("div");
+          item.className = "linha-lista";
+          item.style.padding = "8px 10px";
+          item.innerHTML = `
+            <strong style="font-size: 12px;">Mesa ${fmt}</strong>
+            <button type="button" class="btn btn-sm btn-destaque">Copiar</button>
+          `;
+          item.querySelector("button").addEventListener("click", () => {
+            navigator.clipboard?.writeText(urlMesa).catch(() => {});
+            mostrarAviso(`Link da Mesa ${fmt} copiado.`);
+          });
+          box.appendChild(item);
+        }
       }
 
       function renderQrCentral() {
         const inputSlug = document.getElementById("input-slug-link");
+        const inputMesaQr = document.getElementById("input-mesa-qr-especifica");
         if (!inputSlug.value) inputSlug.value = db.idEstabelecimento;
-        linkGeradoAtual = montarLinkEstabelecimento(inputSlug.value);
+        linkGeradoAtual = montarLinkEstabelecimento(inputSlug.value, inputMesaQr.value);
         const qrImgUrl = gerarUrlImagemQr(linkGeradoAtual);
 
         const alertaLocal = window.location.protocol === "file:"
@@ -2305,10 +2648,10 @@
         document.getElementById("box-qr-central").innerHTML = `
           <div class="qr-visual-box">
             <div class="qr-quadro">
-              <img id="img-qr-loja" src="${qrImgUrl}" alt="QR Code único do estabelecimento" />
+              <img id="img-qr-loja" src="${qrImgUrl}" alt="QR Code do estabelecimento" />
             </div>
             <div style="flex: 1 1 220px;">
-              <strong>QR Code Único da Loja (Acesso Restrito ao Cardápio e Comanda):</strong>
+              <strong>QR Code (Cardápio e Comanda):</strong>
               <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${linkGeradoAtual}</div>
               ${alertaLocal}
             </div>
@@ -2321,8 +2664,10 @@
 
         document.getElementById("btn-copiar-link-qr").addEventListener("click", () => {
           navigator.clipboard?.writeText(linkGeradoAtual).catch(() => {});
-          mostrarAviso("Link da loja copiado.");
+          mostrarAviso("Link copiado.");
         });
+
+        renderListaTodasMesasQr(inputSlug.value);
       }
 
       function atualizarResumoPlano() {
@@ -2362,7 +2707,7 @@
         if (db.idEstabelecimento === idEstab) {
           db.statusAssinatura = atual;
         }
-        salvar();
+        salvar("status_assinatura", { idEstab, status: atual });
         renderTopo();
         renderListaEstabelecimentos();
         sincronizarAreaAdmin();
@@ -2406,13 +2751,15 @@
           document.getElementById("input-nome-quiosque").value = db.nomeEstabelecimento;
           document.getElementById("input-url-logo").value = db.urlLogo;
           document.getElementById("input-url-praia").value = db.urlPraia;
+          document.getElementById("input-webhook-sync").value = db.webhookSyncUrl || "";
           document.getElementById("input-qtd-mesas").value = db.qtdMesas;
-          document.getElementById("input-novo-pin-admin").value = db.pinAdmin;
-          document.getElementById("status-pin-atual").textContent = `PIN atual ativo: ${db.pinAdmin}`;
+          document.getElementById("input-novo-pin-admin").value = "";
+          document.getElementById("status-pin-atual").textContent = "PIN do Admin Geral protegido por hash";
           document.getElementById("select-plano-admin").value = db.planoAdmin;
           document.getElementById("select-status-assinatura").value = db.statusAssinatura;
           document.getElementById("input-data-renovacao").value = db.dataRenovacao || dataMaisDias(30);
           renderListaEstabelecimentos();
+          processarFilaSincronizacao();
         } else {
           secaoAdmin.classList.add("painel-oculto");
           btnTopo.textContent = "Admin Geral";
@@ -2446,6 +2793,7 @@
         document.getElementById("visao-cliente").classList.add("painel-oculto");
         document.getElementById("visao-quiosque").classList.remove("painel-oculto");
         document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio";
+        renderAlertaPedidoQuiosque();
         renderMapaMesasQuiosque();
         renderQrCentral();
         renderFotoCardapioFisico();
@@ -2456,6 +2804,7 @@
         document.getElementById("visao-quiosque").classList.add("painel-oculto");
         document.getElementById("visao-cliente").classList.remove("painel-oculto");
         document.getElementById("btn-alternar-modo").textContent = "Painel do Quiosque";
+        renderAlertaPedidoQuiosque();
       }
 
       function definirMesaManual(valor) {
@@ -2472,6 +2821,48 @@
         renderCarrinho();
         renderComandas();
       }
+
+      function alternarSomAlerta() {
+        db.somAlertaAtivo = !db.somAlertaAtivo;
+        salvar();
+        renderAlertaPedidoQuiosque();
+        if (db.somAlertaAtivo) tocarAvisoSonoro();
+        mostrarAviso(db.somAlertaAtivo ? "Alerta sonoro ativado." : "Alerta sonoro silenciado.");
+      }
+
+      document.getElementById("btn-confirmar-mesa-cliente").addEventListener("click", () => {
+        if (mesaTravadaPorQr) return;
+        const escolhida = document.getElementById("select-mesa-cliente-livre").value;
+        db.mesaAtual = normalizarMesa(escolhida);
+        salvar();
+        renderTopo();
+        renderCarrinho();
+        renderComandas();
+        mostrarAviso(`Atendimento definido para ${db.mesaAtual}.`);
+      });
+
+      document.getElementById("btn-toggle-som-alerta").addEventListener("click", alternarSomAlerta);
+      document.getElementById("btn-som-quiosque-painel").addEventListener("click", alternarSomAlerta);
+
+      document.getElementById("btn-limpar-alerta-pedido").addEventListener("click", () => {
+        if (db.ultimoAlertaPedido) {
+          db.ultimoAlertaPedido.dispensado = true;
+          salvar();
+        }
+        renderAlertaPedidoQuiosque();
+      });
+
+      document.getElementById("check-taxa-servico-10").addEventListener("change", (e) => {
+        db.taxaServico10 = Boolean(e.target.checked);
+        salvar();
+        renderComandas();
+      });
+
+      document.getElementById("input-dividir-pessoas").addEventListener("input", (e) => {
+        db.dividirPessoas = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+        salvar();
+        renderComandas();
+      });
 
       document.getElementById("input-busca-mesa-mapa").addEventListener("input", (e) => {
         filtroBuscaMesaMapa = e.target.value;
@@ -2496,6 +2887,15 @@
 
       document.getElementById("input-slug-link").addEventListener("input", () => {
         renderQrCentral();
+      });
+
+      document.getElementById("input-mesa-qr-especifica").addEventListener("input", () => {
+        renderQrCentral();
+      });
+
+      document.getElementById("btn-toggle-lista-qr-mesas").addEventListener("click", () => {
+        listaQrMesasVisivel = !listaQrMesasVisivel;
+        renderListaTodasMesasQr(document.getElementById("input-slug-link").value);
       });
 
       document.getElementById("btn-voltar-cliente").addEventListener("click", () => {
@@ -2534,9 +2934,11 @@
       document.getElementById("btn-confirmar-pin-modal").addEventListener("click", () => {
         const pin = document.getElementById("input-pin-modal").value.trim();
         if (tipoLoginPendente === "quiosque") {
-          if (pin === String(db.pinDono || "0000") || pin === String(db.pinAdmin || "1234")) {
+          const validoDono = conferirPin(pin, db.pinDonoHash, "0000");
+          const validoAdmin = conferirPin(pin, db.pinAdminHash, "1234");
+          if (validoDono || validoAdmin) {
             db.quiosqueAutenticado = true;
-            if (pin === String(db.pinDono || "0000")) db.financeiroLiberado = true;
+            if (validoDono) db.financeiroLiberado = true;
             salvar();
             document.getElementById("modal-login-admin").classList.remove("aberto");
             mostrarVisaoQuiosqueLiberada();
@@ -2548,7 +2950,7 @@
           return;
         }
 
-        if (pin === String(db.pinAdmin || "1234")) {
+        if (conferirPin(pin, db.pinAdminHash, "1234")) {
           db.adminAutenticado = true;
           db.quiosqueAutenticado = true;
           salvar();
@@ -2579,16 +2981,17 @@
           mostrarAviso("Digite um novo PIN antes de salvar.");
           return;
         }
-        db.pinAdmin = novoPin;
+        db.pinAdminHash = hashPin(novoPin);
+        document.getElementById("input-novo-pin-admin").value = "";
         salvar();
-        document.getElementById("status-pin-atual").textContent = `PIN atual ativo: ${db.pinAdmin}`;
+        document.getElementById("status-pin-atual").textContent = "Novo PIN do Admin Geral salvo com hash";
         mostrarAviso("Novo PIN do Admin Geral salvo com sucesso.");
       });
 
       document.getElementById("btn-abrir-financeiro-dono").addEventListener("click", () => {
         if (acessoClienteRestrito) return;
         const pinDigitado = document.getElementById("input-pin-dono-login").value.trim();
-        if (pinDigitado === String(db.pinDono || "0000")) {
+        if (conferirPin(pinDigitado, db.pinDonoHash, "0000")) {
           db.financeiroLiberado = true;
           document.getElementById("input-pin-dono-login").value = "";
           salvar();
@@ -2618,7 +3021,7 @@
           mostrarAviso("Digite o novo PIN do ADM Titular.");
           return;
         }
-        db.pinDono = novoPinDono;
+        db.pinDonoHash = hashPin(novoPinDono);
         document.getElementById("input-novo-pin-dono").value = "";
         salvar();
         renderFinanceiroDono();
@@ -2633,7 +3036,7 @@
         if (!descricao || !(valor > 0)) return;
         const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
         db.despesas.push({ descricao, valor, hora });
-        salvar();
+        salvar("despesa_nova", { descricao, valor, hora });
         e.target.reset();
         renderFinanceiroDono();
         mostrarAviso("Despesa registrada.");
@@ -2651,7 +3054,7 @@
         db.carrinhos = {};
         db.comandasFechadasExpediente = [];
         db.despesas = [];
-        salvar();
+        salvar("encerrar_expediente", { dataHora, bruto, despesas: despesasTotal, saldo });
 
         renderComandas();
         renderCarrinho();
@@ -2671,6 +3074,7 @@
         }
         if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
         const agora = Date.now();
+        const resumo = carrinho.map((x) => `${x.qtd}x ${x.nome}`).join(", ");
         carrinho.forEach((x) => {
           db.comandas[db.mesaAtual].push({
             ...x,
@@ -2681,7 +3085,8 @@
           });
         });
         db.carrinhos[db.mesaAtual] = [];
-        salvar();
+        registrarAlertaPedido(db.mesaAtual, resumo);
+        salvar("pedido_qr", { mesa: db.mesaAtual, resumo, criadoEm: agora });
         renderCarrinho();
         renderComandas();
         renderFinanceiroDono();
@@ -2717,7 +3122,7 @@
         }
 
         db.comandas[db.mesaAtual] = [];
-        salvar();
+        salvar("fechar_comanda", { mesa: db.mesaAtual, total: totalMesa });
         renderComandas();
         renderFinanceiroDono();
         mostrarAviso(
@@ -2752,7 +3157,7 @@
           criadoEm: Date.now()
         });
         document.getElementById("check-pago-na-hora-fisico").checked = false;
-        salvar();
+        salvar("lancamento_fisico", { mesa: db.mesaAtual, item: prod.nome, qtd, pagoNaHora });
         renderComandas();
         renderFinanceiroDono();
         mostrarAviso(
@@ -2770,7 +3175,7 @@
         if (!nome) return;
         if (!db.categorias.includes(nome)) {
           db.categorias.push(nome);
-          salvar();
+          salvar("categoria_nova", { nome });
           renderCategorias();
           mostrarAviso(`Categoria "${nome}" adicionada.`);
         }
@@ -2792,7 +3197,7 @@
           db.cardapio.push({ id: Date.now(), nome, categoria, preco });
           mostrarAviso(`Item "${nome}" adicionado ao cardápio.`);
         }
-        salvar();
+        salvar("item_cardapio", { nome, categoria, preco });
         renderCardapio();
         e.target.reset();
       });
@@ -2805,18 +3210,18 @@
         document.getElementById("input-foto-cardapio-fisico").click();
       });
 
-      document.getElementById("input-foto-cardapio-fisico").addEventListener("change", (e) => {
+      document.getElementById("input-foto-cardapio-fisico").addEventListener("change", async (e) => {
         const arquivo = e.target.files && e.target.files[0];
         if (!arquivo) return;
-        const leitor = new FileReader();
-        leitor.onload = () => {
-          db.fotoCardapioFisico = String(leitor.result || "");
+        try {
+          db.fotoCardapioFisico = await comprimirImagemParaStorage(arquivo, 900, 0.72);
           salvar();
           renderFotoCardapioFisico();
           document.getElementById("textarea-linhas-cardapio").focus();
-          mostrarAviso("Foto do cardápio físico anexada. Preencha ou ajuste os itens abaixo.");
-        };
-        leitor.readAsDataURL(arquivo);
+          mostrarAviso("Foto comprimida e anexada. Preencha ou ajuste os itens abaixo.");
+        } catch {
+          mostrarAviso("Não foi possível processar a imagem selecionada.");
+        }
       });
 
       document.getElementById("btn-limpar-foto-lote").addEventListener("click", () => {
@@ -2855,7 +3260,12 @@
 
       document.getElementById("btn-gerar-link-estab").addEventListener("click", () => {
         renderQrCentral();
-        mostrarAviso("QR Code e link da loja atualizados.");
+        mostrarAviso("QR Code e link atualizados.");
+      });
+
+      document.getElementById("btn-sincronizar-agora").addEventListener("click", () => {
+        processarFilaSincronizacao();
+        mostrarAviso("Verificação de sincronização executada.");
       });
 
       document.getElementById("btn-atualizar-lista-estab").addEventListener("click", () => {
@@ -2877,9 +3287,13 @@
         db.nomeEstabelecimento = document.getElementById("input-nome-quiosque").value.trim() || db.nomeEstabelecimento;
         db.urlLogo = document.getElementById("input-url-logo").value.trim();
         db.urlPraia = document.getElementById("input-url-praia").value.trim();
+        db.webhookSyncUrl = document.getElementById("input-webhook-sync").value.trim();
         db.qtdMesas = Math.max(1, Math.min(200, Number(document.getElementById("input-qtd-mesas").value) || 100));
         const novoPin = document.getElementById("input-novo-pin-admin").value.trim();
-        if (novoPin) db.pinAdmin = novoPin;
+        if (novoPin) {
+          db.pinAdminHash = hashPin(novoPin);
+          document.getElementById("input-novo-pin-admin").value = "";
+        }
         db.planoAdmin = document.getElementById("select-plano-admin").value;
         db.statusAssinatura = document.getElementById("select-status-assinatura").value;
         db.dataRenovacao = document.getElementById("input-data-renovacao").value || dataMaisDias(30);
@@ -2905,13 +3319,17 @@
         if (idxExistente >= 0) db.estabelecimentos[idxExistente] = registro;
         else db.estabelecimentos.push(registro);
 
-        salvar();
+        salvar("config_estabelecimento", registro);
         renderTopo();
         renderCarrinho();
         renderComandas();
         renderQrCentral();
         sincronizarAreaAdmin();
-        mostrarAviso("Estabelecimento, ciclo mensal, status e plano salvos.");
+        mostrarAviso("Estabelecimento, ciclo mensal, nuvem, status e plano salvos.");
+      });
+
+      window.addEventListener("online", () => {
+        processarFilaSincronizacao();
       });
 
       setInterval(() => {
@@ -2975,6 +3393,7 @@
       renderFinanceiroDono();
       sincronizarAreaAdmin();
       mostrarVisaoCliente();
+      processarFilaSincronizacao();
     })();
   </script>
 </body>
