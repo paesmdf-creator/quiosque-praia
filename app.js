@@ -39,6 +39,34 @@ const VALOR_PADRAO_MESA_EXTRA = 3.0;
 const MESA_PADRAO = "Mesa 01";
 const PIN_DONO_PADRAO = "0000";
 const COMISSAO_PADRAO_PCT = 10;
+const CARENCIA_MINIMA_MESES = 6;
+
+const PLANOS_DISPONIVEIS = [
+  {
+    id: "plano-essencial-6m",
+    nome: "Plano Essencial (Carência 6 Meses)",
+    faixaMesas: 100,
+    valorMensal: 149.0,
+    cicloMeses: CARENCIA_MINIMA_MESES,
+    descricao: "Até 100 mesas, QR Code, comandas, insumos, comissão separada e fechamento diário."
+  },
+  {
+    id: "plano-temporada-6m",
+    nome: "Plano Temporada Pico (Carência 6 Meses)",
+    faixaMesas: 120,
+    valorMensal: 199.0,
+    cicloMeses: CARENCIA_MINIMA_MESES,
+    descricao: "Até 120 mesas base + excedente pontual calculado na renovação, ideal para alta movimentação."
+  },
+  {
+    id: "plano-reduzido-6m",
+    nome: "Plano Baixa Temporada (Carência 6 Meses)",
+    faixaMesas: 60,
+    valorMensal: 99.0,
+    cicloMeses: CARENCIA_MINIMA_MESES,
+    descricao: "Faixa reduzida para períodos de menor movimento sem precisar cancelar a operação."
+  }
+];
 
 const CATEGORIAS_INICIAIS = ["Bebidas", "Coquetéis", "Porções", "Lanches"];
 
@@ -110,6 +138,12 @@ function obterEstabelecimentoInicial() {
   const daUrl = params.get("loja") || params.get("estabelecimento");
   const salvo = localStorage.getItem("quiosque_praia_estab_ativo");
   return sanitizarId(daUrl || salvo || "quiosque-beira-mar");
+}
+
+function adicionarMesesISO(meses = CARENCIA_MINIMA_MESES, baseDate = new Date()) {
+  const d = new Date(baseDate.getTime());
+  d.setMonth(d.getMonth() + Number(meses || CARENCIA_MINIMA_MESES));
+  return d.toISOString().slice(0, 10);
 }
 
 function dataMais30DiasISO() {
@@ -194,6 +228,8 @@ function numeroDaMesa(nomeMesa) {
 }
 
 function estadoPadrao() {
+  const hojeISO = new Date().toISOString().slice(0, 10);
+  const planoPadrao = PLANOS_DISPONIVEIS[0];
   return {
     identidade: {
       nome: "Quiosque Beira Mar",
@@ -202,11 +238,18 @@ function estadoPadrao() {
     },
     assinatura: {
       status: "ativo",
+      planoId: planoPadrao.id,
+      planoNome: planoPadrao.nome,
+      valorMensalPlano: planoPadrao.valorMensal,
+      cicloCarenciaMeses: CARENCIA_MINIMA_MESES,
+      dataInicioCarencia: hojeISO,
+      dataFimCarencia: adicionarMesesISO(CARENCIA_MINIMA_MESES),
       dataRenovacao: dataMais30DiasISO(),
-      limiteBaseMesas: LIMITE_MESAS_BASE,
+      limiteBaseMesas: planoPadrao.faixaMesas,
       valorMesaExtra: VALOR_PADRAO_MESA_EXTRA,
       mesasExcedentesPontuais: 0,
-      historicoExcedentes: []
+      historicoExcedentes: [],
+      ultimaEscolhaAdm: null
     },
     pinDono: PIN_DONO_PADRAO,
     categorias: [...CATEGORIAS_INICIAIS],
@@ -261,6 +304,13 @@ function normalizarDadosDoc(raw = {}) {
       : base.colaboradores.map((c) => ({ ...c }));
 
   const identRaw = raw.identidade && typeof raw.identidade === "object" ? raw.identidade : {};
+  const cicloCarenciaMeses = Math.max(CARENCIA_MINIMA_MESES, Number(ass.cicloCarenciaMeses || CARENCIA_MINIMA_MESES));
+  const dataInicioCarencia = /^\d{4}-\d{2}-\d{2}$/.test(ass.dataInicioCarencia || "")
+    ? ass.dataInicioCarencia
+    : base.assinatura.dataInicioCarencia;
+  const dataFimCarencia = /^\d{4}-\d{2}-\d{2}$/.test(ass.dataFimCarencia || "")
+    ? ass.dataFimCarencia
+    : adicionarMesesISO(cicloCarenciaMeses, new Date(`${dataInicioCarencia}T12:00:00`));
 
   return {
     identidade: {
@@ -271,10 +321,17 @@ function normalizarDadosDoc(raw = {}) {
     assinatura: {
       ...base.assinatura,
       ...ass,
-      limiteBaseMesas: LIMITE_MESAS_BASE,
+      planoId: ass.planoId || base.assinatura.planoId,
+      planoNome: ass.planoNome || base.assinatura.planoNome,
+      valorMensalPlano: Number(ass.valorMensalPlano ?? base.assinatura.valorMensalPlano) || base.assinatura.valorMensalPlano,
+      cicloCarenciaMeses,
+      dataInicioCarencia,
+      dataFimCarencia,
+      limiteBaseMesas: Number(ass.limiteBaseMesas ?? LIMITE_MESAS_BASE) || LIMITE_MESAS_BASE,
       valorMesaExtra: Number(ass.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA) || VALOR_PADRAO_MESA_EXTRA,
       mesasExcedentesPontuais: Math.max(0, Number(ass.mesasExcedentesPontuais || 0)),
-      historicoExcedentes: Array.isArray(ass.historicoExcedentes) ? ass.historicoExcedentes : []
+      historicoExcedentes: Array.isArray(ass.historicoExcedentes) ? ass.historicoExcedentes : [],
+      ultimaEscolhaAdm: ass.ultimaEscolhaAdm || null
     },
     pinDono: String(raw.pinDono || PIN_DONO_PADRAO),
     categorias: Array.isArray(raw.categorias) && raw.categorias.length ? raw.categorias : [...base.categorias],
@@ -409,6 +466,165 @@ function mostrarAviso(msg) {
   el.avisoToast.classList.add("visivel");
   clearTimeout(mostrarAviso._t);
   mostrarAviso._t = setTimeout(() => el.avisoToast.classList.remove("visivel"), 3200);
+}
+
+/**
+ * Trava de segurança para alteração de datas de carência/renovação:
+ * - Somente usuário ADM Geral autenticado pode alterar dataFimCarencia ou dataRenovacao manualmente.
+ * - Dentro do período de carência vigente (hoje <= dataFimCarencia), o ADM do quiosque não pode
+ *   antecipar/encurtar o fim da carência nem alterar a data de renovação por conta própria.
+ */
+function validarAlteracaoDataAssinatura(novaDataRenovacao, novaDataFimCarencia = null) {
+  const hojeISO = new Date().toISOString().slice(0, 10);
+  const fimAtual = estado.assinatura?.dataFimCarencia || adicionarMesesISO(CARENCIA_MINIMA_MESES);
+  const dentroCarencia = hojeISO <= fimAtual;
+
+  if (novaDataFimCarencia && novaDataFimCarencia !== fimAtual) {
+    if (!usuarioAdmin) {
+      mostrarAviso(`Trava de segurança: apenas o ADM Geral pode alterar a data de carência (fim em ${formatarDataBR(fimAtual)}).`);
+      return false;
+    }
+  }
+
+  if (novaDataRenovacao && novaDataRenovacao !== estado.assinatura?.dataRenovacao) {
+    if (!usuarioAdmin && dentroCarencia) {
+      mostrarAviso(`Trava de segurança: o ciclo atual possui carência até ${formatarDataBR(fimAtual)}. Alteração de data bloqueada.`);
+      return false;
+    }
+    if (!usuarioAdmin) {
+      mostrarAviso("Trava de segurança: apenas o ADM Geral pode alterar a data de renovação.");
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function dentroDaCarenciaAtual() {
+  const hojeISO = new Date().toISOString().slice(0, 10);
+  const fim = estado.assinatura?.dataFimCarencia || adicionarMesesISO(CARENCIA_MINIMA_MESES);
+  return hojeISO <= fim;
+}
+
+function garantirBlocoPlanosETrava() {
+  if (document.getElementById("bloco-planos-carencia")) return;
+  const ancoragem = el.secaoAdminGeral || el.areaFinanceiroDono || el.visaoQuiosque;
+  if (!ancoragem?.parentElement) return;
+
+  const bloco = document.createElement("section");
+  bloco.id = "bloco-planos-carencia";
+  bloco.className = "painel-card";
+  bloco.style.marginTop = "16px";
+  bloco.style.padding = "16px";
+  bloco.style.borderRadius = "12px";
+  bloco.style.background = "#ffffff";
+  bloco.style.border = "1px solid #cbd5e1";
+  bloco.innerHTML = `<div id="conteudo-planos-carencia"></div>`;
+  ancoragem.insertAdjacentElement("beforebegin", bloco);
+}
+
+function renderizarQuadroPlanosEValores() {
+  garantirBlocoPlanosETrava();
+  const container = document.getElementById("conteudo-planos-carencia");
+  if (!container) return;
+
+  const ass = estado.assinatura || {};
+  const planoAtualId = ass.planoId || PLANOS_DISPONIVEIS[0].id;
+  const planoAtual = PLANOS_DISPONIVEIS.find((p) => p.id === planoAtualId) || PLANOS_DISPONIVEIS[0];
+  const emCarencia = dentroDaCarenciaAtual();
+  const { excessoReal, valorExcedente } = calcularExcedenteAtual();
+
+  const cardsHtml = PLANOS_DISPONIVEIS.map((plano) => {
+    const selecionado = plano.id === planoAtual.id;
+    return `
+      <div style="flex:1;min-width:220px;padding:12px;border-radius:10px;border:2px solid ${selecionado ? "#0284c7" : "#e2e8f0"};background:${selecionado ? "#f0f9ff" : "#f8fafc"};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong>${plano.nome}</strong>
+          ${selecionado ? `<span style="font-size:12px;font-weight:800;color:#0369a1;">ATUAL</span>` : ""}
+        </div>
+        <div style="font-size:18px;font-weight:900;color:#0f172a;margin:6px 0;">${formatarMoeda(plano.valorMensal)}/mês</div>
+        <div class="dica-transparencia">Capacidade base: <strong>${plano.faixaMesas} mesas</strong> • Carência: <strong>${plano.cicloMeses} meses</strong></div>
+        <p class="dica-transparencia" style="margin-top:6px;">${plano.descricao}</p>
+        <button
+          type="button"
+          class="btn btn-sm ${selecionado ? "" : "btn-principal"}"
+          style="margin-top:8px;"
+          data-escolher-plano="${plano.id}"
+        >
+          ${selecionado ? "Plano Escolhido" : "Escolher Este Plano"}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  const resumoEnvioAdm = ass.ultimaEscolhaAdm
+    ? `Última escolha registrada: <strong>${ass.ultimaEscolhaAdm.planoNome}</strong> (${formatarMoeda(ass.ultimaEscolhaAdm.valorMensal)}/mês) em ${ass.ultimaEscolhaAdm.registradoEm}.`
+    : "O resultado escolhido aqui fica salvo no registro do estabelecimento para o seu acompanhamento.";
+
+  container.innerHTML = `
+    <h3 style="margin-bottom:6px;">Planos, Carência Mínima de 6 Meses e Trava de Datas</h3>
+    <p class="dica-transparencia" style="margin-bottom:10px;">
+      Para evitar cancelamento na baixa temporada, o plano tem <strong>carência mínima de ${CARENCIA_MINIMA_MESES} meses</strong> (sem troca livre mês a mês) permitindo adequar a faixa conforme a operação. Excedentes pontuais de mesa são somados na renovação.
+    </p>
+    <div style="padding:10px;border-radius:8px;background:#fefce8;border:1px solid #facc15;margin-bottom:12px;font-size:13px;">
+      <strong>Plano ativo:</strong> ${ass.planoNome || planoAtual.nome} • <strong>Base:</strong> ${ass.limiteBaseMesas || planoAtual.faixaMesas} mesas •
+      <strong>Carência até:</strong> <strong>${formatarDataBR(ass.dataFimCarencia)}</strong> (${emCarencia ? "Em carência — alteração de data bloqueada sem ADM Geral" : "Carência concluída"}) •
+      <strong>Excedente pontual:</strong> ${excessoReal} mesa(s) (+${formatarMoeda(valorExcedente)})
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">${cardsHtml}</div>
+    <div class="dica-transparencia">${resumoEnvioAdm}</div>
+  `;
+
+  container.querySelectorAll("[data-escolher-plano]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const planoId = btn.dataset.escolherPlano;
+      const escolhido = PLANOS_DISPONIVEIS.find((p) => p.id === planoId);
+      if (!escolhido) return;
+
+      const assAtual = estado.assinatura || {};
+      const hojeISO = new Date().toISOString().slice(0, 10);
+      const jaTevePlano = Boolean(assAtual.ultimaEscolhaAdm || assAtual.dataInicioCarencia);
+
+      if (jaTevePlano && dentroDaCarenciaAtual() && !usuarioAdmin && escolhido.id !== assAtual.planoId) {
+        const confirmarAjuste = confirm(
+          `Este estabelecimento está no ciclo de carência até ${formatarDataBR(assAtual.dataFimCarencia)}.\n` +
+          `A data de carência e renovação permanece travada pela segurança do sistema.\n` +
+          `Deseja registrar a preferência por "${escolhido.nome}" (${formatarMoeda(escolhido.valorMensal)}/mês) para o ADM revisar?`
+        );
+        if (!confirmarAjuste) return;
+      }
+
+      const dataInicio = assAtual.dataInicioCarencia || hojeISO;
+      const dataFimTravada = assAtual.dataFimCarencia || adicionarMesesISO(CARENCIA_MINIMA_MESES, new Date(`${dataInicio}T12:00:00`));
+
+      const escolhaResumo = {
+        planoId: escolhido.id,
+        planoNome: escolhido.nome,
+        valorMensal: escolhido.valorMensal,
+        faixaMesas: escolhido.faixaMesas,
+        cicloCarenciaMeses: CARENCIA_MINIMA_MESES,
+        dataFimCarencia: dataFimTravada,
+        registradoEm: new Date().toLocaleString("pt-BR")
+      };
+
+      await salvarCampos({
+        assinatura: {
+          ...assAtual,
+          planoId: escolhido.id,
+          planoNome: escolhido.nome,
+          valorMensalPlano: escolhido.valorMensal,
+          limiteBaseMesas: escolhido.faixaMesas,
+          cicloCarenciaMeses: CARENCIA_MINIMA_MESES,
+          dataInicioCarencia: dataInicio,
+          dataFimCarencia: dataFimTravada,
+          ultimaEscolhaAdm: escolhaResumo
+        },
+        ultimaAtualizacao: new Date().toISOString()
+      });
+
+      mostrarAviso(`Escolha registrada (${escolhido.nome}). Data de carência mantida em ${formatarDataBR(dataFimTravada)}.`);
+    });
+  });
 }
 
 function verificarAlertaInsumos(itens = []) {
@@ -764,6 +980,7 @@ function contarMesasEmUso() {
 
 function calcularExcedenteAtual() {
   const valorUnit = Number(estado.assinatura?.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA) || VALOR_PADRAO_MESA_EXTRA;
+  const limiteBase = Number(estado.assinatura?.limiteBaseMesas ?? LIMITE_MESAS_BASE) || LIMITE_MESAS_BASE;
   const mesasExtrasPontuais = Math.max(0, Number(estado.assinatura?.mesasExcedentesPontuais || 0));
   const maiorMesaEmUso = Object.keys(estado.comandas || {}).reduce((max, nomeMesa) => {
     const itens = estado.comandas[nomeMesa];
@@ -771,7 +988,7 @@ function calcularExcedenteAtual() {
     return ativa ? Math.max(max, numeroDaMesa(nomeMesa)) : max;
   }, 0);
 
-  const excessoReal = Math.max(mesasExtrasPontuais, Math.max(0, maiorMesaEmUso - LIMITE_MESAS_BASE));
+  const excessoReal = Math.max(mesasExtrasPontuais, Math.max(0, maiorMesaEmUso - limiteBase));
   const valorExcedente = excessoReal * valorUnit;
   return { excessoReal, valorExcedente, valorUnit };
 }
@@ -902,17 +1119,18 @@ function aplicarIdentidade() {
       <img src="${qrSrc}" alt="QR Code da loja" width="140" height="140" />
       <div>
         <strong>${nome}</strong>
-        <p class="dica-transparencia" style="margin-top: 4px;">ID: <code>${estabelecimentoId}</code> • Até ${LIMITE_MESAS_BASE} mesas disponíveis.</p>
+        <p class="dica-transparencia" style="margin-top: 4px;">ID: <code>${estabelecimentoId}</code> • Até ${estado.assinatura?.limiteBaseMesas || LIMITE_MESAS_BASE} mesas base.</p>
       </div>
     `;
   }
 }
 
 function renderizarMesas() {
+  const limiteBase = Number(estado.assinatura?.limiteBaseMesas ?? LIMITE_MESAS_BASE) || LIMITE_MESAS_BASE;
   const numAtual = numeroDaMesa(estado.mesaAtual);
   const maiorSolicitada = Math.max(
-    LIMITE_MESAS_BASE,
-    LIMITE_MESAS_BASE + Number(estado.assinatura?.mesasExcedentesPontuais || 0),
+    limiteBase,
+    limiteBase + Number(estado.assinatura?.mesasExcedentesPontuais || 0),
     numAtual
   );
 
@@ -934,12 +1152,12 @@ function renderizarMesas() {
   const { excessoReal, valorExcedente, valorUnit } = calcularExcedenteAtual();
 
   if (el.infoMesasEmUso) el.infoMesasEmUso.textContent = `${emUso} mesa(s)`;
-  if (el.infoCotaBaseMesas) el.infoCotaBaseMesas.textContent = `${LIMITE_MESAS_BASE} mesas disponíveis`;
+  if (el.infoCotaBaseMesas) el.infoCotaBaseMesas.textContent = `${limiteBase} mesas base`;
   if (el.infoExcedentePontual) {
     el.infoExcedentePontual.textContent = `${excessoReal} extra (${formatarMoeda(valorExcedente)})`;
   }
   if (el.resumoSolicitacaoMesas) {
-    el.resumoSolicitacaoMesas.textContent = `Cota padrão: ${LIMITE_MESAS_BASE} mesas. Excedente pontual: ${formatarMoeda(valorUnit)} por mesa extra na renovação.`;
+    el.resumoSolicitacaoMesas.textContent = `Base do plano: ${limiteBase} mesas (carência ${CARENCIA_MINIMA_MESES} meses). Excedente pontual: ${formatarMoeda(valorUnit)} por mesa extra na renovação.`;
   }
 }
 
@@ -1422,6 +1640,9 @@ async function carregarTodosEstabelecimentos() {
         id: docSnap.id,
         nome: dados.identidade?.nome || docSnap.id,
         email: dados.identidade?.email || "",
+        planoNome: dados.assinatura?.planoNome || PLANOS_DISPONIVEIS[0].nome,
+        valorMensal: Number(dados.assinatura?.valorMensalPlano || PLANOS_DISPONIVEIS[0].valorMensal),
+        dataFimCarencia: dados.assinatura?.dataFimCarencia || "",
         status: dados.assinatura?.status || "ativo",
         dataRenovacao: dados.assinatura?.dataRenovacao || "",
         mesasExtras,
@@ -1471,9 +1692,9 @@ function renderizarAdminGeral() {
             (item) => `
             <div class="linha-comanda">
               <div>
-                <strong>${item.nome}</strong> (<code>${item.id}</code>)${item.email ? ` • E-mail: <code>${item.email}</code>` : ""} • Status: <strong>${item.status}</strong> • Renovação: <strong>${formatarDataBR(item.dataRenovacao)}</strong>
+                <strong>${item.nome}</strong> (<code>${item.id}</code>)${item.email ? ` • E-mail: <code>${item.email}</code>` : ""} • Plano: <strong>${item.planoNome}</strong> (${formatarMoeda(item.valorMensal)}/mês) • Carência até: <strong>${formatarDataBR(item.dataFimCarencia)}</strong>
                 <div class="dica-transparencia">
-                  Excedente pontual acumulado: <strong>${item.mesasExtras} mesa(s)</strong> = <strong>+${formatarMoeda(item.valorExcedente)}</strong> na renovação
+                  Status: <strong>${item.status}</strong> • Renovação: <strong>${formatarDataBR(item.dataRenovacao)}</strong> • Excedente pontual: <strong>${item.mesasExtras} mesa(s)</strong> (+${formatarMoeda(item.valorExcedente)})
                 </div>
               </div>
               <button type="button" class="btn btn-sm btn-principal" data-abrir-estab="${item.id}">Abrir</button>
@@ -1507,6 +1728,7 @@ function renderizarTudo() {
   renderizarColaboradores();
   renderizarAtendenteAtivo();
   renderizarFinanceiroDono();
+  renderizarQuadroPlanosEValores();
   renderizarAdminGeral();
 }
 
@@ -1612,7 +1834,7 @@ if (el.inputMesaManual) {
 
 if (el.btnSolicitarMaisMesas) {
   el.btnSolicitarMaisMesas.addEventListener("click", async () => {
-    const qtdStr = prompt("Quantas mesas adicionais acima de 100 você precisa nesta ocasião pontual?", "10");
+    const qtdStr = prompt("Quantas mesas adicionais acima da base do plano você precisa nesta ocasião pontual?", "10");
     if (qtdStr === null) return;
     const qtdExtra = Math.max(0, parseInt(String(qtdStr).replace(/\D+/g, ""), 10) || 0);
     if (!qtdExtra) return;
@@ -1633,7 +1855,6 @@ if (el.btnSolicitarMaisMesas) {
     await salvarCampos({
       assinatura: {
         ...estado.assinatura,
-        limiteBaseMesas: LIMITE_MESAS_BASE,
         mesasExcedentesPontuais: novasExtras,
         historicoExcedentes: historico
       }
@@ -2305,8 +2526,21 @@ if (el.btnSalvarIdentidade) {
     const novoNome = el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar";
     const emailQuiosque = normalizarEmail(document.getElementById("input-email-quiosque")?.value || "");
     const valorMesaExtra = Math.max(0, Number(el.inputValorMesaExtra.value) || VALOR_PADRAO_MESA_EXTRA);
-    const dataRenovacao = el.inputDataRenovacao.value || dataMais30DiasISO();
+    const dataRenovacaoSolicitada = el.inputDataRenovacao.value || estado.assinatura?.dataRenovacao || dataMais30DiasISO();
     const status = el.selectStatusAssinatura.value || "ativo";
+
+    if (!validarAlteracaoDataAssinatura(dataRenovacaoSolicitada)) {
+      if (el.inputDataRenovacao) {
+        el.inputDataRenovacao.value = estado.assinatura?.dataRenovacao || dataMais30DiasISO();
+      }
+      return;
+    }
+
+    const hojeISO = new Date().toISOString().slice(0, 10);
+    const dataInicio = estado.assinatura?.dataInicioCarencia || hojeISO;
+    const dataFimCarencia =
+      estado.assinatura?.dataFimCarencia ||
+      adicionarMesesISO(CARENCIA_MINIMA_MESES, new Date(`${dataInicio}T12:00:00`));
 
     estabelecimentoId = novoId;
     localStorage.setItem("quiosque_praia_estab_ativo", novoId);
@@ -2320,9 +2554,11 @@ if (el.btnSalvarIdentidade) {
       },
       assinatura: {
         ...estado.assinatura,
-        limiteBaseMesas: LIMITE_MESAS_BASE,
+        cicloCarenciaMeses: CARENCIA_MINIMA_MESES,
+        dataInicioCarencia: dataInicio,
+        dataFimCarencia,
         valorMesaExtra,
-        dataRenovacao,
+        dataRenovacao: dataRenovacaoSolicitada,
         status
       },
       atualizadoEm: serverTimestamp()
