@@ -2447,6 +2447,23 @@
         });
       }
 
+      function alterarQtdCarrinho(indice, delta) {
+        const mesa = db.mesaAtual;
+        const itens = db.carrinhos[mesa] || [];
+        if (!itens[indice]) return;
+
+        const novaQtd = Number(itens[indice].qtd || 1) + Number(delta || 0);
+        if (novaQtd <= 0) {
+          itens.splice(indice, 1);
+        } else {
+          itens[indice].qtd = novaQtd;
+        }
+
+        db.carrinhos[mesa] = itens;
+        salvar();
+        renderCarrinho();
+      }
+
       function renderCarrinho() {
         const box = document.getElementById("carrinho-cliente");
         const itens = db.carrinhos[db.mesaAtual] || [];
@@ -2454,16 +2471,23 @@
           box.innerHTML = `<div class="linha-lista"><span>Nenhum item no pedido atual de ${db.mesaAtual}.</span></div>`;
           return;
         }
-        box.innerHTML = itens
-          .map(
-            (x) => `
-              <div class="linha-lista">
-                <span>${x.qtd}x ${x.nome}</span>
-                <strong>${moeda(x.qtd * x.preco)}</strong>
-              </div>
-            `
-          )
-          .join("");
+
+        box.innerHTML = "";
+        itens.forEach((x, idx) => {
+          const row = document.createElement("div");
+          row.className = "linha-lista";
+          row.innerHTML = `
+            <span><strong>${x.qtd}x</strong> ${x.nome}</span>
+            <div class="form-linha" style="gap: 6px;">
+              <strong>${moeda(x.qtd * x.preco)}</strong>
+              <button type="button" class="btn btn-sm btn-diminuir" title="Diminuir quantidade">-</button>
+              <button type="button" class="btn btn-sm btn-aumentar" title="Aumentar quantidade">+</button>
+            </div>
+          `;
+          row.querySelector(".btn-diminuir").addEventListener("click", () => alterarQtdCarrinho(idx, -1));
+          row.querySelector(".btn-aumentar").addEventListener("click", () => alterarQtdCarrinho(idx, 1));
+          box.appendChild(row);
+        });
       }
 
       function atualizarDivisaoConta(pendenteTotal) {
