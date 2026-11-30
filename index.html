@@ -375,6 +375,18 @@
       text-decoration: none;
     }
 
+    .selo-pago-hora {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(25, 135, 84, 0.18);
+      color: #11663e;
+      border: 1px solid rgba(25, 135, 84, 0.38);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
     .selo-acao {
       display: inline-block;
       padding: 2px 8px;
@@ -544,17 +556,36 @@
       font-weight: 700;
     }
 
-    .total-comanda {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .resumo-comanda-valores {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid rgba(14, 107, 136, 0.22);
-      font-size: 16px;
+    }
+
+    .box-valor-comanda {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
       font-weight: 700;
     }
 
-    .total-comanda strong { color: #9c6200; font-size: 18px; }
+    .box-valor-comanda span {
+      display: block;
+      font-size: 11px;
+      color: var(--texto-suave);
+    }
+
+    .box-valor-comanda strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 16px;
+      color: #9c6200;
+    }
 
     .resumo-financeiro-grid {
       display: grid;
@@ -879,9 +910,19 @@
             <div class="cartao-bloco">
               <h2>Comanda Compartilhada da Mesa</h2>
               <div id="comanda-cliente-lista" class="lista-simples"></div>
-              <div class="total-comanda">
-                <span>Total da Mesa:</span>
-                <strong id="comanda-cliente-total">R$ 0,00</strong>
+              <div class="resumo-comanda-valores">
+                <div class="box-valor-comanda">
+                  <span>Já pago na hora</span>
+                  <strong id="comanda-cliente-pago-hora" style="color: var(--verde-acao);">R$ 0,00</strong>
+                </div>
+                <div class="box-valor-comanda">
+                  <span>Pendente na comanda</span>
+                  <strong id="comanda-cliente-pendente">R$ 0,00</strong>
+                </div>
+                <div class="box-valor-comanda">
+                  <span>Total consumido</span>
+                  <strong id="comanda-cliente-total">R$ 0,00</strong>
+                </div>
               </div>
             </div>
           </div>
@@ -913,9 +954,19 @@
           <div id="resumo-mesa-selecionada" class="resumo-mesa-selecionada"></div>
 
           <div id="comanda-quiosque-lista" class="lista-simples" style="margin-top: 12px;"></div>
-          <div class="total-comanda">
-            <span>Total da Mesa:</span>
-            <strong id="comanda-quiosque-total">R$ 0,00</strong>
+          <div class="resumo-comanda-valores">
+            <div class="box-valor-comanda">
+              <span>Já pago na hora</span>
+              <strong id="comanda-quiosque-pago-hora" style="color: var(--verde-acao);">R$ 0,00</strong>
+            </div>
+            <div class="box-valor-comanda">
+              <span>Pendente na comanda</span>
+              <strong id="comanda-quiosque-pendente">R$ 0,00</strong>
+            </div>
+            <div class="box-valor-comanda">
+              <span>Total consumido</span>
+              <strong id="comanda-quiosque-total">R$ 0,00</strong>
+            </div>
           </div>
         </div>
 
@@ -925,6 +976,10 @@
             <select id="select-item-fisico" required></select>
             <input type="number" id="input-qtd-fisico" min="1" value="1" required />
             <select id="select-colaborador-fisico"></select>
+            <label class="selo-mesa-cliente" style="height: 38px; cursor: pointer;">
+              <input type="checkbox" id="check-pago-na-hora-fisico" />
+              <span>Pago na hora</span>
+            </label>
             <button type="submit" class="btn btn-principal">Lançar na Comanda</button>
           </form>
         </div>
@@ -1198,7 +1253,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v16";
+      const STORAGE_KEY = "qb_sistema_espelhado_v17";
       const CORES_BALANCO = ["#66a8f7", "#ffa426", "#6fd683", "#f06565", "#4cc9b0", "#b185db"];
 
       function dataMaisDias(dias) {
@@ -1405,15 +1460,6 @@
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       }
 
-      /*
-       * Regras de cor e ciclo da mesa (sempre separando tempo total da comanda vs. inatividade):
-       * - Verde: mesa vaga (sem itens ativos na comanda).
-       * - Amarelo: recém-cadastrada (até 30 min desde o cadastro inicial) e sem ter passado de 1h sem pedir.
-       * - Laranja: ativa — cobre mesas com mais de 30 min de abertura inicial e também mesas que
-       *   receberam um novo pedido formalizado após já estarem ativas ou em alerta vermelho (reiniciando
-       *   a contagem de 1h sem novo pedido a partir do último lançamento sem voltar para amarelo).
-       * - Vermelho pulsante: sem novo pedido formalizado há 1 hora ou mais (60+ min desde o último pedido).
-       */
       function calcularStatusOperacionalMesa(nomeMesa) {
         const itensAtivos = (db.comandas[nomeMesa] || []).filter((x) => x.status !== "cancelado");
         if (!itensAtivos.length) {
@@ -2079,6 +2125,24 @@
           .join("");
       }
 
+      function alternarPagoNaHoraComandaQuiosque(indice) {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Apenas o quiosque pode alterar o status Pago na hora.");
+          return;
+        }
+        const itens = db.comandas[db.mesaAtual] || [];
+        if (!itens[indice] || itens[indice].status === "cancelado") return;
+        itens[indice].pagoNaHora = !Boolean(itens[indice].pagoNaHora);
+        salvar();
+        renderComandas();
+        renderFinanceiroDono();
+        mostrarAviso(
+          itens[indice].pagoNaHora
+            ? `"${itens[indice].nome}" marcado como Pago na hora na comanda.`
+            : `"${itens[indice].nome}" voltou para em aberto na comanda.`
+        );
+      }
+
       function cancelarItemComandaQuiosque(indice) {
         if (acessoClienteRestrito || !db.quiosqueAutenticado) {
           mostrarAviso("Apenas o quiosque pode cancelar itens da comanda.");
@@ -2097,10 +2161,20 @@
         renderMapaMesasQuiosque();
 
         const itens = db.comandas[db.mesaAtual] || [];
-        const total = itens.reduce((acc, x) => {
-          if (x.status === "cancelado") return acc;
-          return acc + Number(x.preco || 0) * Number(x.qtd || 1);
-        }, 0);
+        let pagoNaHoraTotal = 0;
+        let pendenteTotal = 0;
+        let totalConsumido = 0;
+
+        itens.forEach((x) => {
+          if (x.status === "cancelado") return;
+          const valorItem = Number(x.preco || 0) * Number(x.qtd || 1);
+          totalConsumido += valorItem;
+          if (x.pagoNaHora) {
+            pagoNaHoraTotal += valorItem;
+          } else {
+            pendenteTotal += valorItem;
+          }
+        });
 
         const clienteEl = document.getElementById("comanda-cliente-lista");
         const quiosqueEl = document.getElementById("comanda-quiosque-lista");
@@ -2113,11 +2187,13 @@
           clienteEl.innerHTML = itens
             .map((x, i) => {
               const cancelado = x.status === "cancelado";
+              const pagoHora = !cancelado && Boolean(x.pagoNaHora);
               const valorItem = Number(x.preco || 0) * Number(x.qtd || 1);
               return `
                 <div class="linha-lista ${cancelado ? "linha-cancelada" : ""}">
                   <span class="${cancelado ? "texto-cancelado" : ""}">
                     ${i + 1}. ${x.qtd}x ${x.nome}${x.responsavel ? ` <small>(${x.responsavel})</small>` : ""}
+                    ${pagoHora ? `<span class="selo-pago-hora">Pago na hora</span>` : ""}
                     ${cancelado ? `<span class="selo-cancelado">Cancelado pelo quiosque</span>` : ""}
                   </span>
                   <strong class="${cancelado ? "texto-cancelado" : ""}">${moeda(valorItem)}</strong>
@@ -2129,6 +2205,7 @@
           quiosqueEl.innerHTML = "";
           itens.forEach((x, i) => {
             const cancelado = x.status === "cancelado";
+            const pagoHora = !cancelado && Boolean(x.pagoNaHora);
             const valorItem = Number(x.preco || 0) * Number(x.qtd || 1);
             const horaItem = x.criadoEm ? ` • ${formatarHoraCurta(x.criadoEm)}` : "";
             const row = document.createElement("div");
@@ -2136,17 +2213,23 @@
             row.innerHTML = `
               <span class="${cancelado ? "texto-cancelado" : ""}">
                 ${i + 1}. ${x.qtd}x ${x.nome}${x.responsavel ? ` <small>(${x.responsavel}${horaItem})</small>` : `<small>(${horaItem.replace(" • ", "")})</small>`}
+                ${pagoHora ? `<span class="selo-pago-hora">Pago na hora</span>` : ""}
                 ${cancelado ? `<span class="selo-cancelado">Cancelado</span>` : ""}
               </span>
-              <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <strong class="${cancelado ? "texto-cancelado" : ""}">${moeda(valorItem)}</strong>
                 ${
                   cancelado
                     ? ""
-                    : `<button type="button" class="btn btn-perigo btn-sm btn-cancelar-item">Cancelar Item</button>`
+                    : `<button type="button" class="btn btn-sm btn-toggle-pago-hora">${pagoHora ? "Desmarcar Pago" : "Pago na hora"}</button>
+                       <button type="button" class="btn btn-perigo btn-sm btn-cancelar-item">Cancelar Item</button>`
                 }
               </div>
             `;
+            const btnPago = row.querySelector(".btn-toggle-pago-hora");
+            if (btnPago) {
+              btnPago.addEventListener("click", () => alternarPagoNaHoraComandaQuiosque(i));
+            }
             const btnCancelar = row.querySelector(".btn-cancelar-item");
             if (btnCancelar) {
               btnCancelar.addEventListener("click", () => cancelarItemComandaQuiosque(i));
@@ -2155,8 +2238,13 @@
           });
         }
 
-        document.getElementById("comanda-cliente-total").textContent = moeda(total);
-        document.getElementById("comanda-quiosque-total").textContent = moeda(total);
+        document.getElementById("comanda-cliente-pago-hora").textContent = moeda(pagoNaHoraTotal);
+        document.getElementById("comanda-cliente-pendente").textContent = moeda(pendenteTotal);
+        document.getElementById("comanda-cliente-total").textContent = moeda(totalConsumido);
+
+        document.getElementById("comanda-quiosque-pago-hora").textContent = moeda(pagoNaHoraTotal);
+        document.getElementById("comanda-quiosque-pendente").textContent = moeda(pendenteTotal);
+        document.getElementById("comanda-quiosque-total").textContent = moeda(totalConsumido);
       }
 
       function renderColaboradores() {
@@ -2584,7 +2672,13 @@
         if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
         const agora = Date.now();
         carrinho.forEach((x) => {
-          db.comandas[db.mesaAtual].push({ ...x, responsavel: "QR Code", status: "ativo", criadoEm: agora });
+          db.comandas[db.mesaAtual].push({
+            ...x,
+            responsavel: "QR Code",
+            status: "ativo",
+            pagoNaHora: false,
+            criadoEm: agora
+          });
         });
         db.carrinhos[db.mesaAtual] = [];
         salvar();
@@ -2607,7 +2701,9 @@
           const timestamps = ativos.map((x) => Number(x.criadoEm || 0)).filter((t) => t > 0);
           const horaAbertura = timestamps.length ? formatarHoraCurta(Math.min(...timestamps)) : formatarHoraCurta(Date.now());
           const horaFechamento = formatarHoraCurta(Date.now());
-          const resumoItens = ativos.map((x) => `${x.qtd}x ${x.nome}`).join(", ");
+          const resumoItens = ativos
+            .map((x) => `${x.qtd}x ${x.nome}${x.pagoNaHora ? " [Pago na hora]" : ""}`)
+            .join(", ");
 
           db.comandasFechadasExpediente.push({
             id: Date.now(),
@@ -2641,6 +2737,7 @@
         const nomeItem = document.getElementById("select-item-fisico").value;
         const qtd = Math.max(1, Number(document.getElementById("input-qtd-fisico").value) || 1);
         const responsavel = document.getElementById("select-colaborador-fisico").value;
+        const pagoNaHora = Boolean(document.getElementById("check-pago-na-hora-fisico").checked);
         const prod = db.cardapio.find((x) => x.nome === nomeItem);
         if (!prod) return;
         if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
@@ -2651,12 +2748,18 @@
           qtd,
           responsavel,
           status: "ativo",
+          pagoNaHora,
           criadoEm: Date.now()
         });
+        document.getElementById("check-pago-na-hora-fisico").checked = false;
         salvar();
         renderComandas();
         renderFinanceiroDono();
-        mostrarAviso(`Lançado ${qtd}x ${prod.nome} na ${db.mesaAtual}.`);
+        mostrarAviso(
+          pagoNaHora
+            ? `Lançado ${qtd}x ${prod.nome} (Pago na hora) na ${db.mesaAtual}.`
+            : `Lançado ${qtd}x ${prod.nome} na ${db.mesaAtual}.`
+        );
       });
 
       document.getElementById("form-nova-categoria").addEventListener("submit", (e) => {
