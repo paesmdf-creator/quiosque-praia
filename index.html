@@ -393,48 +393,155 @@
       color: #125e3a;
     }
 
-    .barra-status-mesa {
+    .legenda-mapa-mesas {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 10px 0 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .item-legenda-mapa {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .amostra-cor-mapa {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+    }
+
+    .grade-mapa-mesas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    @keyframes pulsarAlertaMesa {
+      0%, 100% {
+        background-color: #d91e2a;
+        border-color: #8c0c15;
+        box-shadow: 0 0 0 0 rgba(217, 30, 42, 0.65);
+        transform: scale(1);
+      }
+      50% {
+        background-color: #ff4754;
+        border-color: #ffffff;
+        box-shadow: 0 0 0 5px rgba(217, 30, 42, 0.18);
+        transform: scale(1.02);
+      }
+    }
+
+    .card-mesa-mapa {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      padding: 8px 6px 7px;
+      min-height: 82px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      font-family: inherit;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .card-mesa-mapa:hover {
+      transform: translateY(-1px);
+    }
+
+    .card-mesa-mapa.selecionada {
+      outline: 3px solid #0b2b3c;
+      outline-offset: 1px;
+    }
+
+    .card-mesa-mapa .canto-status {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      border-bottom-right-radius: 12px;
+      background: rgba(255, 255, 255, 0.34);
+    }
+
+    .card-mesa-mapa .num-mesa {
+      align-self: flex-end;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+      padding-right: 2px;
+    }
+
+    .card-mesa-mapa .status-mesa-txt {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .card-mesa-mapa .tempo-mesa-txt {
+      font-size: 10px;
+      font-weight: 800;
+      opacity: 0.94;
+      line-height: 1.15;
+    }
+
+    .mesa-cor-verde {
+      background: #1a8f54;
+      border-color: #116b3d;
+      color: #ffffff;
+    }
+
+    .mesa-cor-amarelo {
+      background: #ffd43b;
+      border-color: #d99b00;
+      color: #16222a;
+    }
+
+    .mesa-cor-laranja {
+      background: #f76707;
+      border-color: #c94a00;
+      color: #ffffff;
+    }
+
+    .mesa-cor-vermelho {
+      background: #d91e2a;
+      border-color: #8c0c15;
+      color: #ffffff;
+      animation: pulsarAlertaMesa 1.5s infinite ease-in-out;
+    }
+
+    .resumo-mesa-selecionada {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.95);
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.76);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-    }
-
-    .badge-tempo {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.2px;
-    }
-
-    .badge-verde {
-      background: #147a49;
-      color: #ffffff;
-    }
-
-    .badge-amarelo {
-      background: #f59f00;
-      color: #0b2230;
-    }
-
-    .badge-vermelho {
-      background: #d91e2a;
-      color: #ffffff;
-    }
-
-    .badge-neutro {
-      background: rgba(14, 107, 136, 0.16);
-      color: var(--texto-escuro);
+      font-size: 13px;
+      font-weight: 700;
     }
 
     .total-comanda {
@@ -784,9 +891,9 @@
       <section id="visao-quiosque" class="painel-oculto">
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 0;">Controle de Mesa e Comanda (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
+            <h2 style="margin: 0;">Mapa de Mesas (Setor Numérico) e Comanda (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
             <div class="form-linha">
-              <label for="seletor-mesa" style="font-size: 13px; font-weight: 800;">Mesa:</label>
+              <input type="text" id="input-busca-mesa-mapa" placeholder="Buscar mesa (ex.: 12)" style="width: 165px; height: 32px;" />
               <select id="seletor-mesa" style="height: 32px;"></select>
               <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 96px; height: 32px;" title="Atendente/quiosque: digite o número da mesa manualmente" />
               <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
@@ -794,12 +901,16 @@
             </div>
           </div>
 
-          <div class="barra-status-mesa">
-            <span id="badge-tempo-mesa" class="badge-tempo badge-neutro">Mesa sem consumo ativo</span>
-            <span class="dica-transparencia">
-              🟢 Recente • 🟡 Atenção • 🔴 1h+ sem pedir (visível apenas para o quiosque)
-            </span>
+          <div class="legenda-mapa-mesas">
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #1a8f54;"></span> Verde: Mesa vaga</span>
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #ffd43b;"></span> Amarelo: Recém-cadastrada (até 30 min)</span>
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #f76707;"></span> Laranja: Ativa</span>
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #d91e2a;"></span> Vermelho (piscando): Sem consumo há mais de 1h</span>
           </div>
+
+          <div id="grade-mapa-mesas" class="grade-mapa-mesas"></div>
+
+          <div id="resumo-mesa-selecionada" class="resumo-mesa-selecionada"></div>
 
           <div id="comanda-quiosque-lista" class="lista-simples" style="margin-top: 12px;"></div>
           <div class="total-comanda">
@@ -1087,7 +1198,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v14";
+      const STORAGE_KEY = "qb_sistema_espelhado_v16";
       const CORES_BALANCO = ["#66a8f7", "#ffa426", "#6fd683", "#f06565", "#4cc9b0", "#b185db"];
 
       function dataMaisDias(dias) {
@@ -1268,6 +1379,7 @@
       let categoriaFiltro = "Todas";
       let linkGeradoAtual = "";
       let tipoLoginPendente = "admin";
+      let filtroBuscaMesaMapa = "";
 
       function salvar() {
         try {
@@ -1291,6 +1403,111 @@
 
       function moeda(v) {
         return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      /*
+       * Regras de cor e ciclo da mesa (sempre separando tempo total da comanda vs. inatividade):
+       * - Verde: mesa vaga (sem itens ativos na comanda).
+       * - Amarelo: recém-cadastrada (até 30 min desde o cadastro inicial) e sem ter passado de 1h sem pedir.
+       * - Laranja: ativa — cobre mesas com mais de 30 min de abertura inicial e também mesas que
+       *   receberam um novo pedido formalizado após já estarem ativas ou em alerta vermelho (reiniciando
+       *   a contagem de 1h sem novo pedido a partir do último lançamento sem voltar para amarelo).
+       * - Vermelho pulsante: sem novo pedido formalizado há 1 hora ou mais (60+ min desde o último pedido).
+       */
+      function calcularStatusOperacionalMesa(nomeMesa) {
+        const itensAtivos = (db.comandas[nomeMesa] || []).filter((x) => x.status !== "cancelado");
+        if (!itensAtivos.length) {
+          return {
+            classeCor: "mesa-cor-verde",
+            rotuloCurto: "LIVRE",
+            detalheTempo: "Vaga",
+            resumoCompleto: `${nomeMesa}: vaga (sem consumo ativo)`
+          };
+        }
+
+        const agora = Date.now();
+        const timestamps = itensAtivos
+          .map((x) => Number(x.criadoEm || 0))
+          .filter((t) => t > 0);
+
+        const primeiroTs = timestamps.length ? Math.min(...timestamps) : agora;
+        const ultimoTs = timestamps.length ? Math.max(...timestamps) : agora;
+        const jaTevePedidoPosterior = itensAtivos.some((x) => Number(x.criadoEm || 0) > primeiroTs);
+
+        const minDesdeInicio = Math.floor((agora - primeiroTs) / 60000);
+        const minSemNovoPedido = Math.floor((agora - ultimoTs) / 60000);
+
+        const abertaHa = formatarDuracaoCurta(agora - primeiroTs);
+        const semPedirHa = formatarDuracaoCurta(agora - ultimoTs);
+
+        if (minSemNovoPedido >= 60) {
+          return {
+            classeCor: "mesa-cor-vermelho",
+            rotuloCurto: "1H+ PARADA",
+            detalheTempo: `Sem pedir ${semPedirHa}`,
+            resumoCompleto: `${nomeMesa}: sem novo pedido há ${semPedirHa} • Entrada às ${formatarHoraCurta(primeiroTs)} (aberta ${abertaHa})`
+          };
+        }
+
+        if (!jaTevePedidoPosterior && minDesdeInicio <= 30) {
+          return {
+            classeCor: "mesa-cor-amarelo",
+            rotuloCurto: "RECÉM-ABERTA",
+            detalheTempo: `Aberta ${abertaHa}`,
+            resumoCompleto: `${nomeMesa}: recém-cadastrada (aberta há ${abertaHa}, início ${formatarHoraCurta(primeiroTs)}) • Último pedido há ${semPedirHa}`
+          };
+        }
+
+        return {
+          classeCor: "mesa-cor-laranja",
+          rotuloCurto: "ATIVA",
+          detalheTempo: `Pediu ${semPedirHa}`,
+          resumoCompleto: `${nomeMesa}: ativa (entrada ${formatarHoraCurta(primeiroTs)}, aberta ${abertaHa}) • Último pedido há ${semPedirHa}`
+        };
+      }
+
+      function renderMapaMesasQuiosque() {
+        const gradeEl = document.getElementById("grade-mapa-mesas");
+        const resumoEl = document.getElementById("resumo-mesa-selecionada");
+        if (!gradeEl || !resumoEl || acessoClienteRestrito) return;
+
+        const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
+        const filtro = String(filtroBuscaMesaMapa || "").trim().toLowerCase();
+
+        gradeEl.innerHTML = "";
+        for (let i = 1; i <= totalMesas; i++) {
+          const numFormatado = String(i).padStart(2, "0");
+          const nomeMesa = `Mesa ${numFormatado}`;
+          if (filtro && !numFormatado.includes(filtro) && !String(i).includes(filtro) && !nomeMesa.toLowerCase().includes(filtro)) {
+            continue;
+          }
+
+          const st = calcularStatusOperacionalMesa(nomeMesa);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `card-mesa-mapa ${st.classeCor}${db.mesaAtual === nomeMesa ? " selecionada" : ""}`;
+          btn.title = st.resumoCompleto;
+          btn.innerHTML = `
+            <span class="canto-status"></span>
+            <span class="num-mesa">${i}</span>
+            <span class="status-mesa-txt">${st.rotuloCurto}</span>
+            <span class="tempo-mesa-txt">${st.detalheTempo}</span>
+          `;
+          btn.addEventListener("click", () => {
+            db.mesaAtual = nomeMesa;
+            salvar();
+            renderTopo();
+            renderCarrinho();
+            renderComandas();
+          });
+          gradeEl.appendChild(btn);
+        }
+
+        const statusAtual = calcularStatusOperacionalMesa(db.mesaAtual);
+        resumoEl.innerHTML = `
+          <span>${statusAtual.resumoCompleto}</span>
+          <span class="dica-transparencia">Novo pedido retorna a mesa ativa para o laranja (1h de janela) sem alterar a entrada inicial.</span>
+        `;
       }
 
       function descobrirCategoriaItem(item) {
@@ -1459,43 +1676,6 @@
             `
           )
           .join("");
-      }
-
-      function renderIndicadorTempoMesa() {
-        const badge = document.getElementById("badge-tempo-mesa");
-        if (!badge || acessoClienteRestrito) return;
-
-        const itens = (db.comandas[db.mesaAtual] || []).filter((x) => x.status !== "cancelado");
-        if (!itens.length) {
-          badge.className = "badge-tempo badge-neutro";
-          badge.textContent = `${db.mesaAtual}: sem consumo ativo`;
-          return;
-        }
-
-        const agora = Date.now();
-        const timestamps = itens
-          .map((x) => Number(x.criadoEm || 0))
-          .filter((t) => t > 0);
-
-        const primeiroTs = timestamps.length ? Math.min(...timestamps) : agora;
-        const ultimoTs = timestamps.length ? Math.max(...timestamps) : agora;
-
-        const abertaHa = formatarDuracaoCurta(agora - primeiroTs);
-        const semPedirHa = formatarDuracaoCurta(agora - ultimoTs);
-        const minSemPedir = Math.floor((agora - ultimoTs) / 60000);
-
-        let classeCor = "badge-verde";
-        let icone = "🟢";
-        if (minSemPedir >= 60) {
-          classeCor = "badge-vermelho";
-          icone = "🔴";
-        } else if (minSemPedir >= 30) {
-          classeCor = "badge-amarelo";
-          icone = "🟡";
-        }
-
-        badge.className = `badge-tempo ${classeCor}`;
-        badge.textContent = `${icone} Entrada ${formatarHoraCurta(primeiroTs)} (aberta ${abertaHa}) • Sem pedir há ${semPedirHa}`;
       }
 
       function renderFotoCardapioFisico() {
@@ -1914,7 +2094,7 @@
       }
 
       function renderComandas() {
-        renderIndicadorTempoMesa();
+        renderMapaMesasQuiosque();
 
         const itens = db.comandas[db.mesaAtual] || [];
         const total = itens.reduce((acc, x) => {
@@ -2178,7 +2358,7 @@
         document.getElementById("visao-cliente").classList.add("painel-oculto");
         document.getElementById("visao-quiosque").classList.remove("painel-oculto");
         document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio";
-        renderIndicadorTempoMesa();
+        renderMapaMesasQuiosque();
         renderQrCentral();
         renderFotoCardapioFisico();
         renderPreviaLote();
@@ -2204,6 +2384,11 @@
         renderCarrinho();
         renderComandas();
       }
+
+      document.getElementById("input-busca-mesa-mapa").addEventListener("input", (e) => {
+        filtroBuscaMesaMapa = e.target.value;
+        renderMapaMesasQuiosque();
+      });
 
       document.getElementById("seletor-mesa").addEventListener("change", (e) => {
         if (acessoClienteRestrito || !db.quiosqueAutenticado) {
@@ -2441,7 +2626,7 @@
         renderFinanceiroDono();
         mostrarAviso(
           ativos.length
-            ? `Comanda da ${db.mesaAtual} fechada e arquivada no balanço do ADM Titular (${moeda(totalMesa)}).`
+            ? `Comanda da ${db.mesaAtual} fechada, mesa liberada (verde) e arquivada no ADM Titular (${moeda(totalMesa)}).`
             : `Comanda da ${db.mesaAtual} limpa.`
         );
       });
@@ -2628,7 +2813,7 @@
 
       setInterval(() => {
         if (!acessoClienteRestrito && db.quiosqueAutenticado) {
-          renderIndicadorTempoMesa();
+          renderMapaMesasQuiosque();
         }
       }, 30000);
 
