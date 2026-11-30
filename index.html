@@ -911,6 +911,11 @@
     <div id="banner-novo-pedido-quiosque" class="banner-alerta-pedido painel-oculto" role="status">
       <span id="texto-novo-pedido-quiosque">Novo pedido recebido!</span>
       <div class="form-linha">
+        <select class="select-intensidade-som" aria-label="Intensidade do som de alerta" style="height: 32px;">
+          <option value="normal">Som: Normal</option>
+          <option value="alto">Som: Alto</option>
+          <option value="maximo">Som: Máximo</option>
+        </select>
         <button type="button" id="btn-toggle-som-alerta" class="btn btn-sm">Som: Ligado</button>
         <button type="button" id="btn-limpar-alerta-pedido" class="btn btn-sm">Dispensar</button>
       </div>
@@ -979,6 +984,11 @@
               <input type="text" id="input-busca-mesa-mapa" placeholder="Buscar mesa (ex.: 12)" style="width: 155px; height: 32px;" />
               <select id="seletor-mesa" style="height: 32px;"></select>
               <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 90px; height: 32px;" title="Atendente/quiosque: digite o número da mesa manualmente" />
+              <select class="select-intensidade-som" aria-label="Intensidade do som no painel" style="height: 32px;">
+                <option value="normal">Som: Normal</option>
+                <option value="alto">Som: Alto</option>
+                <option value="maximo">Som: Máximo</option>
+              </select>
               <button type="button" id="btn-som-quiosque-painel" class="btn btn-sm">Som: Ligado</button>
               <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
               <button type="button" id="btn-fechar-comanda-mesa" class="btn btn-perigo btn-sm">Fechar / Arquivar Comanda</button>
@@ -1323,7 +1333,7 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v18";
+      const STORAGE_KEY = "qb_sistema_espelhado_v19";
       const CORES_BALANCO = ["#66a8f7", "#ffa426", "#6fd683", "#f06565", "#4cc9b0", "#b185db"];
 
       function dataMaisDias(dias) {
@@ -1332,7 +1342,6 @@
         return d.toISOString().slice(0, 10);
       }
 
-      // Hash determinístico leve para armazenamento local (compatível com qualquer contexto HTTP/HTTPS)
       function hashPin(pin) {
         const str = String(pin || "");
         let h1 = 0x811c9dc5;
@@ -1368,6 +1377,7 @@
         fotoCardapioFisico: "",
         graficoBalancoVisivel: true,
         somAlertaAtivo: true,
+        intensidadeSom: "alto",
         ultimoAlertaPedido: null,
         taxaServico10: false,
         dividirPessoas: 1,
@@ -1536,6 +1546,9 @@
           if (typeof merged.somAlertaAtivo !== "boolean") {
             merged.somAlertaAtivo = true;
           }
+          if (!["normal", "alto", "maximo"].includes(merged.intensidadeSom)) {
+            merged.intensidadeSom = "alto";
+          }
           if (acessoClienteRestrito) {
             merged.adminAutenticado = false;
             merged.quiosqueAutenticado = false;
@@ -1560,20 +1573,55 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
           const ctx = new AudioCtx();
-          const agora = ctx.currentTime;
-          [0, 0.22].forEach((offset) => {
-            const osc = ctx.createOscillator();
+          if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+
+          const ganhos = { normal: 0.28, alto: 0.52, maximo: 0.82 };
+          const pico = ganhos[db.intensidadeSom] || 0.52;
+
+          const compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+          compressor.knee.setValueAtTime(18, ctx.currentTime);
+          compressor.ratio.setValueAtTime(6, ctx.currentTime);
+          compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+          compressor.release.setValueAtTime(0.15, ctx.currentTime);
+          compressor.connect(ctx.destination);
+
+          const pulsos = [
+            { start: 0.0, dur: 0.14, freq: 1046.5 },
+            { start: 0.2, dur: 0.14, freq: 1318.5 },
+            { start: 0.4, dur: 0.22, freq: 1567.98 }
+          ];
+
+          pulsos.forEach((p) => {
+            const t0 = ctx.currentTime + p.start;
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
             const gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(880, agora + offset);
-            gain.gain.setValueAtTime(0.14, agora + offset);
-            gain.gain.exponentialRampToValueAtTime(0.001, agora + offset + 0.16);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(agora + offset);
-            osc.stop(agora + offset + 0.17);
+
+            osc1.type = "square";
+            osc1.frequency.setValueAtTime(p.freq, t0);
+
+            osc2.type = "triangle";
+            osc2.frequency.setValueAtTime(p.freq * 2, t0);
+
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.linearRampToValueAtTime(pico, t0 + 0.015);
+            gain.gain.setValueAtTime(pico, t0 + p.dur - 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + p.dur);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(compressor);
+
+            osc1.start(t0);
+            osc2.start(t0);
+            osc1.stop(t0 + p.dur + 0.01);
+            osc2.stop(t0 + p.dur + 0.01);
           });
-          setTimeout(() => ctx.close().catch(() => {}), 700);
+
+          setTimeout(() => ctx.close().catch(() => {}), 950);
         } catch {
           // Navegador pode bloquear áudio antes de interação do usuário
         }
@@ -1688,6 +1736,10 @@
         const rotuloSom = db.somAlertaAtivo ? "Som: Ligado" : "Som: Mudo";
         if (b1) b1.textContent = rotuloSom;
         if (b2) b2.textContent = rotuloSom;
+
+        document.querySelectorAll(".select-intensidade-som").forEach((sel) => {
+          sel.value = db.intensidadeSom || "alto";
+        });
 
         if (!acessoClienteRestrito && db.quiosqueAutenticado && db.ultimoAlertaPedido && !db.ultimoAlertaPedido.dispensado) {
           txt.textContent = `Novo pedido na ${db.ultimoAlertaPedido.mesa} (${db.ultimoAlertaPedido.hora}): ${db.ultimoAlertaPedido.resumo}`;
@@ -2422,12 +2474,18 @@
         if (!check10 || !inputDiv || !elTaxa || !elPessoa) return;
 
         check10.checked = Boolean(db.taxaServico10);
-        const pessoas = Math.max(1, Math.min(50, Number(db.dividirPessoas) || 1));
-        inputDiv.value = String(pessoas);
+        const pessoasSalvas = Math.max(1, Math.min(50, Number(db.dividirPessoas) || 1));
+
+        if (document.activeElement !== inputDiv) {
+          inputDiv.value = String(pessoasSalvas);
+        }
+
+        const digitado = parseInt(String(inputDiv.value || "").replace(/\D+/g, ""), 10);
+        const pessoasCalculo = digitado >= 1 ? Math.min(50, digitado) : pessoasSalvas;
 
         const fator = db.taxaServico10 ? 1.1 : 1.0;
         const acertoComTaxa = Number(pendenteTotal || 0) * fator;
-        const porPessoa = acertoComTaxa / pessoas;
+        const porPessoa = acertoComTaxa / pessoasCalculo;
 
         elTaxa.textContent = moeda(acertoComTaxa);
         elPessoa.textContent = moeda(porPessoa);
@@ -2830,6 +2888,17 @@
         mostrarAviso(db.somAlertaAtivo ? "Alerta sonoro ativado." : "Alerta sonoro silenciado.");
       }
 
+      document.querySelectorAll(".select-intensidade-som").forEach((sel) => {
+        sel.addEventListener("change", (e) => {
+          db.intensidadeSom = e.target.value;
+          db.somAlertaAtivo = true;
+          salvar();
+          renderAlertaPedidoQuiosque();
+          tocarAvisoSonoro();
+          mostrarAviso(`Volume do alerta definido para ${db.intensidadeSom.toUpperCase()}.`);
+        });
+      });
+
       document.getElementById("btn-confirmar-mesa-cliente").addEventListener("click", () => {
         if (mesaTravadaPorQr) return;
         const escolhida = document.getElementById("select-mesa-cliente-livre").value;
@@ -2858,8 +2927,22 @@
         renderComandas();
       });
 
-      document.getElementById("input-dividir-pessoas").addEventListener("input", (e) => {
-        db.dividirPessoas = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+      const inputDivPessoas = document.getElementById("input-dividir-pessoas");
+      inputDivPessoas.addEventListener("input", (e) => {
+        const bruto = String(e.target.value || "").replace(/\D+/g, "");
+        if (!bruto) {
+          renderComandas();
+          return;
+        }
+        db.dividirPessoas = Math.max(1, Math.min(50, parseInt(bruto, 10) || 1));
+        salvar();
+        renderComandas();
+      });
+
+      inputDivPessoas.addEventListener("blur", (e) => {
+        const num = Math.max(1, Math.min(50, parseInt(String(e.target.value || ""), 10) || 1));
+        db.dividirPessoas = num;
+        e.target.value = String(num);
         salvar();
         renderComandas();
       });
