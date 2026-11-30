@@ -237,6 +237,7 @@ let unsubscribeDoc = null;
 let listaEstabelecimentos = [];
 let modoModalAcesso = "quiosque";
 let financeiroLiberado = false;
+let eventoInstalacao = null;
 
 let estado = {
   ...estadoPadrao(),
@@ -317,6 +318,7 @@ const el = {
   listaFechamentosDono: document.getElementById("lista-fechamentos-dono"),
   secaoAdminGeral: document.getElementById("secao-admin-geral"),
   btnSairAdmin: document.getElementById("btn-sair-admin"),
+  btnInstalarApp: document.getElementById("btn-instalar-app"),
   labelEstabAtivo: document.getElementById("label-estab-ativo"),
   btnAtualizarListaEstab: document.getElementById("btn-atualizar-lista-estab"),
   inputIdEstabelecimento: document.getElementById("input-id-estabelecimento"),
@@ -382,27 +384,28 @@ function refEstab(id = estabelecimentoId) {
 }
 
 async function salvarCampos(campos, { incluirTimestamp = true } = {}) {
-  const payloadBase = incluirTimestamp
+  const podeIncluirTimestamp = incluirTimestamp && Boolean(usuarioAdmin);
+  const payloadBase = podeIncluirTimestamp
     ? { ...campos, atualizadoEm: serverTimestamp() }
     : { ...campos };
 
   try {
     await updateDoc(refEstab(), payloadBase);
   } catch (err) {
+    console.error("Falha no updateDoc:", err);
     const snap = await getDoc(refEstab());
-    if (!snap.exists()) {
+    if (!snap.exists() && usuarioAdmin) {
       await setDoc(refEstab(), {
         ...estadoPadrao(),
         ...payloadBase,
         criadoEm: serverTimestamp()
       });
-      if (usuarioAdmin) await carregarTodosEstabelecimentos();
+      await carregarTodosEstabelecimentos();
     } else {
-      console.error("Erro ao salvar no Firestore:", err);
       mostrarAviso(
         err?.code === "permission-denied"
           ? "Sem permissão para alterar estes dados sem login."
-          : "Erro ao salvar dados no Firestore."
+          : `Erro ao salvar no Firestore: ${err?.code || err?.message || "desconhecido"}`
       );
       throw err;
     }
@@ -1072,7 +1075,6 @@ function assinarEstabelecimento() {
   });
 }
 
-// Eventos
 if (el.btnAlternarModo) {
   el.btnAlternarModo.addEventListener("click", () => {
     if (estado.modoQuiosque) {
@@ -1199,7 +1201,8 @@ if (el.btnEnviarPedidoQR) {
 
     const mesa = normalizarNomeMesa(estado.mesaAtual);
     const hora = horaAtual();
-    const itensPedido = estado.carrinhoQR.map((it, idx) => ({
+    const itensBackup = estado.carrinhoQR.map((it) => ({ ...it }));
+    const itensPedido = itensBackup.map((it, idx) => ({
       id: `qr-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       itemId: it.itemId,
       nome: it.nome,
@@ -1225,7 +1228,7 @@ if (el.btnEnviarPedidoQR) {
       criadoEmIso: new Date().toISOString()
     };
 
-    const pedidosAtualizados = [...(estado.pedidos || []), novoPedidoPendente];
+    const pedidosAtualizados = [...(Array.isArray(estado.pedidos) ? estado.pedidos : []), novoPedidoPendente];
     estado.carrinhoQR = [];
     renderizarCarrinho();
 
@@ -1238,13 +1241,9 @@ if (el.btnEnviarPedidoQR) {
         { incluirTimestamp: false }
       );
       mostrarAviso("Pedido enviado! Aguardando confirmação do quiosque.");
-    } catch {
-      estado.carrinhoQR = itensPedido.map(({ itemId, nome, preco, quantidade }) => ({
-        itemId,
-        nome,
-        preco,
-        quantidade
-      }));
+    } catch (err) {
+      console.error("Erro ao enviar pedido QR:", err);
+      estado.carrinhoQR = itensBackup;
       renderizarCarrinho();
     }
   });
@@ -1518,7 +1517,7 @@ if (el.formNovoInsumo) {
     e.preventDefault();
     const nome = el.inputNomeInsumo.value.trim();
     const categoria = el.selectCatInsumo.value || "Outros";
-    const unidade = el.inputUnidadeInsumo.value.trim() || "un";
+    const unidade = (el.inputUnidadeInsumo.value || "un").trim();
     const saldo = Math.max(0, Number(el.inputSaldoInsumo.value) || 0);
     const minimo = Math.max(0, Number(el.inputMinimoInsumo.value) || 0);
     if (!nome) return;
@@ -1534,9 +1533,9 @@ if (el.formNovoInsumo) {
     };
 
     e.target.reset();
-    el.inputUnidadeInsumo.value = "un";
-    el.inputSaldoInsumo.value = "0";
-    el.inputMinimoInsumo.value = "5";
+    if (el.inputUnidadeInsumo) el.inputUnidadeInsumo.value = "un";
+    if (el.inputSaldoInsumo) el.inputSaldoInsumo.value = "0";
+    if (el.inputMinimoInsumo) el.inputMinimoInsumo.value = "5";
 
     await salvarCampos({ insumos: [...(estado.insumos || []), novoInsumo] });
     mostrarAviso(`Insumo "${nome}" adicionado.`);
@@ -1648,6 +1647,7 @@ if (el.listaDespesasDono) {
 if (el.btnEncerrarExpediente) {
   el.btnEncerrarExpediente.addEventListener("click", async () => {
     if (!financeiroLiberado && !usuarioAdmin) return;
+    if (!confirm("Encerrar expediente e salvar o fechamento atual?")) return;
     const bruto = calcularFaturamentoBruto();
     const despesasTotal = (estado.despesas || []).reduce((acc, d) => acc + (Number(d.valor) || 0), 0);
     const saldo = bruto - despesasTotal;
@@ -1669,7 +1669,10 @@ if (el.btnEncerrarExpediente) {
 
 if (el.btnSalvarIdentidade) {
   el.btnSalvarIdentidade.addEventListener("click", async () => {
-    if (!usuarioAdmin) return;
+    if (!usuarioAdmin) {
+      abrirModalAcesso("admin");
+      return;
+    }
     const novoId = sanitizarId(el.inputIdEstabelecimento.value);
     const novoNome = el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar";
     const valorMesaExtra = Math.max(0, Number(el.inputValorMesaExtra.value) || VALOR_PADRAO_MESA_EXTRA);
@@ -1729,6 +1732,7 @@ if (el.btnEntrarGoogle) {
   el.btnEntrarGoogle.addEventListener("click", async () => {
     try {
       await signInWithPopup(auth, googleProvider);
+      financeiroLiberado = true;
       fecharModalAcesso();
       estado.modoQuiosque = true;
       renderizarTudo();
@@ -1747,6 +1751,7 @@ if (el.btnConfirmarPinModal) {
     if (email && senhaOuPin) {
       try {
         await signInWithEmailAndPassword(auth, email, senhaOuPin);
+        financeiroLiberado = true;
         fecharModalAcesso();
         estado.modoQuiosque = true;
         renderizarTudo();
@@ -1787,16 +1792,13 @@ if (el.btnSairAdmin) {
   });
 }
 
-let eventoInstalacao = null;
-const btnInstalarApp = document.getElementById("btn-instalar-app");
-
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   eventoInstalacao = e;
 });
 
-if (btnInstalarApp) {
-  btnInstalarApp.addEventListener("click", async () => {
+if (el.btnInstalarApp) {
+  el.btnInstalarApp.addEventListener("click", async () => {
     if (!eventoInstalacao) {
       mostrarAviso("Para instalar, use a opção 'Adicionar à tela inicial' no menu do navegador.");
       return;
