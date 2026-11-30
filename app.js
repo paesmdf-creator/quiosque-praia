@@ -129,6 +129,16 @@ function normalizarEmail(raw) {
   return String(raw || "").trim().toLowerCase();
 }
 
+function normalizarNomeItemCardapio(nome) {
+  return String(nome || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function ehFuncaoCaixa(colaborador) {
   return String(colaborador?.funcao || "").toLowerCase().includes("caixa");
 }
@@ -468,12 +478,244 @@ function mostrarAviso(msg) {
   mostrarAviso._t = setTimeout(() => el.avisoToast.classList.remove("visivel"), 3200);
 }
 
-/**
- * Trava de segurança para alteração de datas de carência/renovação:
- * - Somente usuário ADM Geral autenticado pode alterar dataFimCarencia ou dataRenovacao manualmente.
- * - Dentro do período de carência vigente (hoje <= dataFimCarencia), o ADM do quiosque não pode
- *   antecipar/encurtar o fim da carência nem alterar a data de renovação por conta própria.
- */
+function podeGerenciarCardapioAdm() {
+  return Boolean(usuarioAdmin || financeiroLiberado);
+}
+
+function extrairItensCandidatosDeTexto(textoBruto = "") {
+  const linhas = String(textoBruto || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const candidatos = [];
+  linhas.forEach((linha) => {
+    const matchPreco = linha.match(/(?:R\$\s*)?(\d{1,3}(?:[.,]\d{2}))\s*$/i);
+    if (!matchPreco) return;
+
+    const preco = Number(matchPreco[1].replace(",", "."));
+    const nomeLimpo = linha
+      .replace(matchPreco[0], "")
+      .replace(/[-–—•·|]+$/g, "")
+      .trim();
+
+    if (nomeLimpo.length >= 2 && preco > 0) {
+      candidatos.push({
+        nome: nomeLimpo,
+        preco,
+        categoria: estado.categorias?.[0] || "Bebidas"
+      });
+    }
+  });
+
+  return candidatos;
+}
+
+async function lerImagemCardapioFisico(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const img = new Image();
+      img.onload = async () => {
+        let textoOcr = "";
+        if (window.Tesseract && typeof window.Tesseract.recognize === "function") {
+          try {
+            const res = await window.Tesseract.recognize(dataUrl, "por");
+            textoOcr = res?.data?.text || "";
+          } catch {
+            textoOcr = "";
+          }
+        }
+        resolve({ dataUrl, largura: img.width, altura: img.height, textoOcr });
+      };
+      img.onerror = reject;
+      img.src = dataUrl;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function garantirBlocoImportacaoImagemAdm() {
+  if (!el.formNovoItem?.parentElement || document.getElementById("bloco-cardapio-imagem-adm")) return;
+
+  const box = document.createElement("div");
+  box.id = "bloco-cardapio-imagem-adm";
+  box.style.marginTop = "14px";
+  box.style.padding = "12px";
+  box.style.borderRadius = "10px";
+  box.style.background = "#f8fafc";
+  box.style.border = "1px solid #cbd5e1";
+  box.innerHTML = `
+    <strong>Digitalizar Cardápio Físico por Imagem (Somente ADM do Quiosque)</strong>
+    <p class="dica-transparencia" style="margin:4px 0 8px;">
+      Copie/fotografe o cardápio local para interpretar os itens e criar o modelo digital sem duplicar o que já existe. O acréscimo manual de produtos e valores acima continua ativo.
+    </p>
+    <input type="file" id="input-imagem-cardapio-adm" accept="image/*" />
+    <div id="preview-imagem-cardapio-adm" style="margin-top:8px;"></div>
+    <div id="lista-candidatos-imagem-adm" style="margin-top:8px;"></div>
+    <button type="button" class="btn btn-principal btn-sm" id="btn-importar-candidatos-adm" style="margin-top:8px;display:none;">
+      Adicionar Itens Novos (Sem Duplicar)
+    </button>
+  `;
+
+  el.formNovoItem.insertAdjacentElement("afterend", box);
+
+  let candidatosPendentes = [];
+  const inpFile = document.getElementById("input-imagem-cardapio-adm");
+  const previewBox = document.getElementById("preview-imagem-cardapio-adm");
+  const candBox = document.getElementById("lista-candidatos-imagem-adm");
+  const btnImportar = document.getElementById("btn-importar-candidatos-adm");
+
+  function renderizarCandidatos() {
+    if (!candBox) return;
+    if (!candidatosPendentes.length) {
+      candBox.innerHTML = `<p class="dica-transparencia">Nenhum item válido encontrado.</p>`;
+      if (btnImportar) btnImportar.style.display = "none";
+      return;
+    }
+
+    candBox.innerHTML = candidatosPendentes
+      .map(
+        (c) => `
+        <div class="linha-comanda" style="background:#fff;border-radius:8px;padding:6px 8px;margin-top:4px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" data-cand-check="${c.id}" ${c.duplicado ? "disabled" : c.selecionado ? "checked" : ""} />
+            <span><strong>${c.nome}</strong> — ${formatarMoeda(c.preco)}</span>
+          </label>
+          <span class="dica-transparencia" style="color:${c.duplicado ? "#991b1b" : "#166534"};font-weight:700;">
+            ${c.duplicado ? "Já existe (sem duplicar)" : "Novo item"}
+          </span>
+        </div>
+      `
+      )
+      .join("");
+
+    candBox.querySelectorAll("[data-cand-check]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        const alvo = candidatosPendentes.find((x) => x.id === chk.dataset.candCheck);
+        if (alvo && !alvo.duplicado) alvo.selecionado = chk.checked;
+      });
+    });
+
+    const temNovo = candidatosPendentes.some((c) => !c.duplicado && c.selecionado);
+    if (btnImportar) btnImportar.style.display = temNovo ? "inline-block" : "none";
+  }
+
+  inpFile?.addEventListener("change", async (e) => {
+    if (!podeGerenciarCardapioAdm()) {
+      mostrarAviso("Apenas o ADM do quiosque pode importar cardápio por imagem.");
+      inpFile.value = "";
+      return;
+    }
+
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const leitura = await lerImagemCardapioFisico(file);
+    const nomesExistentes = new Set(
+      (estado.cardapio || []).map((i) => normalizarNomeItemCardapio(i.nome))
+    );
+
+    const extraidos = extrairItensCandidatosDeTexto(leitura.textoOcr);
+    candidatosPendentes = extraidos.map((c, idx) => {
+      const chave = normalizarNomeItemCardapio(c.nome);
+      const duplicado = !chave || nomesExistentes.has(chave);
+      return {
+        id: `cand-${idx}`,
+        nome: c.nome,
+        preco: c.preco,
+        categoria: estado.categorias?.[0] || c.categoria,
+        duplicado,
+        selecionado: !duplicado
+      };
+    });
+
+    if (previewBox) {
+      previewBox.innerHTML = `
+        <img src="${leitura.dataUrl}" alt="Prévia do cardápio físico" style="max-width:180px;max-height:130px;border-radius:8px;border:1px solid #cbd5e1;" />
+        <div class="dica-transparencia">Imagem carregada (${leitura.largura}x${leitura.altura}px).</div>
+      `;
+    }
+
+    if (!candBox) return;
+
+    if (!candidatosPendentes.length) {
+      candBox.innerHTML = `
+        <div class="dica-transparencia" style="color:#92400e;">
+          Nenhum item com preço reconhecido automaticamente nesta imagem. Você pode adicionar manualmente acima ou colar linhas no formato <code>Nome do Item - 25,00</code>:
+        </div>
+        <textarea id="textarea-fallback-cardapio-adm" rows="3" placeholder="Ex: Porção de Lula - 48,00&#10;Suco Natural - 12,00" style="width:100%;margin-top:6px;"></textarea>
+        <button type="button" class="btn btn-sm btn-principal" id="btn-processar-texto-adm" style="margin-top:6px;">Interpretar Linhas</button>
+      `;
+      if (btnImportar) btnImportar.style.display = "none";
+
+      document.getElementById("btn-processar-texto-adm")?.addEventListener("click", () => {
+        if (!podeGerenciarCardapioAdm()) {
+          mostrarAviso("Apenas o ADM do quiosque pode executar esta ação.");
+          return;
+        }
+        const txt = document.getElementById("textarea-fallback-cardapio-adm")?.value || "";
+        const linhasManuais = extrairItensCandidatosDeTexto(txt);
+        const setAtual = new Set((estado.cardapio || []).map((i) => normalizarNomeItemCardapio(i.nome)));
+        candidatosPendentes = linhasManuais.map((c, idx) => ({
+          id: `cand-${idx}`,
+          nome: c.nome,
+          preco: c.preco,
+          categoria: estado.categorias?.[0] || c.categoria,
+          duplicado: setAtual.has(normalizarNomeItemCardapio(c.nome)),
+          selecionado: !setAtual.has(normalizarNomeItemCardapio(c.nome))
+        }));
+        renderizarCandidatos();
+      });
+      return;
+    }
+
+    renderizarCandidatos();
+  });
+
+  btnImportar?.addEventListener("click", async () => {
+    if (!podeGerenciarCardapioAdm()) {
+      mostrarAviso("Apenas o ADM do quiosque pode importar itens do cardápio.");
+      return;
+    }
+
+    const nomesExistentes = new Set(
+      (estado.cardapio || []).map((i) => normalizarNomeItemCardapio(i.nome))
+    );
+
+    const novosItens = [];
+    candidatosPendentes.forEach((c) => {
+      const chave = normalizarNomeItemCardapio(c.nome);
+      if (c.duplicado || !c.selecionado || !chave || nomesExistentes.has(chave)) return;
+      nomesExistentes.add(chave);
+      novosItens.push({
+        id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        nome: c.nome,
+        categoria: c.categoria || estado.categorias?.[0] || "Bebidas",
+        preco: Number(c.preco) || 0,
+        disponivel: true,
+        insumoId: "",
+        baixaPorVenda: 0
+      });
+    });
+
+    if (!novosItens.length) {
+      mostrarAviso("Nenhum item novo para adicionar (duplicidades evitadas).");
+      return;
+    }
+
+    await salvarCampos({ cardapio: [...estado.cardapio, ...novosItens] });
+    candidatosPendentes = [];
+    if (candBox) candBox.innerHTML = "";
+    if (previewBox) previewBox.innerHTML = "";
+    if (inpFile) inpFile.value = "";
+    if (btnImportar) btnImportar.style.display = "none";
+    mostrarAviso(`${novosItens.length} item(ns) adicionado(s) ao cardápio digital sem duplicar.`);
+  });
+}
+
 function validarAlteracaoDataAssinatura(novaDataRenovacao, novaDataFimCarencia = null) {
   const hojeISO = new Date().toISOString().slice(0, 10);
   const fimAtual = estado.assinatura?.dataFimCarencia || adicionarMesesISO(CARENCIA_MINIMA_MESES);
@@ -1220,6 +1462,8 @@ function renderizarCardapio() {
     );
     el.selectInsumoItem.innerHTML = opcoesInsumos.join("");
   }
+
+  garantirBlocoImportacaoImagemAdm();
 
   if (el.listaGestaoCardapio) {
     el.listaGestaoCardapio.innerHTML = estado.cardapio
