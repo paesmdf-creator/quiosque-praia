@@ -403,6 +403,59 @@ const el = {
   avisoToast: document.getElementById("aviso-toast")
 };
 
+function mostrarAviso(msg) {
+  if (!el.avisoToast) return;
+  el.avisoToast.textContent = msg;
+  el.avisoToast.classList.add("visivel");
+  clearTimeout(mostrarAviso._t);
+  mostrarAviso._t = setTimeout(() => el.avisoToast.classList.remove("visivel"), 3200);
+}
+
+function verificarAlertaInsumos(itens = []) {
+  const alertasCriticos = [];
+  const alertasMinimo = [];
+
+  (Array.isArray(itens) ? itens : []).forEach((venda) => {
+    const itemCard = (estado.cardapio || []).find(
+      (c) => c.nome === venda.nome || c.id === venda.itemId
+    );
+    if (!itemCard || !itemCard.insumoId || !(Number(itemCard.baixaPorVenda) > 0)) return;
+
+    const ins = (estado.insumos || []).find((i) => i.id === itemCard.insumoId);
+    if (!ins) return;
+
+    const qtdNecessaria = Number(itemCard.baixaPorVenda) * Number(venda.quantidade || 1);
+    const saldoAtual = Number(ins.saldo || 0);
+    const minimoAtual = Number(ins.minimo || 0);
+
+    if (saldoAtual <= 0 || saldoAtual < qtdNecessaria) {
+      alertasCriticos.push(`${ins.nome} (saldo: ${saldoAtual} ${ins.unidade}, necessário: ${qtdNecessaria} ${ins.unidade})`);
+    } else if (saldoAtual - qtdNecessaria <= minimoAtual) {
+      alertasMinimo.push(`${ins.nome} (restará ${Number((saldoAtual - qtdNecessaria).toFixed(2))} ${ins.unidade} • mín. ${minimoAtual})`);
+    }
+  });
+
+  if (alertasCriticos.length) {
+    return confirm(
+      `Atenção — Insumo sem saldo suficiente:\n• ${alertasCriticos.join("\n• ")}\n\nDeseja prosseguir mesmo assim?`
+    );
+  }
+
+  if (alertasMinimo.length) {
+    mostrarAviso(`Estoque no limite: ${alertasMinimo.join(" | ")}`);
+  }
+
+  return true;
+}
+
+window.addEventListener("offline", () => {
+  mostrarAviso("Sem conexão com a internet. Aguarde a rede voltar para sincronizar.");
+});
+
+window.addEventListener("online", () => {
+  mostrarAviso("Conexão com a internet restabelecida.");
+});
+
 function tocarAlertaNovoPedido() {
   if (!somAlertaAtivo) return;
   try {
@@ -654,14 +707,6 @@ function garantirContainerPedidosPendentes() {
   return { boxCliente, boxQuiosque };
 }
 
-function mostrarAviso(msg) {
-  if (!el.avisoToast) return;
-  el.avisoToast.textContent = msg;
-  el.avisoToast.classList.add("visivel");
-  clearTimeout(mostrarAviso._t);
-  mostrarAviso._t = setTimeout(() => el.avisoToast.classList.remove("visivel"), 2800);
-}
-
 function servicoBloqueado() {
   return estado.assinatura?.status === "inativo";
 }
@@ -671,6 +716,11 @@ function refEstab(id = estabelecimentoId) {
 }
 
 async function salvarCampos(campos, { incluirTimestamp = true } = {}) {
+  if (!navigator.onLine) {
+    mostrarAviso("Sem conexão com a internet no momento. Tente novamente quando o sinal voltar.");
+    return;
+  }
+
   const podeIncluirTimestamp = incluirTimestamp && Boolean(usuarioAdmin);
   const payloadBase = podeIncluirTimestamp
     ? { ...campos, atualizadoEm: serverTimestamp() }
@@ -680,8 +730,8 @@ async function salvarCampos(campos, { incluirTimestamp = true } = {}) {
     await updateDoc(refEstab(), payloadBase);
   } catch (err) {
     console.error("Falha no updateDoc:", err);
-    const snap = await getDoc(refEstab());
-    if (!snap.exists() && usuarioAdmin) {
+    const snap = await getDoc(refEstab()).catch(() => null);
+    if (snap && !snap.exists() && usuarioAdmin) {
       await setDoc(refEstab(), {
         ...estadoPadrao(),
         ...payloadBase,
@@ -689,10 +739,16 @@ async function salvarCampos(campos, { incluirTimestamp = true } = {}) {
       });
       await carregarTodosEstabelecimentos();
     } else {
+      const semRede =
+        !navigator.onLine ||
+        err?.code === "unavailable" ||
+        err?.code === "network-request-failed";
       mostrarAviso(
-        err?.code === "permission-denied"
-          ? "Sem permissão para alterar estes dados sem login."
-          : `Erro ao salvar no Firestore: ${err?.code || err?.message || "desconhecido"}`
+        semRede
+          ? "Sem sinal de rede no momento. Tente novamente quando a conexão estabilizar."
+          : err?.code === "permission-denied"
+            ? "Sem permissão para alterar estes dados sem login."
+            : `Erro ao salvar no Firestore: ${err?.code || err?.message || "desconhecido"}`
       );
       throw err;
     }
@@ -1730,6 +1786,8 @@ if (el.comandaQuiosqueLista?.parentElement) {
       if (!atendente) return;
 
       const pedidoAlvo = pedidosAtuais[idx];
+      if (!verificarAlertaInsumos(pedidoAlvo.itens || [])) return;
+
       const mesa = normalizarNomeMesa(pedidoAlvo.mesa);
       const operadorNome = `${atendente.nome} (${atendente.funcao})`;
       const responsavelComissao = obterResponsavelComissionadoDaMesa(mesa, atendente);
@@ -1844,6 +1902,8 @@ if (el.formLancamentoFisico) {
       status: "ativo",
       hora: horaAtual()
     };
+
+    if (!verificarAlertaInsumos([novo])) return;
 
     const insumosPosVenda = aplicarBaixaInsumosPorVenda([novo]);
     el.inputQtdFisico.value = "1";
