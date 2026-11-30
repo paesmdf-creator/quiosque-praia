@@ -97,6 +97,10 @@ function normalizarLoginSimples(raw) {
     .replace(/\s+/g, "");
 }
 
+function normalizarEmail(raw) {
+  return String(raw || "").trim().toLowerCase();
+}
+
 function obterEstabelecimentoInicial() {
   const params = new URLSearchParams(window.location.search);
   const daUrl = params.get("loja") || params.get("estabelecimento");
@@ -189,7 +193,8 @@ function estadoPadrao() {
   return {
     identidade: {
       nome: "Quiosque Beira Mar",
-      subtitulo: "Cardápio digital e comanda compartilhada da mesa"
+      subtitulo: "Cardápio digital e comanda compartilhada da mesa",
+      email: ""
     },
     assinatura: {
       status: "ativo",
@@ -247,10 +252,13 @@ function normalizarDadosDoc(raw = {}) {
         }))
       : base.colaboradores.map((c) => ({ ...c }));
 
+  const identRaw = raw.identidade && typeof raw.identidade === "object" ? raw.identidade : {};
+
   return {
     identidade: {
       ...base.identidade,
-      ...(raw.identidade && typeof raw.identidade === "object" ? raw.identidade : {})
+      ...identRaw,
+      email: normalizarEmail(identRaw.email || "")
     },
     assinatura: {
       ...base.assinatura,
@@ -383,6 +391,17 @@ const el = {
   btnConfirmarPinModal: document.getElementById("btn-confirmar-pin-modal"),
   avisoToast: document.getElementById("aviso-toast")
 };
+
+function garantirCampoEmailQuiosque() {
+  if (!el.inputNomeQuiosque || document.getElementById("input-email-quiosque")) return;
+  const inputEmail = document.createElement("input");
+  inputEmail.type = "email";
+  inputEmail.id = "input-email-quiosque";
+  inputEmail.placeholder = "E-mail do quiosque (ex: quiosque@email.com)";
+  inputEmail.autocomplete = "off";
+  inputEmail.style.marginTop = "8px";
+  el.inputNomeQuiosque.insertAdjacentElement("afterend", inputEmail);
+}
 
 function garantirCamposCadastroColaborador() {
   if (!el.formNovoColaborador || document.getElementById("input-login-colaborador")) return;
@@ -525,16 +544,6 @@ function garantirContainerPedidosPendentes() {
   }
 
   return { boxCliente, boxQuiosque };
-}
-
-function obterResponsavelAtivo() {
-  if (atendenteSessao) {
-    return `${atendenteSessao.nome} (${atendenteSessao.funcao})`;
-  }
-  const colSelecionado = el.selectColaboradorFisico?.value;
-  if (colSelecionado) return colSelecionado;
-  if (usuarioAdmin?.email) return `Caixa / Admin (${usuarioAdmin.email})`;
-  return "Caixa / Quiosque";
 }
 
 function mostrarAviso(msg) {
@@ -1233,6 +1242,7 @@ async function carregarTodosEstabelecimentos() {
       itens.push({
         id: docSnap.id,
         nome: dados.identidade?.nome || docSnap.id,
+        email: dados.identidade?.email || "",
         status: dados.assinatura?.status || "ativo",
         dataRenovacao: dados.assinatura?.dataRenovacao || "",
         mesasExtras,
@@ -1247,6 +1257,7 @@ async function carregarTodosEstabelecimentos() {
 }
 
 function renderizarAdminGeral() {
+  garantirCampoEmailQuiosque();
   const visivel = Boolean(usuarioAdmin);
   if (el.secaoAdminGeral) {
     el.secaoAdminGeral.classList.toggle("painel-oculto", !visivel);
@@ -1259,6 +1270,10 @@ function renderizarAdminGeral() {
   }
   if (el.inputNomeQuiosque && document.activeElement !== el.inputNomeQuiosque) {
     el.inputNomeQuiosque.value = estado.identidade?.nome || "";
+  }
+  const inpEmailQuiosque = document.getElementById("input-email-quiosque");
+  if (inpEmailQuiosque && document.activeElement !== inpEmailQuiosque) {
+    inpEmailQuiosque.value = estado.identidade?.email || "";
   }
   if (el.inputValorMesaExtra && document.activeElement !== el.inputValorMesaExtra) {
     el.inputValorMesaExtra.value = String(estado.assinatura?.valorMesaExtra ?? VALOR_PADRAO_MESA_EXTRA);
@@ -1277,7 +1292,7 @@ function renderizarAdminGeral() {
             (item) => `
             <div class="linha-comanda">
               <div>
-                <strong>${item.nome}</strong> (<code>${item.id}</code>) • Status: <strong>${item.status}</strong> • Renovação: <strong>${formatarDataBR(item.dataRenovacao)}</strong>
+                <strong>${item.nome}</strong> (<code>${item.id}</code>)${item.email ? ` • E-mail: <code>${item.email}</code>` : ""} • Status: <strong>${item.status}</strong> • Renovação: <strong>${formatarDataBR(item.dataRenovacao)}</strong>
                 <div class="dica-transparencia">
                   Excedente pontual acumulado: <strong>${item.mesasExtras} mesa(s)</strong> = <strong>+${formatarMoeda(item.valorExcedente)}</strong> na renovação
                 </div>
@@ -1318,6 +1333,8 @@ function renderizarTudo() {
 
 function abrirModalAcesso(modo = "quiosque") {
   modoModalAcesso = modo;
+  const emailQuiosque = normalizarEmail(estado.identidade?.email || "");
+
   if (el.tituloModalAcesso) {
     el.tituloModalAcesso.textContent =
       modo === "admin" ? "Acesso Restrito — ADM Geral" : "Acesso Restrito — Painel do Quiosque";
@@ -1326,10 +1343,20 @@ function abrirModalAcesso(modo = "quiosque") {
     el.textoModalAcesso.textContent =
       modo === "admin"
         ? "Entre com sua conta autenticada do ADM Geral."
-        : "Informe o PIN do proprietário/quiosque ou entre com sua conta.";
+        : emailQuiosque
+          ? `E-mail do quiosque carregado (${emailQuiosque}). Digite a senha ou entre com Google.`
+          : "Informe o e-mail e senha do quiosque ou o PIN do proprietário.";
+  }
+  if (el.inputEmailAdmin) {
+    el.inputEmailAdmin.value = modo === "quiosque" ? emailQuiosque : "";
   }
   if (el.erroPinModal) el.erroPinModal.textContent = "";
-  if (el.inputSenhaAdmin) el.inputSenhaAdmin.value = "";
+  if (el.inputSenhaAdmin) {
+    el.inputSenhaAdmin.value = "";
+    if (modo === "quiosque" && emailQuiosque) {
+      el.inputSenhaAdmin.focus();
+    }
+  }
   if (el.modalLogin) el.modalLogin.classList.add("aberto");
 }
 
@@ -2066,6 +2093,7 @@ if (el.btnEncerrarExpediente) {
 }
 
 if (el.btnSalvarIdentidade) {
+  garantirCampoEmailQuiosque();
   el.btnSalvarIdentidade.addEventListener("click", async () => {
     if (!usuarioAdmin) {
       abrirModalAcesso("admin");
@@ -2073,6 +2101,7 @@ if (el.btnSalvarIdentidade) {
     }
     const novoId = sanitizarId(el.inputIdEstabelecimento.value);
     const novoNome = el.inputNomeQuiosque.value.trim() || "Quiosque Beira Mar";
+    const emailQuiosque = normalizarEmail(document.getElementById("input-email-quiosque")?.value || "");
     const valorMesaExtra = Math.max(0, Number(el.inputValorMesaExtra.value) || VALOR_PADRAO_MESA_EXTRA);
     const dataRenovacao = el.inputDataRenovacao.value || dataMais30DiasISO();
     const status = el.selectStatusAssinatura.value || "ativo";
@@ -2084,7 +2113,8 @@ if (el.btnSalvarIdentidade) {
     const payload = {
       identidade: {
         ...estado.identidade,
-        nome: novoNome
+        nome: novoNome,
+        email: emailQuiosque
       },
       assinatura: {
         ...estado.assinatura,
@@ -2143,7 +2173,7 @@ if (el.btnEntrarGoogle) {
 
 if (el.btnConfirmarPinModal) {
   el.btnConfirmarPinModal.addEventListener("click", async () => {
-    const email = (el.inputEmailAdmin?.value || "").trim();
+    const email = normalizarEmail(el.inputEmailAdmin?.value || "");
     const senhaOuPin = (el.inputSenhaAdmin?.value || "").trim();
 
     if (email && senhaOuPin) {
