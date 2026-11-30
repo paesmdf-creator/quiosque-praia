@@ -3,16 +3,721 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0c3b52" />
-  <title>Quiosque Praia — Cardápio e Comanda</title>
+  <meta name="theme-color" content="#136f8a" />
+  <title>Quiosque &amp; Bar — Cardápio e Comanda</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    :root {
+      --vidro-claro: rgba(244, 250, 253, 0.78);
+      --vidro-card: rgba(255, 255, 255, 0.72);
+      --vidro-item: rgba(255, 255, 255, 0.84);
+      --texto-escuro: #0b2b3c;
+      --texto-suave: #275369;
+      --borda-espelho: rgba(255, 255, 255, 0.68);
+      --sombra-espelho: 0 10px 28px rgba(8, 42, 60, 0.14);
+      --azul-mar: #0e6b88;
+      --areia-ouro: #e39b18;
+      --verde-acao: #198754;
+      --vermelho-acao: #c93b3b;
+      --fundo-praia-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 960' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%236ec6e6'/%3E%3Cstop offset='52%25' stop-color='%23bce9f7'/%3E%3Cstop offset='100%25' stop-color='%23fff1c9'/%3E%3C/linearGradient%3E%3ClinearGradient id='sea' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323a3be'/%3E%3Cstop offset='60%25' stop-color='%23127999'/%3E%3Cstop offset='100%25' stop-color='%230c5a75'/%3E%3C/linearGradient%3E%3ClinearGradient id='sand' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fae3ad'/%3E%3Cstop offset='55%25' stop-color='%23ecc77d'/%3E%3Cstop offset='100%25' stop-color='%23d4a453'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='960' fill='url(%23sky)'/%3E%3Ccircle cx='1240' cy='190' r='115' fill='%23fff6cf' opacity='0.9'/%3E%3Cpath d='M0 495 Q420 455 820 500 T1600 485 L1600 665 L0 665 Z' fill='url(%3Esea)'/%3E%3Cpath d='M0 620 Q460 580 920 625 T1600 605 L1600 960 L0 960 Z' fill='url(%3Esand)'/%3E%3Cpath d='M0 612 Q460 572 920 617 T1600 597 L1600 634 Q920 652 460 607 T0 644 Z' fill='%23ffffff' opacity='0.65'/%3E%3Cpath d='M180 715 Q680 680 1180 722 T1600 710 L1600 732 Q1180 744 680 702 T180 734 Z' fill='%23ffffff' opacity='0.35'/%3E%3Cg fill='%231d5c46' opacity='0.78'%3E%3Cpath d='M155 645 Q148 450 105 325 Q162 380 185 450 Q212 355 275 315 Q215 395 202 460 Q258 400 320 405 Q242 440 204 488 L192 645 Z'/%3E%3Cpath d='M1430 645 Q1423 465 1385 350 Q1435 400 1456 465 Q1480 378 1538 342 Q1485 415 1472 475 Q1522 420 1578 425 Q1508 456 1474 500 L1464 645 Z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    * { box-sizing: border-box; }
+
+    body.bg-praia {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #9ad8ec;
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(16, 98, 126, 0.28) 100%), var(--fundo-praia-svg);
+      background-size: cover;
+      background-position: center center;
+      background-attachment: fixed;
+      color: var(--texto-escuro);
+      min-height: 100vh;
+    }
+
+    .overlay-praia {
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .topo-quiosque {
+      max-width: 1180px;
+      margin: 0 auto 16px;
+      background: var(--vidro-claro);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid var(--borda-espelho);
+      box-shadow: var(--sombra-espelho);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .marca-quiosque {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid var(--areia-ouro);
+      color: var(--azul-mar);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 21px;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(11, 43, 60, 0.14);
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .topo-quiosque h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      color: var(--texto-escuro);
+    }
+
+    .topo-quiosque p {
+      margin: 4px 0 0;
+      color: var(--texto-suave);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .banner-bloqueio {
+      max-width: 1180px;
+      margin: 0 auto 16px;
+      background: rgba(201, 59, 59, 0.92);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: var(--sombra-espelho);
+    }
+
+    .controles-topo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .selo-mesa-cliente {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--borda-espelho);
+      padding: 0 14px;
+      height: 42px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--texto-escuro);
+    }
+
+    select, input, textarea {
+      border-radius: 9px;
+      border: 1px solid rgba(14, 107, 136, 0.28);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--texto-escuro);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    select, input {
+      height: 38px;
+      padding: 0 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 125px;
+      padding: 10px 12px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    input[type="checkbox"], input[type="radio"] {
+      width: auto;
+      height: auto;
+      accent-color: var(--azul-mar);
+    }
+
+    .btn {
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(10px);
+      color: var(--texto-escuro);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(11, 43, 60, 0.08);
+      text-decoration: none;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.92); }
+
+    .btn-principal {
+      background: rgba(25, 135, 84, 0.9);
+      border-color: rgba(255, 255, 255, 0.5);
+      color: #ffffff;
+    }
+
+    .btn-principal:hover { background: rgba(25, 135, 84, 1); }
+
+    .btn-destaque {
+      background: rgba(227, 155, 24, 0.92);
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #092331;
+    }
+
+    .btn-destaque:hover { background: rgba(227, 155, 24, 1); }
+
+    .btn-admin-topo {
+      background: rgba(14, 107, 136, 0.88);
+      border-color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
+    }
+
+    .btn-perigo {
+      background: rgba(201, 59, 59, 0.9);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-cheio { width: 100%; }
+
+    .container-principal {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .painel-ativo { display: block; }
+    .painel-oculto { display: none; }
+
+    .cartao-bloco {
+      background: var(--vidro-card);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      border: 1px solid var(--borda-espelho);
+      box-shadow: var(--sombra-espelho);
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+
+    .cartao-bloco h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      color: var(--texto-escuro);
+    }
+
+    .cartao-bloco h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--texto-escuro);
+    }
+
+    .barra-categorias {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-cat {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--texto-escuro);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .chip-cat.ativo {
+      background: var(--areia-ouro);
+      color: #092331;
+      border-color: #ffffff;
+    }
+
+    .grade-conteudo {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grade-conteudo { grid-template-columns: 1fr; }
+    }
+
+    .coluna-cardapio {
+      background: var(--vidro-card);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      border: 1px solid var(--borda-espelho);
+      box-shadow: var(--sombra-espelho);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+
+    .coluna-cardapio h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      color: var(--texto-escuro);
+    }
+
+    .lista-itens {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .item-cardapio {
+      background: var(--vidro-item);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(11, 43, 60, 0.07);
+    }
+
+    .item-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .item-nome { font-weight: 800; font-size: 15px; color: var(--texto-escuro); }
+    .item-cat { font-size: 12px; color: var(--texto-suave); margin-top: 2px; font-weight: 600; }
+    .item-preco { font-weight: 900; color: #9c6200; white-space: nowrap; }
+
+    .lista-simples {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .linha-lista {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--texto-escuro);
+      flex-wrap: wrap;
+    }
+
+    .linha-cancelada {
+      background: rgba(255, 226, 226, 0.78);
+      border-color: rgba(201, 59, 59, 0.35);
+      opacity: 0.85;
+    }
+
+    .texto-cancelado {
+      text-decoration: line-through;
+      color: #8f2424;
+    }
+
+    .selo-cancelado {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(201, 59, 59, 0.16);
+      color: #9e1c1c;
+      font-size: 11px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .selo-acao {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .selo-atualizar {
+      background: rgba(227, 155, 24, 0.24);
+      color: #7a4c00;
+    }
+
+    .selo-novo {
+      background: rgba(25, 135, 84, 0.18);
+      color: #125e3a;
+    }
+
+    .barra-status-mesa {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .badge-tempo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+    }
+
+    .badge-verde {
+      background: #147a49;
+      color: #ffffff;
+    }
+
+    .badge-amarelo {
+      background: #f59f00;
+      color: #0b2230;
+    }
+
+    .badge-vermelho {
+      background: #d91e2a;
+      color: #ffffff;
+    }
+
+    .badge-neutro {
+      background: rgba(14, 107, 136, 0.16);
+      color: var(--texto-escuro);
+    }
+
+    .total-comanda {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid rgba(14, 107, 136, 0.22);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .total-comanda strong { color: #9c6200; font-size: 18px; }
+
+    .resumo-financeiro-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-resumo {
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .card-resumo span {
+      display: block;
+      font-size: 12px;
+      color: var(--texto-suave);
+      font-weight: 700;
+    }
+
+    .card-resumo strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 18px;
+      color: var(--texto-escuro);
+    }
+
+    .box-balanco-circular {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .balanco-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .balanco-corpo {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .balanco-corpo {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    .rosca-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rosca-centro {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 28px;
+    }
+
+    .rosca-centro strong {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--texto-escuro);
+      line-height: 1.15;
+    }
+
+    .rosca-centro span {
+      margin-top: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--texto-suave);
+    }
+
+    .legenda-rosca-lista {
+      width: 100%;
+      display: grid;
+      gap: 10px;
+    }
+
+    .legenda-rosca-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--texto-escuro);
+    }
+
+    .cor-legenda {
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      align-items: center;
+    }
+
+    .form-linha {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .dica-transparencia {
+      color: var(--texto-suave);
+      font-size: 13px;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .box-foto-cardapio {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(14, 107, 136, 0.24);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .foto-preview-box {
+      width: 150px;
+      height: 110px;
+      border-radius: 10px;
+      background: rgba(240, 248, 252, 0.95);
+      border: 1px dashed var(--azul-mar);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      text-align: center;
+      padding: 6px;
+      font-size: 12px;
+      color: var(--texto-suave);
+      font-weight: 700;
+    }
+
+    .foto-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .box-qr {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px dashed var(--azul-mar);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .qr-visual-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      flex: 1 1 320px;
+    }
+
+    .qr-quadro {
+      width: 184px;
+      height: 184px;
+      background: #ffffff;
+      border: 1px solid rgba(14, 107, 136, 0.25);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .qr-quadro img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 36, 52, 0.55);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9998;
+    }
+
+    .modal-backdrop.aberto { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(248, 252, 255, 0.94);
+      border: 1px solid #ffffff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(7, 34, 48, 0.28);
+    }
+
+    .aviso-toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--azul-mar);
+      color: var(--texto-escuro);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 9999;
+      display: none;
+      box-shadow: var(--sombra-espelho);
+    }
+
+    .aviso-toast.visivel { display: block; }
+  </style>
 </head>
 <body class="bg-praia">
   <div class="overlay-praia">
     <header class="topo-quiosque">
       <div class="marca-quiosque">
-        <div id="logo-quiosque-box" class="logo-box"></div>
+        <div id="logo-quiosque-box" class="logo-box">
+          <span id="sigla-quiosque">QB</span>
+        </div>
         <div>
           <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
           <p id="subtitulo-quiosque">Cardápio digital e comanda compartilhada da mesa</p>
@@ -20,7 +725,7 @@
       </div>
 
       <div class="controles-topo">
-        <div class="selo-mesa">
+        <div id="selo-mesa-cliente" class="selo-mesa-cliente">
           <span id="label-mesa-topo">Mesa 01</span>
         </div>
 
@@ -31,15 +736,18 @@
         <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
           Painel do Quiosque
         </button>
+
+        <button type="button" id="btn-admin-topo" class="btn btn-admin-topo">
+          Admin Geral
+        </button>
       </div>
     </header>
 
     <div id="banner-servico-bloqueado" class="banner-bloqueio painel-oculto" role="alert">
-      Serviço temporariamente suspenso por pendência de renovação.
+      Serviço temporariamente bloqueado/suspenso por pendência de pagamento do ciclo mensal.
     </div>
 
     <main class="container-principal">
-      <!-- VISÃO DO CLIENTE (QR CODE / MESA) -->
       <section id="visao-cliente" class="painel-ativo">
         <div class="cartao-bloco">
           <h2>Categorias</h2>
@@ -56,7 +764,7 @@
             <div class="cartao-bloco">
               <h2>Meu Pedido Atual</h2>
               <div id="carrinho-cliente" class="lista-simples"></div>
-              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio" style="margin-top: 10px;">
+              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio">
                 Enviar Pedido para a Comanda da Mesa
               </button>
             </div>
@@ -73,43 +781,27 @@
         </div>
       </section>
 
-      <!-- VISÃO DO QUIOSQUE / ATENDENTE / DONO -->
       <section id="visao-quiosque" class="painel-oculto">
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
             <h2 style="margin: 0;">Controle de Mesa e Comanda (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
             <div class="form-linha">
-              <label for="seletor-mesa" style="font-size: 0.85rem; font-weight: 800;">Mesa:</label>
-              <select id="seletor-mesa"></select>
-              <input type="number" id="input-mesa-manual" min="1" max="500" placeholder="Nº mesa" style="width: 96px;" />
-              <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Ver Cardápio</button>
-              <button type="button" id="btn-limpar-comanda" class="btn btn-perigo btn-sm">Fechar / Limpar Comanda</button>
+              <label for="seletor-mesa" style="font-size: 13px; font-weight: 800;">Mesa:</label>
+              <select id="seletor-mesa" style="height: 32px;"></select>
+              <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 96px; height: 32px;" title="Atendente/quiosque: digite o número da mesa manualmente" />
+              <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
+              <button type="button" id="btn-fechar-comanda-mesa" class="btn btn-perigo btn-sm">Fechar / Arquivar Comanda</button>
             </div>
           </div>
 
-          <div class="resumo-grid" style="margin-top: 14px;">
-            <div class="card-resumo">
-              <span>Mesas em Uso Agora</span>
-              <strong id="info-mesas-em-uso">0</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Cota Base do Plano</span>
-              <strong id="info-cota-base-mesas">100 mesas disponíveis</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Excedente Pontual Calculado</span>
-              <strong id="info-excedente-pontual">0 extra (R$ 0,00)</strong>
-            </div>
+          <div class="barra-status-mesa">
+            <span id="badge-tempo-mesa" class="badge-tempo badge-neutro">Mesa sem consumo ativo</span>
+            <span class="dica-transparencia">
+              🟢 Recente • 🟡 Atenção • 🔴 1h+ sem pedir (visível apenas para o quiosque)
+            </span>
           </div>
 
-          <div class="form-linha" style="margin-bottom: 12px;">
-            <button type="button" id="btn-solicitar-mais-mesas" class="btn btn-destaque btn-sm">
-              Solicitar Mais Mesas (Ocasião Pontual)
-            </button>
-            <span id="resumo-solicitacao-mesas" class="dica-transparencia"></span>
-          </div>
-
-          <div id="comanda-quiosque-lista" class="lista-simples"></div>
+          <div id="comanda-quiosque-lista" class="lista-simples" style="margin-top: 12px;"></div>
           <div class="total-comanda">
             <span>Total da Mesa:</span>
             <strong id="comanda-quiosque-total">R$ 0,00</strong>
@@ -126,68 +818,61 @@
           </form>
         </div>
 
-        <div class="cartao-bloco">
-          <h2>Cardápio e Categorias</h2>
-          <form id="form-nova-categoria" class="form-linha" style="margin-bottom: 12px;">
+        <div id="bloco-cardapio-quiosque" class="cartao-bloco">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <h2 style="margin: 0;">Cardápio, Foto do Físico e Categorias</h2>
+            <button type="button" id="btn-foto-cardapio-fisico" class="btn btn-destaque">
+              Fotografar / Anexar Cardápio Físico
+            </button>
+            <input type="file" id="input-foto-cardapio-fisico" accept="image/*" capture="environment" style="display: none;" />
+          </div>
+
+          <p class="dica-transparencia" style="margin: 0 0 12px;">
+            Use o botão ao lado para tirar ou anexar a foto do cardápio físico e formular/atualizar os itens sem duplicar o que já existe.
+          </p>
+
+          <form id="form-nova-categoria" class="form-linha">
             <input type="text" id="input-nome-categoria" placeholder="Nova categoria (ex.: Sobremesas)" required />
             <button type="submit" class="btn">Adicionar Categoria</button>
           </form>
-          <div id="lista-categorias-gestao" class="barra-categorias" style="margin-bottom: 14px;"></div>
+          <div id="lista-categorias-gestao" class="barra-categorias" style="margin-top: 10px;"></div>
+
+          <hr style="margin: 16px 0; border: none; border-top: 1px solid rgba(14, 107, 136, 0.2);" />
 
           <form id="form-novo-item" class="form-grid">
             <input type="text" id="input-nome-item" placeholder="Nome do item" required />
             <select id="select-cat-item"></select>
             <input type="number" id="input-preco-item" step="0.01" min="0.01" placeholder="Preço (R$)" required />
-            <select id="select-insumo-item">
-              <option value="">Sem vínculo de insumo</option>
-            </select>
-            <input type="number" id="input-baixa-insumo" step="0.1" min="0.1" value="1" placeholder="Baixa por venda" />
-            <button type="submit" class="btn btn-principal">Salvar Item</button>
+            <button type="submit" class="btn btn-principal">Adicionar / Atualizar Item</button>
           </form>
+
+          <div id="area-formulacao-cardapio" class="box-foto-cardapio" style="flex-direction: column; align-items: stretch;">
+            <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+              <div id="preview-foto-cardapio" class="foto-preview-box">
+                <span>Sem foto anexada</span>
+              </div>
+              <div style="flex: 1 1 240px;">
+                <strong style="font-size: 15px;">Formulação a partir do Cardápio Físico (Sem Duplicar)</strong>
+                <p class="dica-transparencia" style="margin: 4px 0 0;">
+                  Formato por linha: <code>Categoria;Nome do Item;Preço</code> (ex.: <code>Bebidas;Água de Coco Gelada;15.00</code>). Se o item já existir, o preço é atualizado; se não existir, é criado.
+                </p>
+              </div>
+            </div>
+
+            <textarea id="textarea-linhas-cardapio" placeholder="Bebidas;Água de Coco Gelada;15.00&#10;Porções;Camarão Alho e Óleo;68.00"></textarea>
+
+            <div class="form-linha">
+              <button type="button" id="btn-pre-visualizar-lote" class="btn btn-sm">Conferir Prévia</button>
+              <button type="button" id="btn-aplicar-lote-sem-duplicar" class="btn btn-principal btn-sm">
+                Aplicar ao Cardápio (Sem Duplicar)
+              </button>
+              <button type="button" id="btn-limpar-foto-lote" class="btn btn-sm">Limpar Foto</button>
+            </div>
+
+            <div id="previa-lote-cardapio" class="lista-simples" style="margin-bottom: 0;"></div>
+          </div>
 
           <div id="lista-gestao-cardapio" class="lista-simples" style="margin-top: 14px;"></div>
-        </div>
-
-        <!-- MÓDULO DE INSUMOS (PRÉ-LISTA + MANUAL + BAIXA AUTOMÁTICA + 2 GRÁFICOS) -->
-        <div class="cartao-bloco">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <div>
-              <h2 style="margin: 0;">Controle de Insumos (Bebidas e Ingredientes de Porções)</h2>
-              <p class="dica-transparencia" style="margin-top: 3px;">
-                Baixa automática a cada venda confirmada, reposição rápida e ajuste direto de saldo.
-              </p>
-            </div>
-            <button type="button" id="btn-carregar-prelista-insumos" class="btn btn-destaque btn-sm">
-              Carregar Pré-Lista Padrão
-            </button>
-          </div>
-
-          <form id="form-novo-insumo" class="form-grid" style="margin-top: 12px;">
-            <input type="text" id="input-nome-insumo" placeholder="Insumo (ex.: Heineken, Camarão)" required />
-            <select id="select-cat-insumo">
-              <option value="Cervejas">Cervejas</option>
-              <option value="Refrigerantes">Refrigerantes</option>
-              <option value="Ingredientes de Porções">Ingredientes de Porções</option>
-              <option value="Outros">Outros</option>
-            </select>
-            <input type="text" id="input-unidade-insumo" value="un" placeholder="Unidade (un, kg, cx)" required />
-            <input type="number" id="input-saldo-insumo" step="0.1" min="0" value="0" placeholder="Saldo inicial" required />
-            <input type="number" id="input-minimo-insumo" step="0.1" min="0" value="5" placeholder="Estoque mínimo" required />
-            <button type="submit" class="btn btn-principal">Adicionar Insumo</button>
-          </form>
-
-          <div class="graficos-insumos-grid">
-            <div class="box-grafico">
-              <h3>Gráfico 1 — Saldo Atual vs. Estoque Mínimo</h3>
-              <div id="grafico-saldo-minimo"></div>
-            </div>
-            <div class="box-grafico">
-              <h3>Gráfico 2 — Saída / Consumo no Período</h3>
-              <div id="grafico-consumo-periodo"></div>
-            </div>
-          </div>
-
-          <div id="lista-insumos-gestao" class="lista-simples"></div>
         </div>
 
         <div class="cartao-bloco">
@@ -202,101 +887,177 @@
 
         <div class="cartao-bloco">
           <h2>QR Code Único do Estabelecimento</h2>
+          <p class="dica-transparencia" style="margin: 0 0 10px;">
+            Este QR Code abre apenas o cardápio e a comanda compartilhada; a troca/digitação manual da mesa fica exclusiva ao quiosque/atendente.
+          </p>
+          <div class="form-grid" style="margin-bottom: 10px;">
+            <input type="text" id="input-slug-link" placeholder="ID / slug da loja (ex.: quiosque-sol)" />
+            <button type="button" id="btn-gerar-link-estab" class="btn btn-destaque">Gerar QR Code da Loja</button>
+          </div>
           <div id="box-qr-central" class="box-qr"></div>
         </div>
 
-        <!-- FINANCEIRO DO PROPRIETÁRIO (ACESSO POR PIN) -->
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
             <div>
-              <h2 style="margin: 0;">Financeiro do Proprietário</h2>
-              <p class="dica-transparencia" style="margin-top: 3px;">
-                Acesso restrito por PIN para faturamento, despesas e fechamento.
+              <h2 style="margin: 0;">Financeiro do Proprietário (ADM Titular)</h2>
+              <p class="dica-transparencia" style="margin: 4px 0 0;">
+                Acesso exclusivo do ADM Titular por PIN. Comandas fechadas ficam arquivadas no balanço do dia até o encerramento do expediente.
               </p>
             </div>
             <div id="acoes-pin-dono" class="form-linha">
-              <input type="password" id="input-pin-dono-login" placeholder="PIN do Dono" style="max-width: 160px;" />
+              <input type="password" id="input-pin-dono-login" placeholder="PIN do ADM Titular (padrão: 0000)" style="max-width: 240px;" />
               <button type="button" id="btn-abrir-financeiro-dono" class="btn btn-destaque btn-sm">Acessar Financeiro</button>
             </div>
           </div>
 
           <div id="area-financeiro-dono" class="painel-oculto" style="margin-top: 14px;">
-            <div class="resumo-grid">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+              <div class="form-linha">
+                <input type="text" id="input-novo-pin-dono" placeholder="Alterar PIN do ADM Titular" style="max-width: 200px;" />
+                <button type="button" id="btn-salvar-pin-dono" class="btn btn-sm">Salvar PIN</button>
+                <span id="status-pin-dono" class="dica-transparencia"></span>
+              </div>
+              <button type="button" id="btn-bloquear-financeiro-dono" class="btn btn-perigo btn-sm">Bloquear Financeiro</button>
+            </div>
+
+            <div class="resumo-financeiro-grid">
               <div class="card-resumo">
                 <span>Faturamento Bruto (Expediente)</span>
                 <strong id="fin-faturamento-bruto">R$ 0,00</strong>
               </div>
               <div class="card-resumo">
                 <span>Total de Despesas</span>
-                <strong id="fin-total-despesas" style="color: var(--erro-perigo);">R$ 0,00</strong>
+                <strong id="fin-total-despesas" style="color: var(--vermelho-acao);">R$ 0,00</strong>
               </div>
               <div class="card-resumo">
-                <span>Saldo Líquido</span>
-                <strong id="fin-saldo-liquido" style="color: var(--verde-ok);">R$ 0,00</strong>
+                <span>Saldo Líquido do Expediente</span>
+                <strong id="fin-saldo-liquido" style="color: var(--verde-acao);">R$ 0,00</strong>
               </div>
             </div>
 
+            <div id="bloco-balanco-circular" class="box-balanco-circular">
+              <div class="balanco-topo">
+                <div>
+                  <h3 style="margin: 0;">Balanço Diário por Categoria</h3>
+                  <span class="dica-transparencia">Percentual e valor das vendas ativas do dia por ramificação do cardápio.</span>
+                </div>
+                <button type="button" id="btn-alternar-grafico-balanco" class="btn btn-sm">
+                  Ocultar Gráfico
+                </button>
+              </div>
+
+              <div id="conteudo-grafico-balanco" class="balanco-corpo">
+                <div class="rosca-wrap">
+                  <svg id="svg-rosca-balanco" width="220" height="220" viewBox="0 0 220 220" aria-label="Gráfico circular do balanço diário por categoria"></svg>
+                  <div class="rosca-centro">
+                    <strong id="rosca-valor-centro">R$ 0,00</strong>
+                    <span>Total do Dia</span>
+                  </div>
+                </div>
+                <div id="legenda-rosca-balanco" class="legenda-rosca-lista"></div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <h3>Comandas Fechadas Arquivadas no Expediente (ADM Titular)</h3>
+              <div id="lista-comandas-fechadas-dia" class="lista-simples"></div>
+            </div>
+
             <form id="form-nova-despesa" class="form-grid" style="margin-bottom: 12px;">
-              <input type="text" id="input-desc-despesa" placeholder="Descrição da despesa" required />
+              <input type="text" id="input-desc-despesa" placeholder="Descrição da despesa (ex.: Gelo, Reposição)" required />
               <input type="number" id="input-valor-despesa" step="0.01" min="0.01" placeholder="Valor (R$)" required />
               <button type="submit" class="btn btn-perigo">Registrar Despesa</button>
             </form>
 
             <div id="lista-despesas-dono" class="lista-simples"></div>
 
-            <div style="margin-top: 12px;">
+            <div class="form-linha" style="margin-top: 12px; justify-content: space-between;">
               <button type="button" id="btn-encerrar-expediente" class="btn btn-principal">
                 Encerrar Expediente e Salvar Fechamento
               </button>
             </div>
 
-            <div style="margin-top: 14px;">
+            <div style="margin-top: 16px;">
               <h3>Histórico de Fechamentos</h3>
               <div id="lista-fechamentos-dono" class="lista-simples"></div>
             </div>
           </div>
         </div>
 
-        <!-- ÁREA EXCLUSIVA DO ADM GERAL (SEM BOTÃO NO TOPO) -->
         <div id="secao-admin-geral" class="cartao-bloco painel-oculto">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 0;">ADM Geral — Estabelecimentos, Renovação e Excedente de Mesas</h2>
-            <button type="button" id="btn-sair-admin" class="btn btn-perigo btn-sm">Sair do ADM Geral</button>
+            <h2 style="margin: 0;">Admin Geral — Ciclos, Bloqueio, Lojas, Mesas e PIN</h2>
+            <button type="button" id="btn-bloquear-admin" class="btn btn-perigo btn-sm">Bloquear / Sair do Admin</button>
           </div>
 
-          <div id="area-identidade-admin" style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+          <div id="area-identidade-admin" style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
               <strong id="label-estab-ativo">Estabelecimento: quiosque-beira-mar</strong>
               <button type="button" id="btn-atualizar-lista-estab" class="btn btn-sm">Atualizar Lista</button>
             </div>
 
             <div class="form-grid">
-              <label class="campo">ID da Loja
-                <input type="text" id="input-id-estabelecimento" placeholder="ex.: quiosque-sol" />
-              </label>
-              <label class="campo">Nome do Quiosque
-                <input type="text" id="input-nome-quiosque" placeholder="Nome do quiosque" />
-              </label>
-              <label class="campo">Valor por Mesa Extra (R$)
-                <input type="number" id="input-valor-mesa-extra" step="0.50" min="0" value="3.00" />
-              </label>
-              <label class="campo">Data de Renovação
-                <input type="date" id="input-data-renovacao" />
-              </label>
-              <label class="campo">Status
-                <select id="select-status-assinatura">
-                  <option value="ativo">Ativo</option>
-                  <option value="inativo">Suspenso / Inativo</option>
-                </select>
-              </label>
+              <input type="text" id="input-id-estabelecimento" placeholder="ID do estabelecimento (ex.: quiosque-sol)" />
+              <input type="text" id="input-nome-quiosque" placeholder="Nome do quiosque" />
+              <input type="url" id="input-url-logo" placeholder="URL do logo (opcional)" />
+              <input type="url" id="input-url-praia" placeholder="URL da foto de praia (opcional)" />
+              <label>Mesas (1 a 200): <input type="number" id="input-qtd-mesas" min="1" max="200" value="100" /></label>
+              <label>Alterar PIN Admin Geral: <input type="text" id="input-novo-pin-admin" placeholder="Novo PIN Admin" /></label>
+              <select id="select-plano-admin">
+                <option value="Starter">Starter</option>
+                <option value="Profissional">Profissional</option>
+                <option value="Empresarial">Empresarial</option>
+              </select>
+              <select id="select-status-assinatura">
+                <option value="ativo">Ativo</option>
+                <option value="inativo">Inativo / Suspenso</option>
+              </select>
+              <label>Renovação ciclo mensal: <input type="date" id="input-data-renovacao" /></label>
+            </div>
+
+            <div class="form-linha">
+              <button type="button" id="btn-salvar-pin-rapido" class="btn btn-destaque btn-sm">
+                Salvar Novo PIN Admin Geral
+              </button>
+              <span id="status-pin-atual" class="dica-transparencia"></span>
+            </div>
+
+            <div class="cartao-bloco" style="margin-top: 4px; background: rgba(255, 255, 255, 0.78);">
+              <h3>Montador de Plano Mensal e Vouchers</h3>
+              <div class="form-grid">
+                <label>Essencial base (R$): <input type="number" id="val-essencial" min="0" step="1" value="69" /></label>
+                <label>Adicional Comanda (R$): <input type="number" id="val-comanda" min="0" step="1" value="45" /></label>
+                <label>Adicional Completo (R$): <input type="number" id="val-completo" min="0" step="1" value="48" /></label>
+              </div>
+
+              <div style="display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0;">
+                <label><input type="radio" name="planoSelecionado" value="essencial" checked /> Essencial (<span id="preco-essencial">R$ 69,00</span>)</label>
+                <label><input type="radio" name="planoSelecionado" value="comanda" /> Comanda na Mesa (<span id="preco-comanda">R$ 114,00</span>)</label>
+                <label><input type="radio" name="planoSelecionado" value="completo" /> Completo (<span id="preco-completo">R$ 162,00</span>)</label>
+              </div>
+
+              <div class="form-grid">
+                <label>Indicações válidas: <input type="number" id="qtd-indicacoes-adm" min="0" value="0" /></label>
+                <label><input type="checkbox" id="voucher-fidelidade-adm" /> Voucher Fidelidade (1 mês grátis)</label>
+              </div>
+
+              <div style="margin-top: 10px;">
+                <p class="dica-transparencia" style="margin: 0;">
+                  Plano selecionado: <strong id="nome-plano-resumo">Essencial</strong> •
+                  Mensalidade: <strong id="valor-plano-resumo">R$ 69,00</strong> •
+                  Meses grátis: <strong id="meses-gratis-resumo">0 mês(es)</strong> •
+                  Economia: <strong id="economia-voucher-resumo">R$ 0,00</strong>
+                </p>
+              </div>
             </div>
 
             <button type="button" id="btn-salvar-identidade" class="btn btn-principal btn-cheio">
-              Salvar Estabelecimento e Parâmetros
+              Salvar Estabelecimento, Ciclo e Plano
             </button>
 
             <div>
-              <h3>Quiosques Cadastrados e Consolidado para Renovação</h3>
+              <h3>Quiosques Cadastrados — Contagem do Ciclo e Controle de Pagamento</h3>
               <div id="lista-estabelecimentos-admin" class="lista-simples"></div>
             </div>
           </div>
@@ -305,33 +1066,1628 @@
     </main>
   </div>
 
-  <!-- MODAL DE LOGIN RESTRITO (ADM GERAL / QUIOSQUE) -->
   <div id="modal-login-admin" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box">
-      <h3 id="titulo-modal-acesso" style="margin-bottom: 8px;">Acesso Restrito</h3>
-      <p id="texto-modal-acesso" class="dica-transparencia" style="margin-bottom: 12px;">
-        Entre com sua conta administrativa ou informe o PIN de acesso.
+      <h3 id="titulo-modal-acesso" style="margin: 0 0 8px;">Acesso Restrito — Admin Geral</h3>
+      <p id="texto-modal-acesso" class="dica-transparencia" style="margin: 0 0 12px;">
+        Área exclusiva do administrador geral. Digite o PIN para abrir as configurações.
       </p>
-
       <div class="form-grid" style="grid-template-columns: 1fr;">
-        <input type="email" id="input-email-admin" placeholder="E-mail (opcional)" />
-        <input type="password" id="input-senha-admin" placeholder="Senha ou PIN de acesso" />
+        <input type="password" id="input-pin-modal" placeholder="Digite o PIN" />
       </div>
-
-      <div id="erro-pin-modal" class="dica-transparencia" style="color: var(--erro-perigo); margin-top: 8px;"></div>
-
-      <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; flex-wrap: wrap;">
-        <button type="button" id="btn-entrar-google" class="btn btn-destaque btn-sm">Entrar com Google</button>
-        <div style="display: flex; gap: 8px;">
-          <button type="button" id="btn-cancelar-pin-modal" class="btn btn-sm">Cancelar</button>
-          <button type="button" id="btn-confirmar-pin-modal" class="btn btn-principal btn-sm">Entrar</button>
-        </div>
+      <div id="erro-pin-modal" class="dica-transparencia" style="color: var(--vermelho-acao); margin-top: 8px;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+        <button type="button" id="btn-cancelar-pin-modal" class="btn btn-sm">Cancelar</button>
+        <button type="button" id="btn-confirmar-pin-modal" class="btn btn-principal btn-sm">Entrar</button>
       </div>
     </div>
   </div>
 
   <div id="aviso-toast" class="aviso-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./app.js"></script>
+  <script>
+    (() => {
+      const STORAGE_KEY = "qb_sistema_espelhado_v14";
+      const CORES_BALANCO = ["#66a8f7", "#ffa426", "#6fd683", "#f06565", "#4cc9b0", "#b185db"];
+
+      function dataMaisDias(dias) {
+        const d = new Date();
+        d.setDate(d.getDate() + dias);
+        return d.toISOString().slice(0, 10);
+      }
+
+      const estadoPadrao = {
+        idEstabelecimento: "quiosque-beira-mar",
+        nomeEstabelecimento: "Quiosque Beira Mar",
+        subtitulo: "Cardápio digital e comanda compartilhada da mesa",
+        urlLogo: "",
+        urlPraia: "",
+        fotoCardapioFisico: "",
+        graficoBalancoVisivel: true,
+        qtdMesas: 100,
+        mesaAtual: "Mesa 01",
+        pinAdmin: "1234",
+        pinDono: "0000",
+        adminAutenticado: false,
+        quiosqueAutenticado: false,
+        financeiroLiberado: false,
+        planoAdmin: "Profissional",
+        statusAssinatura: "ativo",
+        dataRenovacao: dataMaisDias(30),
+        valoresPlano: { essencial: 69, comanda: 45, completo: 48 },
+        planoRadio: "essencial",
+        qtdIndicacoes: 0,
+        voucherFidelidade: false,
+        categorias: ["Bebidas", "Coquetéis", "Porções", "Lanches"],
+        cardapio: [
+          { id: 1, nome: "Água de Coco Gelada", categoria: "Bebidas", preco: 10 },
+          { id: 2, nome: "Cerveja Long Neck", categoria: "Bebidas", preco: 14 },
+          { id: 3, nome: "Caipirinha de Limão", categoria: "Coquetéis", preco: 24 },
+          { id: 4, nome: "Batata Frita Especial", categoria: "Porções", preco: 32 },
+          { id: 5, nome: "Isca de Peixe", categoria: "Porções", preco: 48 },
+          { id: 6, nome: "X-Burger da Praia", categoria: "Lanches", preco: 28 }
+        ],
+        colaboradores: [
+          { nome: "Carlos", funcao: "Garçom" },
+          { nome: "Marina", funcao: "Caixa / Atendimento" }
+        ],
+        carrinhos: {},
+        comandas: {},
+        comandasFechadasExpediente: [],
+        despesas: [],
+        fechamentos: [],
+        estabelecimentos: [
+          {
+            id: "quiosque-beira-mar",
+            nome: "Quiosque Beira Mar",
+            plano: "Profissional",
+            status: "ativo",
+            mesas: 100,
+            dataRenovacao: dataMaisDias(30)
+          }
+        ]
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const lojaParam = params.get("loja");
+      const mesaParam = params.get("mesa");
+      const modoParam = params.get("modo");
+      const acessoClienteRestrito = Boolean(lojaParam) && modoParam !== "quiosque";
+
+      function normalizarChaveItem(nome) {
+        return String(nome || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function gerarUrlImagemQr(urlTexto) {
+        const encoded = encodeURIComponent(String(urlTexto || ""));
+        return `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=16&data=${encoded}`;
+      }
+
+      function normalizarMesa(valorMesa) {
+        const raw = String(valorMesa || "").trim();
+        if (!raw) return "Mesa 01";
+        if (/^mesa\s+\d+$/i.test(raw)) {
+          const num = parseInt(raw.replace(/\D+/g, ""), 10);
+          return `Mesa ${String(Math.max(1, num || 1)).padStart(2, "0")}`;
+        }
+        if (/^\d+$/.test(raw)) {
+          return `Mesa ${String(Math.max(1, parseInt(raw, 10) || 1)).padStart(2, "0")}`;
+        }
+        return raw;
+      }
+
+      function gerarSigla(nome) {
+        const palavras = String(nome || "")
+          .trim()
+          .split(/\s+/)
+          .filter((p) => p.length > 1 && !["da", "de", "do", "das", "dos", "e"].includes(p.toLowerCase()));
+        if (palavras.length >= 2) {
+          return (palavras[0][0] + palavras[1][0]).toUpperCase();
+        }
+        if (palavras.length === 1) {
+          return palavras[0].slice(0, 2).toUpperCase();
+        }
+        return "QB";
+      }
+
+      function calcularTextoCiclo(dataIso) {
+        if (!dataIso) return "Sem data de renovação definida";
+        const partes = dataIso.split("-");
+        if (partes.length !== 3) return `Renova em ${dataIso}`;
+        const alvo = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+        const agora = new Date();
+        const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+        const diffDias = Math.round((alvo - hoje) / (1000 * 60 * 60 * 24));
+        if (diffDias > 1) return `Renova em ${diffDias} dias (${dataIso})`;
+        if (diffDias === 1) return `Renova amanhã (${dataIso})`;
+        if (diffDias === 0) return `Renova hoje (${dataIso})`;
+        return `Vencido há ${Math.abs(diffDias)} dia(s) (${dataIso})`;
+      }
+
+      function formatarDuracaoCurta(ms) {
+        const totalMin = Math.max(0, Math.floor(Number(ms || 0) / 60000));
+        if (totalMin < 60) return `${totalMin}m`;
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return m > 0 ? `${h}h${String(m).padStart(2, "0")}m` : `${h}h`;
+      }
+
+      function formatarHoraCurta(ts) {
+        if (!ts) return "--:--";
+        return new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function carregar() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          const merged = {
+            ...estadoPadrao,
+            ...(raw || {}),
+            valoresPlano: { ...estadoPadrao.valoresPlano, ...((raw && raw.valoresPlano) || {}) },
+            categorias: Array.isArray(raw && raw.categorias) && raw.categorias.length ? raw.categorias : estadoPadrao.categorias,
+            cardapio: Array.isArray(raw && raw.cardapio) && raw.cardapio.length ? raw.cardapio : estadoPadrao.cardapio,
+            colaboradores: Array.isArray(raw && raw.colaboradores) ? raw.colaboradores : estadoPadrao.colaboradores,
+            carrinhos: (raw && raw.carrinhos) || {},
+            comandas: (raw && raw.comandas) || {},
+            comandasFechadasExpediente: Array.isArray(raw && raw.comandasFechadasExpediente)
+              ? raw.comandasFechadasExpediente
+              : [],
+            despesas: Array.isArray(raw && raw.despesas) ? raw.despesas : [],
+            fechamentos: Array.isArray(raw && raw.fechamentos) ? raw.fechamentos : [],
+            estabelecimentos: Array.isArray(raw && raw.estabelecimentos) && raw.estabelecimentos.length
+              ? raw.estabelecimentos.map((e) => ({
+                  ...e,
+                  dataRenovacao: e.dataRenovacao || raw?.dataRenovacao || dataMaisDias(30),
+                  status: e.status || "ativo"
+                }))
+              : estadoPadrao.estabelecimentos
+          };
+          if (!raw || Number(raw.qtdMesas) === 10 || Number(raw.qtdMesas) === 5) {
+            merged.qtdMesas = 100;
+          }
+          if (typeof merged.graficoBalancoVisivel !== "boolean") {
+            merged.graficoBalancoVisivel = true;
+          }
+          if (acessoClienteRestrito) {
+            merged.adminAutenticado = false;
+            merged.quiosqueAutenticado = false;
+            merged.financeiroLiberado = false;
+          }
+          return merged;
+        } catch {
+          return { ...estadoPadrao };
+        }
+      }
+
+      let db = carregar();
+      let categoriaFiltro = "Todas";
+      let linkGeradoAtual = "";
+      let tipoLoginPendente = "admin";
+
+      function salvar() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch {
+          mostrarAviso("Aviso: limite de armazenamento local atingido (ex.: foto muito pesada).");
+        }
+      }
+
+      function servicoEstaBloqueado() {
+        return db.statusAssinatura === "inativo";
+      }
+
+      function mostrarAviso(msg) {
+        const toast = document.getElementById("aviso-toast");
+        toast.textContent = msg;
+        toast.classList.add("visivel");
+        clearTimeout(mostrarAviso._t);
+        mostrarAviso._t = setTimeout(() => toast.classList.remove("visivel"), 2800);
+      }
+
+      function moeda(v) {
+        return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function descobrirCategoriaItem(item) {
+        if (item && item.categoria) return item.categoria;
+        const encontrado = db.cardapio.find((c) => normalizarChaveItem(c.nome) === normalizarChaveItem(item && item.nome));
+        return (encontrado && encontrado.categoria) || "Outros";
+      }
+
+      function calcularFaturamentoBruto() {
+        let total = 0;
+
+        Object.values(db.comandas || {}).forEach((itensMesa) => {
+          if (!Array.isArray(itensMesa)) return;
+          itensMesa.forEach((item) => {
+            if (item.status !== "cancelado") {
+              total += Number(item.preco || 0) * Number(item.qtd || 1);
+            }
+          });
+        });
+
+        (db.comandasFechadasExpediente || []).forEach((reg) => {
+          total += Number(reg.total || 0);
+        });
+
+        return total;
+      }
+
+      function calcularTotalDespesas() {
+        return (db.despesas || []).reduce((acc, d) => acc + Number(d.valor || 0), 0);
+      }
+
+      function calcularBalancoPorCategoria() {
+        const mapa = new Map();
+        let totalGeral = 0;
+
+        function acumularItem(item) {
+          if (!item || item.status === "cancelado") return;
+          const valor = Number(item.preco || 0) * Number(item.qtd || 1);
+          if (!(valor > 0)) return;
+          const cat = descobrirCategoriaItem(item);
+          mapa.set(cat, (mapa.get(cat) || 0) + valor);
+          totalGeral += valor;
+        }
+
+        Object.values(db.comandas || {}).forEach((itensMesa) => {
+          if (!Array.isArray(itensMesa)) return;
+          itensMesa.forEach(acumularItem);
+        });
+
+        (db.comandasFechadasExpediente || []).forEach((reg) => {
+          if (!Array.isArray(reg.itens)) return;
+          reg.itens.forEach(acumularItem);
+        });
+
+        const entradas = Array.from(mapa.entries())
+          .map(([categoria, valor]) => ({ categoria, valor }))
+          .sort((a, b) => b.valor - a.valor);
+
+        if (!entradas.length || !(totalGeral > 0)) {
+          return { totalGeral: 0, fatias: [] };
+        }
+
+        const brutos = entradas.map((e, idx) => {
+          const exato = (e.valor / totalGeral) * 100;
+          const piso = Math.floor(exato);
+          return {
+            ...e,
+            cor: CORES_BALANCO[idx % CORES_BALANCO.length],
+            exato,
+            percentual: piso,
+            resto: exato - piso
+          };
+        });
+
+        const somaPct = brutos.reduce((acc, f) => acc + f.percentual, 0);
+        const faltam = 100 - somaPct;
+        const ordenadosPorResto = brutos.slice().sort((a, b) => b.resto - a.resto);
+        for (let i = 0; i < faltam && i < ordenadosPorResto.length; i++) {
+          ordenadosPorResto[i].percentual += 1;
+        }
+
+        return { totalGeral, fatias: brutos };
+      }
+
+      function pontoPolar(cx, cy, raio, anguloGraus) {
+        const rad = ((anguloGraus - 90) * Math.PI) / 180;
+        return {
+          x: cx + raio * Math.cos(rad),
+          y: cy + raio * Math.sin(rad)
+        };
+      }
+
+      function caminhoFatiaRosca(cx, cy, raioExterno, raioInterno, inicioGraus, fimGraus) {
+        const delta = fimGraus - inicioGraus;
+        if (delta >= 359.99) {
+          return [
+            `M ${cx} ${cy - raioExterno}`,
+            `A ${raioExterno} ${raioExterno} 0 1 1 ${cx} ${cy + raioExterno}`,
+            `A ${raioExterno} ${raioExterno} 0 1 1 ${cx} ${cy - raioExterno}`,
+            `M ${cx} ${cy - raioInterno}`,
+            `A ${raioInterno} ${raioInterno} 0 1 0 ${cx} ${cy + raioInterno}`,
+            `A ${raioInterno} ${raioInterno} 0 1 0 ${cx} ${cy - raioInterno}`,
+            "Z"
+          ].join(" ");
+        }
+
+        const p1 = pontoPolar(cx, cy, raioExterno, inicioGraus);
+        const p2 = pontoPolar(cx, cy, raioExterno, fimGraus);
+        const p3 = pontoPolar(cx, cy, raioInterno, fimGraus);
+        const p4 = pontoPolar(cx, cy, raioInterno, inicioGraus);
+        const arcoGrande = delta > 180 ? 1 : 0;
+
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${raioExterno} ${raioExterno} 0 ${arcoGrande} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+          `A ${raioInterno} ${raioInterno} 0 ${arcoGrande} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+          "Z"
+        ].join(" ");
+      }
+
+      function renderBalancoCircular() {
+        const btnToggle = document.getElementById("btn-alternar-grafico-balanco");
+        const corpo = document.getElementById("conteudo-grafico-balanco");
+        const svg = document.getElementById("svg-rosca-balanco");
+        const legenda = document.getElementById("legenda-rosca-balanco");
+        const centroValor = document.getElementById("rosca-valor-centro");
+
+        const visivel = Boolean(db.graficoBalancoVisivel);
+        btnToggle.textContent = visivel ? "Ocultar Gráfico" : "Ver Gráfico";
+        corpo.classList.toggle("painel-oculto", !visivel);
+        if (!visivel) return;
+
+        const { totalGeral, fatias } = calcularBalancoPorCategoria();
+        centroValor.textContent = moeda(totalGeral);
+
+        if (!fatias.length || !(totalGeral > 0)) {
+          svg.innerHTML = `<circle cx="110" cy="110" r="76" fill="none" stroke="rgba(14, 107, 136, 0.22)" stroke-width="36" />`;
+          legenda.innerHTML = `
+            <div class="legenda-rosca-item">
+              <span class="cor-legenda" style="background: rgba(14, 107, 136, 0.35);"></span>
+              <span>Sem vendas ativas lançadas hoje — 0% (${moeda(0)})</span>
+            </div>
+          `;
+          return;
+        }
+
+        let anguloAtual = 0;
+        svg.innerHTML = fatias
+          .map((f) => {
+            const proporcao = f.valor / totalGeral;
+            const proximoAngulo = anguloAtual + proporcao * 360;
+            const d = caminhoFatiaRosca(110, 110, 94, 58, anguloAtual, proximoAngulo);
+            anguloAtual = proximoAngulo;
+            return `<path d="${d}" fill="${f.cor}" stroke="rgba(255,255,255,0.75)" stroke-width="1.5" fill-rule="evenodd" />`;
+          })
+          .join("");
+
+        legenda.innerHTML = fatias
+          .map(
+            (f) => `
+              <div class="legenda-rosca-item">
+                <span class="cor-legenda" style="background: ${f.cor};"></span>
+                <span>${f.categoria} — ${f.percentual}% (${moeda(f.valor)})</span>
+              </div>
+            `
+          )
+          .join("");
+      }
+
+      function renderIndicadorTempoMesa() {
+        const badge = document.getElementById("badge-tempo-mesa");
+        if (!badge || acessoClienteRestrito) return;
+
+        const itens = (db.comandas[db.mesaAtual] || []).filter((x) => x.status !== "cancelado");
+        if (!itens.length) {
+          badge.className = "badge-tempo badge-neutro";
+          badge.textContent = `${db.mesaAtual}: sem consumo ativo`;
+          return;
+        }
+
+        const agora = Date.now();
+        const timestamps = itens
+          .map((x) => Number(x.criadoEm || 0))
+          .filter((t) => t > 0);
+
+        const primeiroTs = timestamps.length ? Math.min(...timestamps) : agora;
+        const ultimoTs = timestamps.length ? Math.max(...timestamps) : agora;
+
+        const abertaHa = formatarDuracaoCurta(agora - primeiroTs);
+        const semPedirHa = formatarDuracaoCurta(agora - ultimoTs);
+        const minSemPedir = Math.floor((agora - ultimoTs) / 60000);
+
+        let classeCor = "badge-verde";
+        let icone = "🟢";
+        if (minSemPedir >= 60) {
+          classeCor = "badge-vermelho";
+          icone = "🔴";
+        } else if (minSemPedir >= 30) {
+          classeCor = "badge-amarelo";
+          icone = "🟡";
+        }
+
+        badge.className = `badge-tempo ${classeCor}`;
+        badge.textContent = `${icone} Entrada ${formatarHoraCurta(primeiroTs)} (aberta ${abertaHa}) • Sem pedir há ${semPedirHa}`;
+      }
+
+      function renderFotoCardapioFisico() {
+        const box = document.getElementById("preview-foto-cardapio");
+        if (db.fotoCardapioFisico) {
+          box.innerHTML = `<img src="${db.fotoCardapioFisico}" alt="Foto do cardápio físico" />`;
+        } else {
+          box.innerHTML = `<span>Sem foto anexada</span>`;
+        }
+      }
+
+      function interpretarLinhasCardapio(textoRaw) {
+        const linhas = String(textoRaw || "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const parsed = [];
+        linhas.forEach((linha) => {
+          const partes = linha.split(/[;|]/).map((p) => p.trim());
+          let categoria = "";
+          let nome = "";
+          let precoStr = "";
+
+          if (partes.length >= 3) {
+            categoria = partes[0];
+            nome = partes[1];
+            precoStr = partes[2];
+          } else if (partes.length === 2) {
+            categoria = db.categorias[0] || "Geral";
+            nome = partes[0];
+            precoStr = partes[1];
+          } else {
+            return;
+          }
+
+          const precoLimpo = Number(
+            precoStr
+              .replace(/R\$/gi, "")
+              .replace(/\s+/g, "")
+              .replace(/\.(?=\d{3}(?:,|$))/g, "")
+              .replace(",", ".")
+          );
+
+          if (!nome || !(precoLimpo > 0)) return;
+          const catFinal = categoria || db.categorias[0] || "Geral";
+          const jaExiste = db.cardapio.some((x) => normalizarChaveItem(x.nome) === normalizarChaveItem(nome));
+          parsed.push({
+            categoria: catFinal,
+            nome,
+            preco: precoLimpo,
+            acao: jaExiste ? "atualizar" : "novo"
+          });
+        });
+        return parsed;
+      }
+
+      function renderPreviaLote() {
+        const texto = document.getElementById("textarea-linhas-cardapio").value;
+        const itens = interpretarLinhasCardapio(texto);
+        const box = document.getElementById("previa-lote-cardapio");
+
+        if (!itens.length) {
+          box.innerHTML = `<div class="linha-lista"><span>Nenhuma linha válida identificada. Use: Categoria;Nome do Item;Preço</span></div>`;
+          return itens;
+        }
+
+        box.innerHTML = itens
+          .map(
+            (it) => `
+              <div class="linha-lista">
+                <span>
+                  <strong>${it.nome}</strong> • ${it.categoria} (${moeda(it.preco)})
+                </span>
+                <span class="selo-acao ${it.acao === "atualizar" ? "selo-atualizar" : "selo-novo"}">
+                  ${it.acao === "atualizar" ? "Atualiza existente (sem duplicar)" : "Novo item"}
+                </span>
+              </div>
+            `
+          )
+          .join("");
+        return itens;
+      }
+
+      function aplicarLoteSemDuplicar() {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Apenas o quiosque autenticado pode alterar o cardápio.");
+          return;
+        }
+        const itens = renderPreviaLote();
+        if (!itens.length) {
+          mostrarAviso("Digite ou cole ao menos uma linha válida antes de aplicar.");
+          return;
+        }
+
+        let atualizados = 0;
+        let adicionados = 0;
+
+        itens.forEach((novo) => {
+          if (novo.categoria && !db.categorias.includes(novo.categoria)) {
+            db.categorias.push(novo.categoria);
+          }
+          const chave = normalizarChaveItem(novo.nome);
+          const idxExistente = db.cardapio.findIndex((x) => normalizarChaveItem(x.nome) === chave);
+          if (idxExistente >= 0) {
+            db.cardapio[idxExistente] = {
+              ...db.cardapio[idxExistente],
+              preco: novo.preco,
+              categoria: novo.categoria || db.cardapio[idxExistente].categoria
+            };
+            atualizados += 1;
+          } else {
+            db.cardapio.push({
+              id: Date.now() + adicionados + Math.floor(Math.random() * 1000),
+              nome: novo.nome,
+              categoria: novo.categoria || db.categorias[0] || "Geral",
+              preco: novo.preco
+            });
+            adicionados += 1;
+          }
+        });
+
+        salvar();
+        renderCategorias();
+        renderCardapio();
+        renderPreviaLote();
+        mostrarAviso(`Cardápio atualizado: ${atualizados} item(ns) ajustado(s) e ${adicionados} novo(s), sem duplicar.`);
+      }
+
+      function renderFinanceiroDono() {
+        const area = document.getElementById("area-financeiro-dono");
+        if (!db.financeiroLiberado || acessoClienteRestrito) {
+          area.classList.add("painel-oculto");
+          return;
+        }
+        area.classList.remove("painel-oculto");
+        document.getElementById("status-pin-dono").textContent = `PIN atual do ADM Titular: ${db.pinDono}`;
+
+        const bruto = calcularFaturamentoBruto();
+        const despesasTotal = calcularTotalDespesas();
+        const saldo = bruto - despesasTotal;
+
+        document.getElementById("fin-faturamento-bruto").textContent = moeda(bruto);
+        document.getElementById("fin-total-despesas").textContent = moeda(despesasTotal);
+        document.getElementById("fin-saldo-liquido").textContent = moeda(saldo);
+
+        renderBalancoCircular();
+
+        const listaFechadasDia = document.getElementById("lista-comandas-fechadas-dia");
+        const fechadasDia = db.comandasFechadasExpediente || [];
+        if (!fechadasDia.length) {
+          listaFechadasDia.innerHTML = `<div class="linha-lista"><span>Nenhuma comanda fechada arquivada neste expediente ainda.</span></div>`;
+        } else {
+          listaFechadasDia.innerHTML = fechadasDia
+            .slice()
+            .reverse()
+            .map(
+              (c) => `
+                <div class="linha-lista">
+                  <div>
+                    <strong>${c.mesa}</strong> • Aberta: ${c.horaAbertura} • Fechada: ${c.horaFechamento}<br />
+                    <small>${c.resumoItens}</small>
+                  </div>
+                  <strong>${moeda(c.total)}</strong>
+                </div>
+              `
+            )
+            .join("");
+        }
+
+        const listaDesp = document.getElementById("lista-despesas-dono");
+        if (!db.despesas.length) {
+          listaDesp.innerHTML = `<div class="linha-lista"><span>Nenhuma despesa registrada no expediente atual.</span></div>`;
+        } else {
+          listaDesp.innerHTML = "";
+          db.despesas.forEach((d, idx) => {
+            const row = document.createElement("div");
+            row.className = "linha-lista";
+            row.innerHTML = `
+              <span><strong>${d.descricao}</strong> <small>(${d.hora || ""})</small></span>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <strong style="color: var(--vermelho-acao);">${moeda(d.valor)}</strong>
+                <button type="button" class="btn btn-perigo btn-sm">Excluir</button>
+              </div>
+            `;
+            row.querySelector("button").addEventListener("click", () => {
+              db.despesas.splice(idx, 1);
+              salvar();
+              renderFinanceiroDono();
+            });
+            listaDesp.appendChild(row);
+          });
+        }
+
+        const listaFech = document.getElementById("lista-fechamentos-dono");
+        if (!db.fechamentos.length) {
+          listaFech.innerHTML = `<div class="linha-lista"><span>Nenhum fechamento de expediente salvo ainda.</span></div>`;
+        } else {
+          listaFech.innerHTML = db.fechamentos
+            .slice()
+            .reverse()
+            .map(
+              (f) => `
+                <div class="linha-lista">
+                  <span><strong>${f.dataHora}</strong> • Bruto: ${moeda(f.bruto)} • Despesas: ${moeda(f.despesas)}</span>
+                  <strong style="color: var(--verde-acao);">Saldo: ${moeda(f.saldo)}</strong>
+                </div>
+              `
+            )
+            .join("");
+        }
+      }
+
+      function renderTopo() {
+        document.getElementById("nome-quiosque-titulo").textContent = db.nomeEstabelecimento;
+        document.getElementById("subtitulo-quiosque").textContent = db.subtitulo;
+        document.getElementById("label-mesa-topo").textContent = db.mesaAtual;
+        document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
+        document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
+
+        const btnModo = document.getElementById("btn-alternar-modo");
+        const btnAdminTopo = document.getElementById("btn-admin-topo");
+        if (acessoClienteRestrito) {
+          btnModo.classList.add("painel-oculto");
+          btnAdminTopo.classList.add("painel-oculto");
+        } else {
+          btnModo.classList.remove("painel-oculto");
+          btnAdminTopo.classList.remove("painel-oculto");
+        }
+
+        const banner = document.getElementById("banner-servico-bloqueado");
+        if (servicoEstaBloqueado()) {
+          banner.classList.remove("painel-oculto");
+        } else {
+          banner.classList.add("painel-oculto");
+        }
+
+        const logoBox = document.getElementById("logo-quiosque-box");
+        const sigla = gerarSigla(db.nomeEstabelecimento);
+        if (db.urlLogo) {
+          logoBox.innerHTML = `<img src="${db.urlLogo}" alt="${sigla}" />`;
+        } else {
+          logoBox.innerHTML = `<span id="sigla-quiosque">${sigla}</span>`;
+        }
+
+        if (db.urlPraia) {
+          document.body.style.backgroundImage = `linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(16, 98, 126, 0.28) 100%), url("${db.urlPraia}")`;
+          document.body.style.backgroundSize = "cover";
+          document.body.style.backgroundPosition = "center center";
+          document.body.style.backgroundAttachment = "fixed";
+        } else {
+          document.body.style.backgroundImage = "";
+        }
+
+        const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
+        const sel = document.getElementById("seletor-mesa");
+        sel.innerHTML = "";
+
+        for (let i = 1; i <= totalMesas; i++) {
+          const nomeMesa = `Mesa ${String(i).padStart(2, "0")}`;
+          const opt1 = document.createElement("option");
+          opt1.value = nomeMesa;
+          opt1.textContent = nomeMesa;
+          sel.appendChild(opt1);
+        }
+
+        const existe = Array.from(sel.options).some((o) => o.value === db.mesaAtual);
+        db.mesaAtual = existe ? db.mesaAtual : "Mesa 01";
+        sel.value = db.mesaAtual;
+        const numMatch = db.mesaAtual.match(/\d+/);
+        document.getElementById("input-mesa-manual").value = numMatch ? String(parseInt(numMatch[0], 10)) : "1";
+        document.getElementById("label-mesa-topo").textContent = db.mesaAtual;
+        document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
+        document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
+      }
+
+      function renderCategorias() {
+        const barra = document.getElementById("barra-categorias");
+        const gestao = document.getElementById("lista-categorias-gestao");
+        const selectCat = document.getElementById("select-cat-item");
+
+        const opcoes = ["Todas", ...db.categorias];
+        barra.innerHTML = "";
+        opcoes.forEach((cat) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip-cat" + (cat === categoriaFiltro ? " ativo" : "");
+          btn.textContent = cat;
+          btn.addEventListener("click", () => {
+            categoriaFiltro = cat;
+            renderCategorias();
+            renderCardapio();
+          });
+          barra.appendChild(btn);
+        });
+
+        gestao.innerHTML = "";
+        db.categorias.forEach((cat) => {
+          const span = document.createElement("span");
+          span.className = "chip-cat";
+          span.textContent = cat;
+          gestao.appendChild(span);
+        });
+
+        selectCat.innerHTML = "";
+        db.categorias.forEach((cat) => {
+          const opt = document.createElement("option");
+          opt.value = cat;
+          opt.textContent = cat;
+          selectCat.appendChild(opt);
+        });
+      }
+
+      function adicionarAoCarrinho(item) {
+        if (servicoEstaBloqueado()) {
+          mostrarAviso("Serviço bloqueado/suspenso por pendência de pagamento.");
+          return;
+        }
+        const mesa = db.mesaAtual;
+        if (!db.carrinhos[mesa]) db.carrinhos[mesa] = [];
+        const existente = db.carrinhos[mesa].find((x) => x.nome === item.nome);
+        if (existente) {
+          existente.qtd += 1;
+        } else {
+          db.carrinhos[mesa].push({ nome: item.nome, categoria: item.categoria, preco: item.preco, qtd: 1 });
+        }
+        salvar();
+        renderCarrinho();
+        mostrarAviso(`${item.nome} adicionado ao pedido da ${mesa}.`);
+      }
+
+      function renderCardapio() {
+        const lista = document.getElementById("lista-cardapio");
+        const selectFisico = document.getElementById("select-item-fisico");
+
+        selectFisico.innerHTML = "";
+        db.cardapio.forEach((it) => {
+          const opt = document.createElement("option");
+          opt.value = it.nome;
+          opt.textContent = `${it.nome} (${moeda(it.preco)})`;
+          selectFisico.appendChild(opt);
+        });
+
+        const itensVisiveis =
+          categoriaFiltro === "Todas"
+            ? db.cardapio
+            : db.cardapio.filter((it) => it.categoria === categoriaFiltro);
+
+        lista.innerHTML = "";
+        itensVisiveis.forEach((it) => {
+          const card = document.createElement("article");
+          card.className = "item-cardapio";
+          card.innerHTML = `
+            <div class="item-topo">
+              <div>
+                <div class="item-nome">${it.nome}</div>
+                <div class="item-cat">${it.categoria}</div>
+              </div>
+              <div class="item-preco">${moeda(it.preco)}</div>
+            </div>
+            <button type="button" class="btn btn-principal btn-sm btn-cheio">Adicionar ao Pedido</button>
+          `;
+          card.querySelector("button").addEventListener("click", () => adicionarAoCarrinho(it));
+          lista.appendChild(card);
+        });
+
+        const gestao = document.getElementById("lista-gestao-cardapio");
+        gestao.innerHTML = "";
+        db.cardapio.forEach((it, idx) => {
+          const row = document.createElement("div");
+          row.className = "linha-lista";
+          row.innerHTML = `
+            <span><strong>${it.nome}</strong> • ${it.categoria} (${moeda(it.preco)})</span>
+            <button type="button" class="btn btn-perigo btn-sm">Remover</button>
+          `;
+          row.querySelector("button").addEventListener("click", () => {
+            db.cardapio.splice(idx, 1);
+            salvar();
+            renderCardapio();
+          });
+          gestao.appendChild(row);
+        });
+      }
+
+      function renderCarrinho() {
+        const box = document.getElementById("carrinho-cliente");
+        const itens = db.carrinhos[db.mesaAtual] || [];
+        if (!itens.length) {
+          box.innerHTML = `<div class="linha-lista"><span>Nenhum item no pedido atual de ${db.mesaAtual}.</span></div>`;
+          return;
+        }
+        box.innerHTML = itens
+          .map(
+            (x) => `
+              <div class="linha-lista">
+                <span>${x.qtd}x ${x.nome}</span>
+                <strong>${moeda(x.qtd * x.preco)}</strong>
+              </div>
+            `
+          )
+          .join("");
+      }
+
+      function cancelarItemComandaQuiosque(indice) {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Apenas o quiosque pode cancelar itens da comanda.");
+          return;
+        }
+        const itens = db.comandas[db.mesaAtual] || [];
+        if (!itens[indice]) return;
+        itens[indice].status = "cancelado";
+        salvar();
+        renderComandas();
+        renderFinanceiroDono();
+        mostrarAviso(`Item "${itens[indice].nome}" marcado como cancelado e espelhado ao cliente.`);
+      }
+
+      function renderComandas() {
+        renderIndicadorTempoMesa();
+
+        const itens = db.comandas[db.mesaAtual] || [];
+        const total = itens.reduce((acc, x) => {
+          if (x.status === "cancelado") return acc;
+          return acc + Number(x.preco || 0) * Number(x.qtd || 1);
+        }, 0);
+
+        const clienteEl = document.getElementById("comanda-cliente-lista");
+        const quiosqueEl = document.getElementById("comanda-quiosque-lista");
+
+        if (!itens.length) {
+          const vazio = `<div class="linha-lista"><span>Comanda vazia para ${db.mesaAtual}.</span></div>`;
+          clienteEl.innerHTML = vazio;
+          quiosqueEl.innerHTML = vazio;
+        } else {
+          clienteEl.innerHTML = itens
+            .map((x, i) => {
+              const cancelado = x.status === "cancelado";
+              const valorItem = Number(x.preco || 0) * Number(x.qtd || 1);
+              return `
+                <div class="linha-lista ${cancelado ? "linha-cancelada" : ""}">
+                  <span class="${cancelado ? "texto-cancelado" : ""}">
+                    ${i + 1}. ${x.qtd}x ${x.nome}${x.responsavel ? ` <small>(${x.responsavel})</small>` : ""}
+                    ${cancelado ? `<span class="selo-cancelado">Cancelado pelo quiosque</span>` : ""}
+                  </span>
+                  <strong class="${cancelado ? "texto-cancelado" : ""}">${moeda(valorItem)}</strong>
+                </div>
+              `;
+            })
+            .join("");
+
+          quiosqueEl.innerHTML = "";
+          itens.forEach((x, i) => {
+            const cancelado = x.status === "cancelado";
+            const valorItem = Number(x.preco || 0) * Number(x.qtd || 1);
+            const horaItem = x.criadoEm ? ` • ${formatarHoraCurta(x.criadoEm)}` : "";
+            const row = document.createElement("div");
+            row.className = `linha-lista ${cancelado ? "linha-cancelada" : ""}`;
+            row.innerHTML = `
+              <span class="${cancelado ? "texto-cancelado" : ""}">
+                ${i + 1}. ${x.qtd}x ${x.nome}${x.responsavel ? ` <small>(${x.responsavel}${horaItem})</small>` : `<small>(${horaItem.replace(" • ", "")})</small>`}
+                ${cancelado ? `<span class="selo-cancelado">Cancelado</span>` : ""}
+              </span>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <strong class="${cancelado ? "texto-cancelado" : ""}">${moeda(valorItem)}</strong>
+                ${
+                  cancelado
+                    ? ""
+                    : `<button type="button" class="btn btn-perigo btn-sm btn-cancelar-item">Cancelar Item</button>`
+                }
+              </div>
+            `;
+            const btnCancelar = row.querySelector(".btn-cancelar-item");
+            if (btnCancelar) {
+              btnCancelar.addEventListener("click", () => cancelarItemComandaQuiosque(i));
+            }
+            quiosqueEl.appendChild(row);
+          });
+        }
+
+        document.getElementById("comanda-cliente-total").textContent = moeda(total);
+        document.getElementById("comanda-quiosque-total").textContent = moeda(total);
+      }
+
+      function renderColaboradores() {
+        const lista = document.getElementById("lista-colaboradores");
+        const selectColab = document.getElementById("select-colaborador-fisico");
+
+        selectColab.innerHTML = `<option value="Balcão">Balcão</option>`;
+        db.colaboradores.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = `${c.nome} (${c.funcao})`;
+          opt.textContent = `${c.nome} — ${c.funcao}`;
+          selectColab.appendChild(opt);
+        });
+
+        lista.innerHTML = "";
+        if (!db.colaboradores.length) {
+          lista.innerHTML = `<div class="linha-lista"><span>Nenhum colaborador cadastrado.</span></div>`;
+          return;
+        }
+        db.colaboradores.forEach((c, idx) => {
+          const row = document.createElement("div");
+          row.className = "linha-lista";
+          row.innerHTML = `
+            <span><strong>${c.nome}</strong> — ${c.funcao}</span>
+            <button type="button" class="btn btn-perigo btn-sm">Excluir</button>
+          `;
+          row.querySelector("button").addEventListener("click", () => {
+            db.colaboradores.splice(idx, 1);
+            salvar();
+            renderColaboradores();
+          });
+          lista.appendChild(row);
+        });
+      }
+
+      function montarLinkEstabelecimento(slug) {
+        const cleanOrigin = window.location.origin && window.location.origin !== "null" ? window.location.origin : "";
+        const cleanPath = window.location.pathname || "/index.html";
+        const base = cleanOrigin ? `${cleanOrigin}${cleanPath}` : cleanPath;
+        const lojaLimpa = String(slug || db.idEstabelecimento || "quiosque-beira-mar")
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "quiosque-beira-mar";
+        return `${base}?loja=${encodeURIComponent(lojaLimpa)}`;
+      }
+
+      function renderQrCentral() {
+        const inputSlug = document.getElementById("input-slug-link");
+        if (!inputSlug.value) inputSlug.value = db.idEstabelecimento;
+        linkGeradoAtual = montarLinkEstabelecimento(inputSlug.value);
+        const qrImgUrl = gerarUrlImagemQr(linkGeradoAtual);
+
+        const alertaLocal = window.location.protocol === "file:"
+          ? `<div class="dica-transparencia" style="color: var(--vermelho-acao); margin-top: 4px;">Atenção: você abriu via file://. Para o celular abrir o link ao escanear, abra este site pela URL publicada (https://).</div>`
+          : "";
+
+        document.getElementById("box-qr-central").innerHTML = `
+          <div class="qr-visual-box">
+            <div class="qr-quadro">
+              <img id="img-qr-loja" src="${qrImgUrl}" alt="QR Code único do estabelecimento" />
+            </div>
+            <div style="flex: 1 1 220px;">
+              <strong>QR Code Único da Loja (Acesso Restrito ao Cardápio e Comanda):</strong>
+              <div class="dica-transparencia" style="word-break: break-all; margin-top: 4px;">${linkGeradoAtual}</div>
+              ${alertaLocal}
+            </div>
+          </div>
+          <div class="form-linha">
+            <a href="${linkGeradoAtual}" target="_blank" rel="noopener" class="btn btn-principal btn-sm">Abrir Link</a>
+            <button type="button" id="btn-copiar-link-qr" class="btn btn-destaque btn-sm">Copiar Link</button>
+          </div>
+        `;
+
+        document.getElementById("btn-copiar-link-qr").addEventListener("click", () => {
+          navigator.clipboard?.writeText(linkGeradoAtual).catch(() => {});
+          mostrarAviso("Link da loja copiado.");
+        });
+      }
+
+      function atualizarResumoPlano() {
+        const base = Math.max(0, Number(document.getElementById("val-essencial").value) || 0);
+        const addComanda = Math.max(0, Number(document.getElementById("val-comanda").value) || 0);
+        const addCompleto = Math.max(0, Number(document.getElementById("val-completo").value) || 0);
+
+        const precoEss = base;
+        const precoCom = base + addComanda;
+        const precoComp = base + addComanda + addCompleto;
+
+        document.getElementById("preco-essencial").textContent = moeda(precoEss);
+        document.getElementById("preco-comanda").textContent = moeda(precoCom);
+        document.getElementById("preco-completo").textContent = moeda(precoComp);
+
+        const escolhido = document.querySelector('input[name="planoSelecionado"]:checked')?.value || "essencial";
+        const nomes = { essencial: "Essencial", comanda: "Comanda na Mesa", completo: "Completo" };
+        const valores = { essencial: precoEss, comanda: precoCom, completo: precoComp };
+
+        const mensalidade = valores[escolhido] ?? precoEss;
+        const indicacoes = Math.max(0, Number(document.getElementById("qtd-indicacoes-adm").value) || 0);
+        const fidelidade = document.getElementById("voucher-fidelidade-adm").checked ? 1 : 0;
+        const mesesGratis = indicacoes + fidelidade;
+        const economia = mesesGratis * mensalidade;
+
+        document.getElementById("nome-plano-resumo").textContent = nomes[escolhido] || "Essencial";
+        document.getElementById("valor-plano-resumo").textContent = moeda(mensalidade);
+        document.getElementById("meses-gratis-resumo").textContent = `${mesesGratis} mês(es)`;
+        document.getElementById("economia-voucher-resumo").textContent = moeda(economia);
+      }
+
+      function alternarStatusEstabelecimento(idEstab) {
+        const idx = db.estabelecimentos.findIndex((e) => e.id === idEstab);
+        if (idx < 0) return;
+        const atual = db.estabelecimentos[idx].status === "ativo" ? "inativo" : "ativo";
+        db.estabelecimentos[idx].status = atual;
+        if (db.idEstabelecimento === idEstab) {
+          db.statusAssinatura = atual;
+        }
+        salvar();
+        renderTopo();
+        renderListaEstabelecimentos();
+        sincronizarAreaAdmin();
+        mostrarAviso(
+          atual === "ativo"
+            ? `Serviço do quiosque "${db.estabelecimentos[idx].nome}" ATIVADO.`
+            : `Serviço do quiosque "${db.estabelecimentos[idx].nome}" BLOQUEADO por falta de pagamento.`
+        );
+      }
+
+      function renderListaEstabelecimentos() {
+        const box = document.getElementById("lista-estabelecimentos-admin");
+        box.innerHTML = "";
+        db.estabelecimentos.forEach((e) => {
+          const ativo = (e.status || "ativo") === "ativo";
+          const textoCiclo = calcularTextoCiclo(e.dataRenovacao || db.dataRenovacao);
+          const row = document.createElement("div");
+          row.className = "linha-lista";
+          row.innerHTML = `
+            <div>
+              <strong>${e.nome}</strong> (${e.id}) • Plano: ${e.plano} • ${e.mesas || 100} mesas<br />
+              <small><strong>Ciclo:</strong> ${textoCiclo} • <strong>Status:</strong> ${ativo ? "Ativo" : "Bloqueado / Inativo"}</small>
+            </div>
+            <button type="button" class="btn btn-sm ${ativo ? "btn-perigo" : "btn-principal"}">
+              ${ativo ? "Bloquear Serviço" : "Ativar Serviço"}
+            </button>
+          `;
+          row.querySelector("button").addEventListener("click", () => alternarStatusEstabelecimento(e.id));
+          box.appendChild(row);
+        });
+      }
+
+      function sincronizarAreaAdmin() {
+        const secaoAdmin = document.getElementById("secao-admin-geral");
+        const btnTopo = document.getElementById("btn-admin-topo");
+        if (db.adminAutenticado && !acessoClienteRestrito) {
+          secaoAdmin.classList.remove("painel-oculto");
+          btnTopo.textContent = "Admin Geral (Ativo)";
+          document.getElementById("label-estab-ativo").textContent = `Estabelecimento: ${db.idEstabelecimento}`;
+          document.getElementById("input-id-estabelecimento").value = db.idEstabelecimento;
+          document.getElementById("input-nome-quiosque").value = db.nomeEstabelecimento;
+          document.getElementById("input-url-logo").value = db.urlLogo;
+          document.getElementById("input-url-praia").value = db.urlPraia;
+          document.getElementById("input-qtd-mesas").value = db.qtdMesas;
+          document.getElementById("input-novo-pin-admin").value = db.pinAdmin;
+          document.getElementById("status-pin-atual").textContent = `PIN atual ativo: ${db.pinAdmin}`;
+          document.getElementById("select-plano-admin").value = db.planoAdmin;
+          document.getElementById("select-status-assinatura").value = db.statusAssinatura;
+          document.getElementById("input-data-renovacao").value = db.dataRenovacao || dataMaisDias(30);
+          renderListaEstabelecimentos();
+        } else {
+          secaoAdmin.classList.add("painel-oculto");
+          btnTopo.textContent = "Admin Geral";
+        }
+        atualizarResumoPlano();
+      }
+
+      function abrirModalLogin(tipo) {
+        if (acessoClienteRestrito) {
+          mostrarAviso("Acesso restrito ao cardápio e comanda da mesa.");
+          return;
+        }
+        tipoLoginPendente = tipo;
+        const titulo = document.getElementById("titulo-modal-acesso");
+        const texto = document.getElementById("texto-modal-acesso");
+        if (tipo === "quiosque") {
+          titulo.textContent = "Acesso Restrito — Painel do Quiosque";
+          texto.textContent = "Digite o PIN do proprietário/quiosque para gerenciar cardápio e comanda.";
+        } else {
+          titulo.textContent = "Acesso Restrito — Admin Geral";
+          texto.textContent = "Área exclusiva do administrador geral. Digite o PIN para abrir as configurações.";
+        }
+        document.getElementById("erro-pin-modal").textContent = "";
+        document.getElementById("input-pin-modal").value = "";
+        document.getElementById("modal-login-admin").classList.add("aberto");
+        document.getElementById("input-pin-modal").focus();
+      }
+
+      function mostrarVisaoQuiosqueLiberada() {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
+        document.getElementById("visao-cliente").classList.add("painel-oculto");
+        document.getElementById("visao-quiosque").classList.remove("painel-oculto");
+        document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio";
+        renderIndicadorTempoMesa();
+        renderQrCentral();
+        renderFotoCardapioFisico();
+        renderPreviaLote();
+      }
+
+      function mostrarVisaoCliente() {
+        document.getElementById("visao-quiosque").classList.add("painel-oculto");
+        document.getElementById("visao-cliente").classList.remove("painel-oculto");
+        document.getElementById("btn-alternar-modo").textContent = "Painel do Quiosque";
+      }
+
+      function definirMesaManual(valor) {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("A troca/digitação manual da mesa é exclusiva do quiosque/atendente.");
+          renderTopo();
+          return;
+        }
+        const totalMesas = Math.max(1, Math.min(200, Number(db.qtdMesas) || 100));
+        const num = Math.max(1, Math.min(totalMesas, parseInt(String(valor || "").replace(/\D+/g, ""), 10) || 1));
+        db.mesaAtual = `Mesa ${String(num).padStart(2, "0")}`;
+        salvar();
+        renderTopo();
+        renderCarrinho();
+        renderComandas();
+      }
+
+      document.getElementById("seletor-mesa").addEventListener("change", (e) => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          renderTopo();
+          return;
+        }
+        db.mesaAtual = normalizarMesa(e.target.value);
+        salvar();
+        renderTopo();
+        renderCarrinho();
+        renderComandas();
+      });
+
+      document.getElementById("input-mesa-manual").addEventListener("change", (e) => {
+        definirMesaManual(e.target.value);
+      });
+
+      document.getElementById("input-slug-link").addEventListener("input", () => {
+        renderQrCentral();
+      });
+
+      document.getElementById("btn-voltar-cliente").addEventListener("click", () => {
+        mostrarVisaoCliente();
+      });
+
+      document.getElementById("btn-alternar-modo").addEventListener("click", () => {
+        if (acessoClienteRestrito) return;
+        const quiosque = document.getElementById("visao-quiosque");
+        const estaNoQuiosque = !quiosque.classList.contains("painel-oculto");
+        if (estaNoQuiosque) {
+          mostrarVisaoCliente();
+        } else if (db.quiosqueAutenticado || db.adminAutenticado) {
+          db.quiosqueAutenticado = true;
+          mostrarVisaoQuiosqueLiberada();
+        } else {
+          abrirModalLogin("quiosque");
+        }
+      });
+
+      document.getElementById("btn-admin-topo").addEventListener("click", () => {
+        if (acessoClienteRestrito) return;
+        if (db.adminAutenticado) {
+          db.quiosqueAutenticado = true;
+          mostrarVisaoQuiosqueLiberada();
+          document.getElementById("secao-admin-geral").scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+        abrirModalLogin("admin");
+      });
+
+      document.getElementById("btn-cancelar-pin-modal").addEventListener("click", () => {
+        document.getElementById("modal-login-admin").classList.remove("aberto");
+      });
+
+      document.getElementById("btn-confirmar-pin-modal").addEventListener("click", () => {
+        const pin = document.getElementById("input-pin-modal").value.trim();
+        if (tipoLoginPendente === "quiosque") {
+          if (pin === String(db.pinDono || "0000") || pin === String(db.pinAdmin || "1234")) {
+            db.quiosqueAutenticado = true;
+            if (pin === String(db.pinDono || "0000")) db.financeiroLiberado = true;
+            salvar();
+            document.getElementById("modal-login-admin").classList.remove("aberto");
+            mostrarVisaoQuiosqueLiberada();
+            renderFinanceiroDono();
+            mostrarAviso("Painel do quiosque liberado.");
+          } else {
+            document.getElementById("erro-pin-modal").textContent = "PIN do quiosque inválido.";
+          }
+          return;
+        }
+
+        if (pin === String(db.pinAdmin || "1234")) {
+          db.adminAutenticado = true;
+          db.quiosqueAutenticado = true;
+          salvar();
+          document.getElementById("modal-login-admin").classList.remove("aberto");
+          sincronizarAreaAdmin();
+          mostrarVisaoQuiosqueLiberada();
+          document.getElementById("secao-admin-geral").scrollIntoView({ behavior: "smooth" });
+          mostrarAviso("Admin Geral liberado.");
+        } else {
+          document.getElementById("erro-pin-modal").textContent = "PIN inválido.";
+        }
+      });
+
+      document.getElementById("btn-bloquear-admin").addEventListener("click", () => {
+        db.adminAutenticado = false;
+        db.quiosqueAutenticado = false;
+        db.financeiroLiberado = false;
+        salvar();
+        sincronizarAreaAdmin();
+        renderFinanceiroDono();
+        mostrarVisaoCliente();
+        mostrarAviso("Sessão administrativa bloqueada.");
+      });
+
+      document.getElementById("btn-salvar-pin-rapido").addEventListener("click", () => {
+        const novoPin = document.getElementById("input-novo-pin-admin").value.trim();
+        if (!novoPin) {
+          mostrarAviso("Digite um novo PIN antes de salvar.");
+          return;
+        }
+        db.pinAdmin = novoPin;
+        salvar();
+        document.getElementById("status-pin-atual").textContent = `PIN atual ativo: ${db.pinAdmin}`;
+        mostrarAviso("Novo PIN do Admin Geral salvo com sucesso.");
+      });
+
+      document.getElementById("btn-abrir-financeiro-dono").addEventListener("click", () => {
+        if (acessoClienteRestrito) return;
+        const pinDigitado = document.getElementById("input-pin-dono-login").value.trim();
+        if (pinDigitado === String(db.pinDono || "0000")) {
+          db.financeiroLiberado = true;
+          document.getElementById("input-pin-dono-login").value = "";
+          salvar();
+          renderFinanceiroDono();
+          mostrarAviso("Financeiro do ADM Titular liberado.");
+        } else {
+          mostrarAviso("PIN do ADM Titular incorreto.");
+        }
+      });
+
+      document.getElementById("btn-bloquear-financeiro-dono").addEventListener("click", () => {
+        db.financeiroLiberado = false;
+        salvar();
+        renderFinanceiroDono();
+        mostrarAviso("Financeiro do ADM Titular bloqueado.");
+      });
+
+      document.getElementById("btn-alternar-grafico-balanco").addEventListener("click", () => {
+        db.graficoBalancoVisivel = !db.graficoBalancoVisivel;
+        salvar();
+        renderBalancoCircular();
+      });
+
+      document.getElementById("btn-salvar-pin-dono").addEventListener("click", () => {
+        const novoPinDono = document.getElementById("input-novo-pin-dono").value.trim();
+        if (!novoPinDono) {
+          mostrarAviso("Digite o novo PIN do ADM Titular.");
+          return;
+        }
+        db.pinDono = novoPinDono;
+        document.getElementById("input-novo-pin-dono").value = "";
+        salvar();
+        renderFinanceiroDono();
+        mostrarAviso("PIN do ADM Titular atualizado.");
+      });
+
+      document.getElementById("form-nova-despesa").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (acessoClienteRestrito || !db.financeiroLiberado) return;
+        const descricao = document.getElementById("input-desc-despesa").value.trim();
+        const valor = Number(document.getElementById("input-valor-despesa").value);
+        if (!descricao || !(valor > 0)) return;
+        const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        db.despesas.push({ descricao, valor, hora });
+        salvar();
+        e.target.reset();
+        renderFinanceiroDono();
+        mostrarAviso("Despesa registrada.");
+      });
+
+      document.getElementById("btn-encerrar-expediente").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.financeiroLiberado) return;
+        const bruto = calcularFaturamentoBruto();
+        const despesasTotal = calcularTotalDespesas();
+        const saldo = bruto - despesasTotal;
+        const dataHora = new Date().toLocaleString("pt-BR");
+
+        db.fechamentos.push({ dataHora, bruto, despesas: despesasTotal, saldo });
+        db.comandas = {};
+        db.carrinhos = {};
+        db.comandasFechadasExpediente = [];
+        db.despesas = [];
+        salvar();
+
+        renderComandas();
+        renderCarrinho();
+        renderFinanceiroDono();
+        mostrarAviso("Expediente encerrado, salvo no histórico e arquivo do dia zerado.");
+      });
+
+      document.getElementById("btn-enviar-pedido-qr").addEventListener("click", () => {
+        if (servicoEstaBloqueado()) {
+          mostrarAviso("Serviço bloqueado/suspenso por pendência de pagamento.");
+          return;
+        }
+        const carrinho = db.carrinhos[db.mesaAtual] || [];
+        if (!carrinho.length) {
+          mostrarAviso("Adicione itens ao pedido antes de enviar.");
+          return;
+        }
+        if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
+        const agora = Date.now();
+        carrinho.forEach((x) => {
+          db.comandas[db.mesaAtual].push({ ...x, responsavel: "QR Code", status: "ativo", criadoEm: agora });
+        });
+        db.carrinhos[db.mesaAtual] = [];
+        salvar();
+        renderCarrinho();
+        renderComandas();
+        renderFinanceiroDono();
+        mostrarAviso(`Pedido enviado para a comanda da ${db.mesaAtual}.`);
+      });
+
+      document.getElementById("btn-fechar-comanda-mesa").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Apenas o quiosque autenticado pode fechar a comanda da mesa.");
+          return;
+        }
+        const itensMesa = db.comandas[db.mesaAtual] || [];
+        const ativos = itensMesa.filter((x) => x.status !== "cancelado");
+        const totalMesa = ativos.reduce((acc, x) => acc + Number(x.preco || 0) * Number(x.qtd || 1), 0);
+
+        if (ativos.length) {
+          const timestamps = ativos.map((x) => Number(x.criadoEm || 0)).filter((t) => t > 0);
+          const horaAbertura = timestamps.length ? formatarHoraCurta(Math.min(...timestamps)) : formatarHoraCurta(Date.now());
+          const horaFechamento = formatarHoraCurta(Date.now());
+          const resumoItens = ativos.map((x) => `${x.qtd}x ${x.nome}`).join(", ");
+
+          db.comandasFechadasExpediente.push({
+            id: Date.now(),
+            mesa: db.mesaAtual,
+            horaAbertura,
+            horaFechamento,
+            resumoItens,
+            total: totalMesa,
+            itens: ativos.map((x) => ({ ...x }))
+          });
+        }
+
+        db.comandas[db.mesaAtual] = [];
+        salvar();
+        renderComandas();
+        renderFinanceiroDono();
+        mostrarAviso(
+          ativos.length
+            ? `Comanda da ${db.mesaAtual} fechada e arquivada no balanço do ADM Titular (${moeda(totalMesa)}).`
+            : `Comanda da ${db.mesaAtual} limpa.`
+        );
+      });
+
+      document.getElementById("form-lancamento-fisico").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
+        if (servicoEstaBloqueado()) {
+          mostrarAviso("Serviço bloqueado/suspenso por pendência de pagamento.");
+          return;
+        }
+        const nomeItem = document.getElementById("select-item-fisico").value;
+        const qtd = Math.max(1, Number(document.getElementById("input-qtd-fisico").value) || 1);
+        const responsavel = document.getElementById("select-colaborador-fisico").value;
+        const prod = db.cardapio.find((x) => x.nome === nomeItem);
+        if (!prod) return;
+        if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
+        db.comandas[db.mesaAtual].push({
+          nome: prod.nome,
+          categoria: prod.categoria,
+          preco: prod.preco,
+          qtd,
+          responsavel,
+          status: "ativo",
+          criadoEm: Date.now()
+        });
+        salvar();
+        renderComandas();
+        renderFinanceiroDono();
+        mostrarAviso(`Lançado ${qtd}x ${prod.nome} na ${db.mesaAtual}.`);
+      });
+
+      document.getElementById("form-nova-categoria").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
+        const input = document.getElementById("input-nome-categoria");
+        const nome = input.value.trim();
+        if (!nome) return;
+        if (!db.categorias.includes(nome)) {
+          db.categorias.push(nome);
+          salvar();
+          renderCategorias();
+          mostrarAviso(`Categoria "${nome}" adicionada.`);
+        }
+        input.value = "";
+      });
+
+      document.getElementById("form-novo-item").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
+        const nome = document.getElementById("input-nome-item").value.trim();
+        const categoria = document.getElementById("select-cat-item").value;
+        const preco = Number(document.getElementById("input-preco-item").value);
+        if (!nome || !(preco > 0)) return;
+        const idxExistente = db.cardapio.findIndex((x) => normalizarChaveItem(x.nome) === normalizarChaveItem(nome));
+        if (idxExistente >= 0) {
+          db.cardapio[idxExistente] = { ...db.cardapio[idxExistente], nome, categoria, preco };
+          mostrarAviso(`Item "${nome}" atualizado para ${moeda(preco)} (sem duplicar).`);
+        } else {
+          db.cardapio.push({ id: Date.now(), nome, categoria, preco });
+          mostrarAviso(`Item "${nome}" adicionado ao cardápio.`);
+        }
+        salvar();
+        renderCardapio();
+        e.target.reset();
+      });
+
+      document.getElementById("btn-foto-cardapio-fisico").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) {
+          mostrarAviso("Acesse o Painel do Quiosque com PIN para anexar a foto.");
+          return;
+        }
+        document.getElementById("input-foto-cardapio-fisico").click();
+      });
+
+      document.getElementById("input-foto-cardapio-fisico").addEventListener("change", (e) => {
+        const arquivo = e.target.files && e.target.files[0];
+        if (!arquivo) return;
+        const leitor = new FileReader();
+        leitor.onload = () => {
+          db.fotoCardapioFisico = String(leitor.result || "");
+          salvar();
+          renderFotoCardapioFisico();
+          document.getElementById("textarea-linhas-cardapio").focus();
+          mostrarAviso("Foto do cardápio físico anexada. Preencha ou ajuste os itens abaixo.");
+        };
+        leitor.readAsDataURL(arquivo);
+      });
+
+      document.getElementById("btn-limpar-foto-lote").addEventListener("click", () => {
+        db.fotoCardapioFisico = "";
+        document.getElementById("input-foto-cardapio-fisico").value = "";
+        salvar();
+        renderFotoCardapioFisico();
+        mostrarAviso("Foto do cardápio removida.");
+      });
+
+      document.getElementById("textarea-linhas-cardapio").addEventListener("input", () => {
+        renderPreviaLote();
+      });
+
+      document.getElementById("btn-pre-visualizar-lote").addEventListener("click", () => {
+        renderPreviaLote();
+        mostrarAviso("Prévia atualizada.");
+      });
+
+      document.getElementById("btn-aplicar-lote-sem-duplicar").addEventListener("click", () => {
+        aplicarLoteSemDuplicar();
+      });
+
+      document.getElementById("form-novo-colaborador").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
+        const nome = document.getElementById("input-nome-colaborador").value.trim();
+        const funcao = document.getElementById("input-funcao-colaborador").value.trim();
+        if (!nome || !funcao) return;
+        db.colaboradores.push({ nome, funcao });
+        salvar();
+        renderColaboradores();
+        e.target.reset();
+        mostrarAviso(`Colaborador "${nome}" cadastrado.`);
+      });
+
+      document.getElementById("btn-gerar-link-estab").addEventListener("click", () => {
+        renderQrCentral();
+        mostrarAviso("QR Code e link da loja atualizados.");
+      });
+
+      document.getElementById("btn-atualizar-lista-estab").addEventListener("click", () => {
+        renderListaEstabelecimentos();
+        mostrarAviso("Lista de estabelecimentos atualizada.");
+      });
+
+      ["val-essencial", "val-comanda", "val-completo", "qtd-indicacoes-adm", "voucher-fidelidade-adm"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", atualizarResumoPlano);
+        document.getElementById(id).addEventListener("change", atualizarResumoPlano);
+      });
+      document.querySelectorAll('input[name="planoSelecionado"]').forEach((r) => {
+        r.addEventListener("change", atualizarResumoPlano);
+      });
+
+      document.getElementById("btn-salvar-identidade").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.adminAutenticado) return;
+        db.idEstabelecimento = document.getElementById("input-id-estabelecimento").value.trim() || db.idEstabelecimento;
+        db.nomeEstabelecimento = document.getElementById("input-nome-quiosque").value.trim() || db.nomeEstabelecimento;
+        db.urlLogo = document.getElementById("input-url-logo").value.trim();
+        db.urlPraia = document.getElementById("input-url-praia").value.trim();
+        db.qtdMesas = Math.max(1, Math.min(200, Number(document.getElementById("input-qtd-mesas").value) || 100));
+        const novoPin = document.getElementById("input-novo-pin-admin").value.trim();
+        if (novoPin) db.pinAdmin = novoPin;
+        db.planoAdmin = document.getElementById("select-plano-admin").value;
+        db.statusAssinatura = document.getElementById("select-status-assinatura").value;
+        db.dataRenovacao = document.getElementById("input-data-renovacao").value || dataMaisDias(30);
+
+        db.valoresPlano = {
+          essencial: Math.max(0, Number(document.getElementById("val-essencial").value) || 69),
+          comanda: Math.max(0, Number(document.getElementById("val-comanda").value) || 45),
+          completo: Math.max(0, Number(document.getElementById("val-completo").value) || 48)
+        };
+        db.planoRadio = document.querySelector('input[name="planoSelecionado"]:checked')?.value || "essencial";
+        db.qtdIndicacoes = Math.max(0, Number(document.getElementById("qtd-indicacoes-adm").value) || 0);
+        db.voucherFidelidade = document.getElementById("voucher-fidelidade-adm").checked;
+
+        const idxExistente = db.estabelecimentos.findIndex((x) => x.id === db.idEstabelecimento);
+        const registro = {
+          id: db.idEstabelecimento,
+          nome: db.nomeEstabelecimento,
+          plano: db.planoAdmin,
+          status: db.statusAssinatura,
+          mesas: db.qtdMesas,
+          dataRenovacao: db.dataRenovacao
+        };
+        if (idxExistente >= 0) db.estabelecimentos[idxExistente] = registro;
+        else db.estabelecimentos.push(registro);
+
+        salvar();
+        renderTopo();
+        renderCarrinho();
+        renderComandas();
+        renderQrCentral();
+        sincronizarAreaAdmin();
+        mostrarAviso("Estabelecimento, ciclo mensal, status e plano salvos.");
+      });
+
+      setInterval(() => {
+        if (!acessoClienteRestrito && db.quiosqueAutenticado) {
+          renderIndicadorTempoMesa();
+        }
+      }, 30000);
+
+      let deferredPrompt = null;
+      const btnInstalar = document.getElementById("btn-instalar-app");
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        btnInstalar.textContent = "Instalar Aplicativo";
+      });
+
+      btnInstalar.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice.catch(() => null);
+          deferredPrompt = null;
+          return;
+        }
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        mostrarAviso(
+          isIOS
+            ? "No Safari (iPhone/iPad): toque em Compartilhar e depois em 'Adicionar à Tela de Início'."
+            : "Use o menu do navegador (⋮) e toque em 'Instalar aplicativo' ou 'Adicionar à tela inicial'."
+        );
+      });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        });
+      }
+
+      if (lojaParam) {
+        db.idEstabelecimento = lojaParam;
+        const encontrada = db.estabelecimentos.find((e) => e.id === lojaParam);
+        if (encontrada) {
+          db.nomeEstabelecimento = encontrada.nome;
+          if (encontrada.mesas) db.qtdMesas = encontrada.mesas;
+          if (encontrada.status) db.statusAssinatura = encontrada.status;
+          if (encontrada.dataRenovacao) db.dataRenovacao = encontrada.dataRenovacao;
+        }
+      }
+      if (mesaParam) db.mesaAtual = normalizarMesa(mesaParam);
+
+      salvar();
+      renderTopo();
+      renderCategorias();
+      renderCardapio();
+      renderCarrinho();
+      renderComandas();
+      renderColaboradores();
+      renderQrCentral();
+      renderFotoCardapioFisico();
+      renderPreviaLote();
+      renderFinanceiroDono();
+      sincronizarAreaAdmin();
+      mostrarVisaoCliente();
+    })();
+  </script>
 </body>
 </html>
