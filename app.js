@@ -38,6 +38,7 @@ const LIMITE_MESAS_BASE = 100;
 const VALOR_PADRAO_MESA_EXTRA = 3.0;
 const MESA_PADRAO = "Mesa 01";
 const PIN_DONO_PADRAO = "0000";
+const COMISSAO_PADRAO_PCT = 10;
 
 const CATEGORIAS_INICIAIS = ["Bebidas", "Coquetéis", "Porções", "Lanches"];
 
@@ -69,7 +70,15 @@ const PRE_LISTA_INSUMOS = [
 ];
 
 const COLABORADORES_INICIAIS = [
-  { id: "col-1", nome: "Balcão / Caixa", funcao: "Atendimento Geral", ativo: true }
+  {
+    id: "col-1",
+    nome: "Balcão / Caixa",
+    funcao: "Atendimento Geral",
+    login: "caixa",
+    senha: "0000",
+    comissaoPct: COMISSAO_PADRAO_PCT,
+    ativo: true
+  }
 ];
 
 function sanitizarId(raw) {
@@ -79,6 +88,13 @@ function sanitizarId(raw) {
     .replace(/[^a-z0-9-_]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return limpo || "quiosque-beira-mar";
+}
+
+function normalizarLoginSimples(raw) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
 }
 
 function obterEstabelecimentoInicial() {
@@ -189,6 +205,7 @@ function estadoPadrao() {
     insumos: PRE_LISTA_INSUMOS.map((i) => ({ ...i })),
     colaboradores: COLABORADORES_INICIAIS.map((c) => ({ ...c })),
     comandas: {},
+    comissoesMesas: {},
     pedidos: [],
     despesas: [],
     fechamentos: [],
@@ -204,6 +221,31 @@ function normalizarDadosDoc(raw = {}) {
   Object.entries(comandasRaw).forEach(([mesa, itens]) => {
     comandasNorm[normalizarNomeMesa(mesa)] = Array.isArray(itens) ? itens : [];
   });
+
+  const comissoesRaw = raw.comissoesMesas && typeof raw.comissoesMesas === "object" ? raw.comissoesMesas : {};
+  const comissoesNorm = {};
+  Object.entries(comissoesRaw).forEach(([mesa, cfg]) => {
+    const mesaNorm = normalizarNomeMesa(mesa);
+    comissoesNorm[mesaNorm] = {
+      ativa: cfg?.ativa !== false,
+      percentual: Number(cfg?.percentual ?? COMISSAO_PADRAO_PCT),
+      alteradoPor: cfg?.alteradoPor || "",
+      alteradoEm: cfg?.alteradoEm || ""
+    };
+  });
+
+  const colsNorm =
+    Array.isArray(raw.colaboradores) && raw.colaboradores.length
+      ? raw.colaboradores.map((c, idx) => ({
+          id: c.id || `col-${idx + 1}`,
+          nome: c.nome || "Atendente",
+          funcao: c.funcao || "Atendimento",
+          login: normalizarLoginSimples(c.login || c.nome || `atendente${idx + 1}`),
+          senha: String(c.senha ?? c.pin ?? "1234").trim(),
+          comissaoPct: Number.isFinite(Number(c.comissaoPct)) ? Math.max(0, Number(c.comissaoPct)) : COMISSAO_PADRAO_PCT,
+          ativo: c.ativo !== false
+        }))
+      : base.colaboradores.map((c) => ({ ...c }));
 
   return {
     identidade: {
@@ -222,8 +264,9 @@ function normalizarDadosDoc(raw = {}) {
     categorias: Array.isArray(raw.categorias) && raw.categorias.length ? raw.categorias : [...base.categorias],
     cardapio: Array.isArray(raw.cardapio) && raw.cardapio.length ? raw.cardapio : [...base.cardapio],
     insumos: Array.isArray(raw.insumos) ? raw.insumos : [...base.insumos],
-    colaboradores: Array.isArray(raw.colaboradores) && raw.colaboradores.length ? raw.colaboradores : [...base.colaboradores],
+    colaboradores: colsNorm,
     comandas: comandasNorm,
+    comissoesMesas: comissoesNorm,
     pedidos: Array.isArray(raw.pedidos) ? raw.pedidos : [],
     despesas: Array.isArray(raw.despesas) ? raw.despesas : [],
     fechamentos: Array.isArray(raw.fechamentos) ? raw.fechamentos : [],
@@ -238,6 +281,7 @@ let listaEstabelecimentos = [];
 let modoModalAcesso = "quiosque";
 let financeiroLiberado = false;
 let eventoInstalacao = null;
+let atendenteSessao = null;
 
 let estado = {
   ...estadoPadrao(),
@@ -340,6 +384,129 @@ const el = {
   avisoToast: document.getElementById("aviso-toast")
 };
 
+function garantirCamposCadastroColaborador() {
+  if (!el.formNovoColaborador || document.getElementById("input-login-colaborador")) return;
+  const wrap = document.createElement("div");
+  wrap.style.display = "flex";
+  wrap.style.gap = "8px";
+  wrap.style.flexWrap = "wrap";
+  wrap.style.marginTop = "8px";
+  wrap.innerHTML = `
+    <input type="text" id="input-login-colaborador" placeholder="Login simples (ex: jose)" autocomplete="off" style="flex:1;min-width:140px;" />
+    <input type="password" id="input-senha-colaborador" placeholder="Senha / PIN (ex: 1234)" autocomplete="off" style="flex:1;min-width:140px;" />
+    <input type="number" id="input-comissao-colaborador" placeholder="Comissão %" value="10" min="0" max="100" step="0.5" style="width:115px;" />
+  `;
+  const submitBtn = el.formNovoColaborador.querySelector("button[type='submit']");
+  if (submitBtn) {
+    el.formNovoColaborador.insertBefore(wrap, submitBtn);
+  } else {
+    el.formNovoColaborador.appendChild(wrap);
+  }
+}
+
+function garantirBarraAtendenteAtivo() {
+  if (!el.comandaQuiosqueLista?.parentElement || document.getElementById("barra-atendente-ativo")) return;
+  const barra = document.createElement("div");
+  barra.id = "barra-atendente-ativo";
+  barra.style.padding = "10px";
+  barra.style.borderRadius = "10px";
+  barra.style.background = "#f0f9ff";
+  barra.style.border = "1px solid #7dd3fc";
+  barra.style.marginBottom = "12px";
+  barra.style.display = "flex";
+  barra.style.justifyContent = "space-between";
+  barra.style.alignItems = "center";
+  barra.style.flexWrap = "wrap";
+  barra.style.gap = "8px";
+  barra.innerHTML = `
+    <div id="info-atendente-ativo"><strong>Atendente ativo:</strong> Nenhum selecionado (login + senha exigidos ao confirmar/lançar)</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm btn-principal" id="btn-entrar-atendente">Entrar Atendente</button>
+      <button type="button" class="btn btn-sm" id="btn-sair-atendente">Trocar / Sair</button>
+    </div>
+  `;
+  el.comandaQuiosqueLista.parentElement.insertBefore(barra, el.comandaQuiosqueLista);
+
+  document.getElementById("btn-entrar-atendente")?.addEventListener("click", () => {
+    solicitarCredencialAtendente(null, { forcarNovaValidacao: true });
+  });
+
+  document.getElementById("btn-sair-atendente")?.addEventListener("click", () => {
+    atendenteSessao = null;
+    renderizarAtendenteAtivo();
+    mostrarAviso("Sessão do atendente encerrada.");
+  });
+}
+
+function renderizarAtendenteAtivo() {
+  garantirBarraAtendenteAtivo();
+  const box = document.getElementById("info-atendente-ativo");
+  if (!box) return;
+  if (atendenteSessao) {
+    box.innerHTML = `<strong>Atendente ativo:</strong> ${atendenteSessao.nome} (${atendenteSessao.funcao}) • Login: <code>${atendenteSessao.login}</code> • Comissão: <strong>${atendenteSessao.comissaoPct}%</strong>`;
+  } else {
+    box.innerHTML = `<strong>Atendente ativo:</strong> Nenhum selecionado • Será pedido <strong>login e senha</strong> ao confirmar pedido ou lançar item`;
+  }
+}
+
+function autenticarAtendenteLocal(loginDigitado, senhaDigitada, colaboradorSugerido = null) {
+  const loginLimpo = normalizarLoginSimples(loginDigitado || colaboradorSugerido?.login || "");
+  const senhaLimpa = String(senhaDigitada || "").trim();
+  const ativos = (estado.colaboradores || []).filter((c) => c.ativo !== false);
+
+  if (colaboradorSugerido && !loginDigitado) {
+    const matchDireto = ativos.find(
+      (c) =>
+        (c.id && colaboradorSugerido.id && c.id === colaboradorSugerido.id) ||
+        normalizarLoginSimples(c.login) === normalizarLoginSimples(colaboradorSugerido.login) ||
+        c.nome === colaboradorSugerido.nome
+    );
+    if (matchDireto && String(matchDireto.senha || "") === senhaLimpa) {
+      return matchDireto;
+    }
+    return null;
+  }
+
+  return (
+    ativos.find(
+      (c) =>
+        normalizarLoginSimples(c.login || c.nome) === loginLimpo &&
+        String(c.senha || "").trim() === senhaLimpa
+    ) || null
+  );
+}
+
+function solicitarCredencialAtendente(colaboradorSugerido = null, { forcarNovaValidacao = false } = {}) {
+  if (!forcarNovaValidacao && atendenteSessao) {
+    const aindaAtivo = (estado.colaboradores || []).find(
+      (c) => c.ativo !== false && normalizarLoginSimples(c.login) === normalizarLoginSimples(atendenteSessao.login)
+    );
+    if (aindaAtivo) {
+      atendenteSessao = aindaAtivo;
+      renderizarAtendenteAtivo();
+      return aindaAtivo;
+    }
+    atendenteSessao = null;
+  }
+
+  const loginSugerido = colaboradorSugerido?.login || atendenteSessao?.login || "";
+  const loginInformado = prompt("Login do atendente (ex: jose):", loginSugerido);
+  if (loginInformado === null) return null;
+
+  const senhaInformada = prompt(`Senha / PIN de "${loginInformado.trim() || "atendente"}":`, "");
+  if (senhaInformada === null) return null;
+
+  const valido = autenticarAtendenteLocal(loginInformado, senhaInformada, colaboradorSugerido);
+  if (!valido) {
+    mostrarAviso("Login ou senha do atendente inválidos.");
+    return null;
+  }
+
+  atendenteSessao = valido;
+  renderizarAtendenteAtivo();
+  return valido;
+}
+
 function garantirContainerPedidosPendentes() {
   let boxCliente = document.getElementById("pedidos-pendentes-cliente");
   if (!boxCliente && el.comandaClienteLista?.parentElement) {
@@ -361,6 +528,9 @@ function garantirContainerPedidosPendentes() {
 }
 
 function obterResponsavelAtivo() {
+  if (atendenteSessao) {
+    return `${atendenteSessao.nome} (${atendenteSessao.funcao})`;
+  }
   const colSelecionado = el.selectColaboradorFisico?.value;
   if (colSelecionado) return colSelecionado;
   if (usuarioAdmin?.email) return `Caixa / Admin (${usuarioAdmin.email})`;
@@ -431,6 +601,73 @@ function calcularExcedenteAtual() {
   const excessoReal = Math.max(mesasExtrasPontuais, Math.max(0, maiorMesaEmUso - LIMITE_MESAS_BASE));
   const valorExcedente = excessoReal * valorUnit;
   return { excessoReal, valorExcedente, valorUnit };
+}
+
+function obterPercentualComissaoMesa(mesa) {
+  const mesaNorm = normalizarNomeMesa(mesa);
+  const cfg = estado.comissoesMesas?.[mesaNorm];
+  if (cfg && Number.isFinite(Number(cfg.percentual))) {
+    return Math.max(0, Number(cfg.percentual));
+  }
+  if (atendenteSessao && Number.isFinite(Number(atendenteSessao.comissaoPct))) {
+    return Math.max(0, Number(atendenteSessao.comissaoPct));
+  }
+  return COMISSAO_PADRAO_PCT;
+}
+
+function comissaoAtivaNaMesa(mesa) {
+  const mesaNorm = normalizarNomeMesa(mesa);
+  const cfg = estado.comissoesMesas?.[mesaNorm];
+  return cfg ? cfg.ativa !== false : true;
+}
+
+function calcularResumoComandaMesa(mesa) {
+  const mesaNorm = normalizarNomeMesa(mesa);
+  const itens = Array.isArray(estado.comandas?.[mesaNorm]) ? estado.comandas[mesaNorm] : [];
+  const subtotalItens = itens
+    .filter((i) => i.status !== "cancelado")
+    .reduce((acc, i) => acc + (Number(i.preco) || 0) * (Number(i.quantidade) || 1), 0);
+
+  const ativa = comissaoAtivaNaMesa(mesaNorm);
+  const pct = obterPercentualComissaoMesa(mesaNorm);
+  const valorComissao = ativa ? Number(((subtotalItens * pct) / 100).toFixed(2)) : 0;
+  const totalGeral = Number((subtotalItens + valorComissao).toFixed(2));
+
+  return {
+    subtotalItens,
+    comissaoAtiva: ativa,
+    percentual: pct,
+    valorComissao,
+    totalGeral
+  };
+}
+
+function calcularComissoesPorAtendente() {
+  const mapa = new Map();
+
+  Object.entries(estado.comandas || {}).forEach(([nomeMesa, itens]) => {
+    if (!Array.isArray(itens)) return;
+    const ativa = comissaoAtivaNaMesa(nomeMesa);
+    const pctMesa = obterPercentualComissaoMesa(nomeMesa);
+
+    itens.forEach((it) => {
+      if (it.status === "cancelado") return;
+      const resp = it.responsavel || "Caixa / Quiosque";
+      const valorItem = (Number(it.preco) || 0) * (Number(it.quantidade) || 1);
+      const colMatch = (estado.colaboradores || []).find(
+        (c) => resp.toLowerCase().includes(String(c.nome || "").toLowerCase())
+      );
+      const pct = colMatch && Number.isFinite(Number(colMatch.comissaoPct)) ? Number(colMatch.comissaoPct) : pctMesa;
+      const comissaoItem = ativa ? Number(((valorItem * pct) / 100).toFixed(2)) : 0;
+
+      const atual = mapa.get(resp) || { responsavel: resp, vendas: 0, comissao: 0 };
+      atual.vendas = Number((atual.vendas + valorItem).toFixed(2));
+      atual.comissao = Number((atual.comissao + comissaoItem).toFixed(2));
+      mapa.set(resp, atual);
+    });
+  });
+
+  return Array.from(mapa.values());
 }
 
 function aplicarBaixaInsumosPorVenda(itensVendidos) {
@@ -743,27 +980,68 @@ function renderizarLinhaComanda(it, mostrarBotaoCancelar) {
 function renderizarComandas() {
   const mesa = normalizarNomeMesa(estado.mesaAtual);
   const itens = Array.isArray(estado.comandas[mesa]) ? estado.comandas[mesa] : [];
-  const total = itens
-    .filter((i) => i.status !== "cancelado")
-    .reduce((acc, i) => acc + (Number(i.preco) || 0) * (Number(i.quantidade) || 1), 0);
+  const { subtotalItens, comissaoAtiva, percentual, valorComissao, totalGeral } = calcularResumoComandaMesa(mesa);
+  const cfgComissao = estado.comissoesMesas?.[mesa];
 
   renderizarStatusPedidosDetalhado();
 
   if (el.comandaClienteLista) {
-    el.comandaClienteLista.innerHTML = itens.length
+    const linhasItens = itens.length
       ? itens.map((it) => renderizarLinhaComanda(it, false)).join("")
       : `<p class="dica-transparencia">Nenhum item confirmado na comanda da ${mesa}.</p>`;
+
+    const resumoCliente =
+      subtotalItens > 0
+        ? `
+          <div class="linha-comanda" style="margin-top:8px;background:#f8fafc;">
+            <span>Subtotal dos itens</span>
+            <strong>${formatarMoeda(subtotalItens)}</strong>
+          </div>
+          <div class="linha-comanda" style="background:#f8fafc;">
+            <span>Comissão de atendimento (${percentual}%)${comissaoAtiva ? "" : " — dispensada pelo atendimento"}</span>
+            <strong>${formatarMoeda(valorComissao)}</strong>
+          </div>
+        `
+        : "";
+
+    el.comandaClienteLista.innerHTML = linhasItens + resumoCliente;
   }
 
-  if (el.comandaClienteTotal) el.comandaClienteTotal.textContent = formatarMoeda(total);
+  if (el.comandaClienteTotal) el.comandaClienteTotal.textContent = formatarMoeda(totalGeral);
 
   if (el.comandaQuiosqueLista) {
-    el.comandaQuiosqueLista.innerHTML = itens.length
+    const linhasItensQ = itens.length
       ? itens.map((it) => renderizarLinhaComanda(it, true)).join("")
       : `<p class="dica-transparencia">Sem lançamentos na ${mesa}.</p>`;
+
+    const infoAlteracaoComissao =
+      !comissaoAtiva && cfgComissao?.alteradoPor
+        ? `<div class="dica-transparencia" style="color:#991b1b;">Comissão excluída por ${cfgComissao.alteradoPor} às ${cfgComissao.alteradoEm || ""}</div>`
+        : "";
+
+    const blocoComissaoQuiosque = `
+      <div class="linha-comanda" style="margin-top:10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px;">
+        <div>
+          <strong>Comissão separada dos itens (${percentual}%)</strong>
+          <div class="dica-transparencia">
+            Itens: <strong>${formatarMoeda(subtotalItens)}</strong> • Comissão: <strong>${formatarMoeda(valorComissao)}</strong>
+          </div>
+          ${infoAlteracaoComissao}
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm ${comissaoAtiva ? "btn-perigo" : "btn-principal"}"
+          data-toggle-comissao-mesa="${mesa}"
+        >
+          ${comissaoAtiva ? "Excluir Comissão" : "Incluir Comissão"}
+        </button>
+      </div>
+    `;
+
+    el.comandaQuiosqueLista.innerHTML = linhasItensQ + blocoComissaoQuiosque;
   }
 
-  if (el.comandaQuiosqueTotal) el.comandaQuiosqueTotal.textContent = formatarMoeda(total);
+  if (el.comandaQuiosqueTotal) el.comandaQuiosqueTotal.textContent = formatarMoeda(totalGeral);
 }
 
 function renderizarInsumosEGráficos() {
@@ -847,26 +1125,32 @@ function renderizarInsumosEGráficos() {
 }
 
 function renderizarColaboradores() {
+  garantirCamposCadastroColaborador();
   const ativos = (estado.colaboradores || []).filter((c) => c.ativo);
   if (el.selectColaboradorFisico) {
     el.selectColaboradorFisico.innerHTML = ativos.length
-      ? ativos.map((c) => `<option value="${c.nome} (${c.funcao})">${c.nome} — ${c.funcao}</option>`).join("")
+      ? ativos.map((c) => `<option value="${c.nome} (${c.funcao})">${c.nome} — ${c.funcao} (${c.comissaoPct ?? COMISSAO_PADRAO_PCT}%)</option>`).join("")
       : `<option value="Balcão / Caixa">Balcão / Caixa</option>`;
   }
 
   if (el.listaColaboradores) {
+    const resumos = calcularComissoesPorAtendente();
     el.listaColaboradores.innerHTML = (estado.colaboradores || [])
-      .map(
-        (c) => `
-        <div class="linha-comanda">
-          <div>
-            <strong>${c.nome}</strong>
-            <div class="dica-transparencia">${c.funcao} • ${c.ativo ? "Ativo" : "Afastado"}</div>
+      .map((c) => {
+        const stat = resumos.find((r) => r.responsavel.toLowerCase().includes(String(c.nome || "").toLowerCase()));
+        const vendasTxt = stat ? ` • Vendas: ${formatarMoeda(stat.vendas)} • Comissão: <strong>${formatarMoeda(stat.comissao)}</strong>` : "";
+        return `
+          <div class="linha-comanda">
+            <div>
+              <strong>${c.nome}</strong>
+              <div class="dica-transparencia">
+                ${c.funcao} • Login: <code>${c.login || "-"}</code> • Comissão: ${c.comissaoPct ?? COMISSAO_PADRAO_PCT}% • ${c.ativo ? "Ativo" : "Afastado"}${vendasTxt}
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm" data-toggle-col="${c.id}">${c.ativo ? "Desativar" : "Ativar"}</button>
           </div>
-          <button type="button" class="btn btn-sm" data-toggle-col="${c.id}">${c.ativo ? "Desativar" : "Ativar"}</button>
-        </div>
-      `
-      )
+        `;
+      })
       .join("");
   }
 }
@@ -1027,6 +1311,7 @@ function renderizarTudo() {
   renderizarComandas();
   renderizarInsumosEGráficos();
   renderizarColaboradores();
+  renderizarAtendenteAtivo();
   renderizarFinanceiroDono();
   renderizarAdminGeral();
 }
@@ -1258,7 +1543,10 @@ if (el.comandaQuiosqueLista?.parentElement) {
       const idx = pedidosAtuais.findIndex((p) => p.id === pedidoId && p.status === "pendente");
       if (idx < 0) return;
 
-      const responsavel = obterResponsavelAtivo();
+      const atendente = solicitarCredencialAtendente();
+      if (!atendente) return;
+
+      const responsavel = `${atendente.nome} (${atendente.funcao})`;
       const horaVisto = horaAtual();
       pedidosAtuais[idx] = {
         ...pedidosAtuais[idx],
@@ -1271,7 +1559,7 @@ if (el.comandaQuiosqueLista?.parentElement) {
         pedidos: pedidosAtuais,
         ultimaAtualizacao: new Date().toISOString()
       });
-      mostrarAviso(`Pedido de ${normalizarNomeMesa(pedidosAtuais[idx].mesa)} marcado como visualizado.`);
+      mostrarAviso(`Pedido de ${normalizarNomeMesa(pedidosAtuais[idx].mesa)} marcado como visualizado por ${atendente.nome}.`);
       return;
     }
 
@@ -1284,9 +1572,12 @@ if (el.comandaQuiosqueLista?.parentElement) {
       );
       if (idx < 0) return;
 
+      const atendente = solicitarCredencialAtendente();
+      if (!atendente) return;
+
       const pedidoAlvo = pedidosAtuais[idx];
       const mesa = normalizarNomeMesa(pedidoAlvo.mesa);
-      const responsavelConfirmacao = obterResponsavelAtivo();
+      const responsavelConfirmacao = `${atendente.nome} (${atendente.funcao})`;
       const horaConfirmacao = horaAtual();
       const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
       const itensConfirmados = (pedidoAlvo.itens || []).map((it) => ({
@@ -1304,16 +1595,28 @@ if (el.comandaQuiosqueLista?.parentElement) {
         confirmadoEm: horaConfirmacao
       };
 
+      const pctMesa = estado.comissoesMesas?.[mesa]?.percentual ?? atendente.comissaoPct ?? COMISSAO_PADRAO_PCT;
+      const ativaMesa = estado.comissoesMesas?.[mesa]?.ativa !== false;
+
       await salvarCampos({
         comandas: {
           ...estado.comandas,
           [mesa]: [...atualMesa, ...itensConfirmados]
         },
+        comissoesMesas: {
+          ...estado.comissoesMesas,
+          [mesa]: {
+            ativa: ativaMesa,
+            percentual: pctMesa,
+            alteradoPor: estado.comissoesMesas?.[mesa]?.alteradoPor || "",
+            alteradoEm: estado.comissoesMesas?.[mesa]?.alteradoEm || ""
+          }
+        },
         insumos: insumosPosVenda,
         pedidos: pedidosAtuais,
         ultimaAtualizacao: new Date().toISOString()
       });
-      mostrarAviso(`Pedido da ${mesa} confirmado na comanda e estoque atualizado.`);
+      mostrarAviso(`Pedido da ${mesa} confirmado por ${atendente.nome}.`);
       return;
     }
 
@@ -1326,6 +1629,9 @@ if (el.comandaQuiosqueLista?.parentElement) {
       );
       if (idx < 0) return;
 
+      const atendente = solicitarCredencialAtendente();
+      if (!atendente) return;
+
       const motivoInput = prompt("Motivo da recusa do pedido:", "Item indisponível no momento");
       if (motivoInput === null) return;
       const motivoRecusa = motivoInput.trim() || "Recusado pelo atendimento";
@@ -1335,7 +1641,7 @@ if (el.comandaQuiosqueLista?.parentElement) {
         ...pedidosAtuais[idx],
         status: "recusado",
         motivoRecusa,
-        recusadoPor: obterResponsavelAtivo(),
+        recusadoPor: `${atendente.nome} (${atendente.funcao})`,
         recusadoEm: horaRecusa
       };
 
@@ -1355,8 +1661,14 @@ if (el.formLancamentoFisico) {
     const item = estado.cardapio.find((i) => i.id === el.selectItemFisico.value && i.disponivel);
     if (!item) return;
 
+    const colSelecionado = (estado.colaboradores || []).find(
+      (c) => `${c.nome} (${c.funcao})` === el.selectColaboradorFisico?.value
+    );
+    const atendente = solicitarCredencialAtendente(colSelecionado || null);
+    if (!atendente) return;
+
     const quantidade = Math.max(1, Number(el.inputQtdFisico.value) || 1);
-    const responsavel = el.selectColaboradorFisico.value || obterResponsavelAtivo();
+    const responsavel = `${atendente.nome} (${atendente.funcao})`;
     const mesa = normalizarNomeMesa(estado.mesaAtual);
     const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
 
@@ -1374,26 +1686,75 @@ if (el.formLancamentoFisico) {
     const insumosPosVenda = aplicarBaixaInsumosPorVenda([novo]);
     el.inputQtdFisico.value = "1";
 
+    const pctMesa = estado.comissoesMesas?.[mesa]?.percentual ?? atendente.comissaoPct ?? COMISSAO_PADRAO_PCT;
+    const ativaMesa = estado.comissoesMesas?.[mesa]?.ativa !== false;
+
     await salvarCampos({
       comandas: {
         ...estado.comandas,
         [mesa]: [...atualMesa, novo]
       },
+      comissoesMesas: {
+        ...estado.comissoesMesas,
+        [mesa]: {
+          ativa: ativaMesa,
+          percentual: pctMesa,
+          alteradoPor: estado.comissoesMesas?.[mesa]?.alteradoPor || "",
+          alteradoEm: estado.comissoesMesas?.[mesa]?.alteradoEm || ""
+        }
+      },
       insumos: insumosPosVenda,
       ultimaAtualizacao: new Date().toISOString()
     });
-    mostrarAviso(`Lançado ${quantidade}x ${item.nome} na ${mesa}.`);
+    mostrarAviso(`Lançado ${quantidade}x ${item.nome} na ${mesa} por ${atendente.nome}.`);
   });
 }
 
 if (el.comandaQuiosqueLista) {
   el.comandaQuiosqueLista.addEventListener("click", async (e) => {
+    const btnComissao = e.target.closest("[data-toggle-comissao-mesa]");
+    if (btnComissao) {
+      const mesa = normalizarNomeMesa(btnComissao.dataset.toggleComissaoMesa || estado.mesaAtual);
+      const atendente = solicitarCredencialAtendente();
+      if (!atendente) return;
+
+      const atualCfg = estado.comissoesMesas?.[mesa] || {
+        ativa: true,
+        percentual: COMISSAO_PADRAO_PCT
+      };
+      const novaAtiva = !(atualCfg.ativa !== false);
+      const horaAlt = horaAtual();
+      const respAlt = `${atendente.nome} (${atendente.funcao})`;
+
+      await salvarCampos({
+        comissoesMesas: {
+          ...estado.comissoesMesas,
+          [mesa]: {
+            ativa: novaAtiva,
+            percentual: Number(atualCfg.percentual ?? atendente.comissaoPct ?? COMISSAO_PADRAO_PCT),
+            alteradoPor: novaAtiva ? "" : respAlt,
+            alteradoEm: novaAtiva ? "" : horaAlt
+          }
+        },
+        ultimaAtualizacao: new Date().toISOString()
+      });
+      mostrarAviso(
+        novaAtiva
+          ? `Comissão da ${mesa} incluída novamente.`
+          : `Comissão da ${mesa} excluída por ${atendente.nome}.`
+      );
+      return;
+    }
+
     const btn = e.target.closest("[data-cancel-item]");
     if (!btn) return;
     const mesa = normalizarNomeMesa(estado.mesaAtual);
     const atualMesa = Array.isArray(estado.comandas[mesa]) ? [...estado.comandas[mesa]] : [];
     const alvo = atualMesa.find((x) => x.id === btn.dataset.cancelItem);
     if (!alvo || alvo.status === "cancelado") return;
+
+    const atendente = solicitarCredencialAtendente();
+    if (!atendente) return;
 
     const motivoInput = prompt(
       `Motivo do cancelamento de "${alvo.nome}" (${mesa}):`,
@@ -1402,7 +1763,7 @@ if (el.comandaQuiosqueLista) {
     if (motivoInput === null) return;
     const motivoCancelamento = motivoInput.trim() || "Cancelado pelo atendimento";
     const horaCancel = horaAtual();
-    const canceladoPor = obterResponsavelAtivo();
+    const canceladoPor = `${atendente.nome} (${atendente.funcao})`;
 
     const novaMesa = atualMesa.map((x) =>
       x.id === alvo.id
@@ -1433,11 +1794,14 @@ if (el.btnLimparComanda) {
   el.btnLimparComanda.addEventListener("click", async () => {
     const mesa = normalizarNomeMesa(estado.mesaAtual);
     if (!confirm(`Fechar e limpar a comanda da ${mesa}?`)) return;
+    const comissoesSemMesa = { ...(estado.comissoesMesas || {}) };
+    delete comissoesSemMesa[mesa];
     await salvarCampos({
       comandas: {
         ...estado.comandas,
         [mesa]: []
       },
+      comissoesMesas: comissoesSemMesa,
       ultimaAtualizacao: new Date().toISOString()
     });
     mostrarAviso(`Comanda da ${mesa} limpa.`);
@@ -1578,19 +1942,51 @@ if (el.listaInsumosGestao) {
 }
 
 if (el.formNovoColaborador) {
+  garantirCamposCadastroColaborador();
   el.formNovoColaborador.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nome = el.inputNomeColaborador.value.trim();
     const funcao = el.inputFuncaoColaborador.value.trim();
-    if (!nome || !funcao) return;
+    const loginRaw = document.getElementById("input-login-colaborador")?.value || nome;
+    const login = normalizarLoginSimples(loginRaw);
+    const senha = String(document.getElementById("input-senha-colaborador")?.value || "").trim() || "1234";
+    const comissaoRaw = Number(document.getElementById("input-comissao-colaborador")?.value);
+    const comissaoPct = Number.isFinite(comissaoRaw) ? Math.max(0, comissaoRaw) : COMISSAO_PADRAO_PCT;
+
+    if (!nome || !funcao || !login) return;
+
+    const loginDuplicado = (estado.colaboradores || []).some(
+      (c) => c.ativo !== false && normalizarLoginSimples(c.login) === login
+    );
+    if (loginDuplicado) {
+      mostrarAviso(`O login "${login}" já está em uso por outro colaborador ativo.`);
+      return;
+    }
+
     el.inputNomeColaborador.value = "";
     el.inputFuncaoColaborador.value = "";
+    const inpLogin = document.getElementById("input-login-colaborador");
+    const inpSenha = document.getElementById("input-senha-colaborador");
+    const inpCom = document.getElementById("input-comissao-colaborador");
+    if (inpLogin) inpLogin.value = "";
+    if (inpSenha) inpSenha.value = "";
+    if (inpCom) inpCom.value = String(COMISSAO_PADRAO_PCT);
+
     await salvarCampos({
       colaboradores: [
         ...(estado.colaboradores || []),
-        { id: `col-${Date.now()}`, nome, funcao, ativo: true }
+        {
+          id: `col-${Date.now()}`,
+          nome,
+          funcao,
+          login,
+          senha,
+          comissaoPct,
+          ativo: true
+        }
       ]
     });
+    mostrarAviso(`Atendente "${nome}" (login: ${login}) cadastrado.`);
   });
 }
 
@@ -1660,9 +2056,11 @@ if (el.btnEncerrarExpediente) {
     await salvarCampos({
       fechamentos: [...(estado.fechamentos || []), novoFech],
       comandas: {},
+      comissoesMesas: {},
       pedidos: [],
       despesas: []
     });
+    atendenteSessao = null;
     mostrarAviso("Expediente encerrado e salvo.");
   });
 }
@@ -1784,6 +2182,7 @@ if (el.btnCancelarPinModal) {
 if (el.btnSairAdmin) {
   el.btnSairAdmin.addEventListener("click", async () => {
     financeiroLiberado = false;
+    atendenteSessao = null;
     estado.modoQuiosque = false;
     try {
       await signOut(auth);
