@@ -270,6 +270,126 @@
       color: var(--texto-escuro);
     }
 
+    .box-apresentacao-vendas {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(14, 107, 136, 0.12), rgba(227, 155, 24, 0.14));
+      border: 1px solid rgba(14, 107, 136, 0.25);
+    }
+
+    .slide-vitrine-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.98);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 12px 0;
+      box-shadow: 0 6px 18px rgba(11, 43, 60, 0.08);
+    }
+
+    .slide-vitrine-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .selo-slide-etapa {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(14, 107, 136, 0.14);
+      color: var(--azul-mar);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .slide-vitrine-titulo {
+      margin: 4px 0 6px;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--texto-escuro);
+    }
+
+    .slide-vitrine-foco {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #9c6200;
+    }
+
+    .slide-vitrine-pontos {
+      margin: 0 0 12px;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--texto-escuro);
+      line-height: 1.5;
+    }
+
+    .slide-vitrine-narracao {
+      background: rgba(244, 250, 253, 0.95);
+      border-left: 4px solid var(--azul-mar);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--texto-suave);
+      line-height: 1.45;
+      font-style: italic;
+    }
+
+    .barra-progresso-slides {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .ponto-slide-barra {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(14, 107, 136, 0.2);
+      overflow: hidden;
+    }
+
+    .ponto-slide-barra.ativo {
+      background: var(--azul-mar);
+    }
+
+    .lista-planos-detalhe {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .card-plano-desc {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(14, 107, 136, 0.2);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .card-plano-desc strong {
+      font-size: 14px;
+      color: var(--texto-escuro);
+    }
+
+    .card-plano-desc p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--texto-suave);
+      line-height: 1.4;
+    }
+
+    .box-rascunho-quiosque {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.80);
+      border: 1px solid rgba(14, 107, 136, 0.24);
+    }
+
     .barra-categorias {
       display: flex;
       gap: 8px;
@@ -1043,7 +1163,7 @@
         </div>
 
         <div class="cartao-bloco">
-          <h2>Lançamento Rápido (Atendimento Físico)</h2>
+          <h2>Lançamento e Pré-Envio do Atendente / Quiosque</h2>
           <form id="form-lancamento-fisico" class="form-grid">
             <select id="select-item-fisico" required></select>
             <input type="number" id="input-qtd-fisico" min="1" value="1" required />
@@ -1052,8 +1172,20 @@
               <input type="checkbox" id="check-pago-na-hora-fisico" />
               <span>Pago na hora</span>
             </label>
-            <button type="submit" class="btn btn-principal">Lançar na Comanda</button>
+            <button type="submit" id="btn-adicionar-rascunho-quiosque" class="btn btn-destaque">Adicionar ao Rascunho (- / +)</button>
+            <button type="button" id="btn-lancar-direto-comanda" class="btn btn-principal">Lançar Direto na Comanda</button>
           </form>
+
+          <div class="box-rascunho-quiosque">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px;">
+              <strong>Rascunho Antes do Envio — <span id="label-mesa-rascunho-quiosque">Mesa 01</span></strong>
+              <span class="dica-transparencia">Ajuste com - ou + antes de enviar para a comanda da mesa.</span>
+            </div>
+            <div id="rascunho-quiosque-lista" class="lista-simples"></div>
+            <button type="button" id="btn-enviar-rascunho-quiosque" class="btn btn-principal btn-cheio">
+              Enviar Rascunho para a Comanda da Mesa
+            </button>
+          </div>
         </div>
 
         <div id="bloco-cardapio-quiosque" class="cartao-bloco">
@@ -1229,7 +1361,32 @@
         <div id="secao-admin-geral" class="cartao-bloco painel-oculto">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
             <h2 style="margin: 0;">Admin Geral — Ciclos, Bloqueio, Lojas, Mesas, Nuvem e PIN</h2>
-            <button type="button" id="btn-bloquear-admin" class="btn btn-perigo btn-sm">Bloquear / Sair do Admin</button>
+            <div class="form-linha">
+              <button type="button" id="btn-toggle-vitrine-vendas" class="btn btn-destaque btn-sm">
+                Apresentação / Voz de Vendas
+              </button>
+              <button type="button" id="btn-bloquear-admin" class="btn btn-perigo btn-sm">Bloquear / Sair do Admin</button>
+            </div>
+          </div>
+
+          <div id="box-apresentacao-vendas" class="box-apresentacao-vendas painel-oculto">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div>
+                <h3 style="margin: 0;">Vitrine Animada de Vendas com Narração por Voz</h3>
+                <span class="dica-transparencia">Ideal para demonstrar presencialmente no balcão ou gravar a tela para redes sociais.</span>
+              </div>
+              <div class="form-linha">
+                <button type="button" id="btn-slide-anterior" class="btn btn-sm">Anterior</button>
+                <button type="button" id="btn-slide-proximo" class="btn btn-sm">Próximo</button>
+                <button type="button" id="btn-slide-autoplay" class="btn btn-destaque btn-sm">Autoplay: Desligado</button>
+                <button type="button" id="btn-narrar-slide" class="btn btn-principal btn-sm">Narrar Cena</button>
+                <button type="button" id="btn-parar-voz-slide" class="btn btn-sm">Parar Voz</button>
+                <button type="button" id="btn-copiar-roteiro-vendas" class="btn btn-sm">Copiar Roteiro</button>
+              </div>
+            </div>
+
+            <div id="conteudo-slide-vendas" class="slide-vitrine-card"></div>
+            <div id="barra-progresso-slides" class="barra-progresso-slides"></div>
           </div>
 
           <div id="area-identidade-admin" style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px;">
@@ -1277,10 +1434,21 @@
                 <label>Adicional Completo (R$): <input type="number" id="val-completo" min="0" step="1" value="48" /></label>
               </div>
 
-              <div style="display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0;">
-                <label><input type="radio" name="planoSelecionado" value="essencial" checked /> Essencial (<span id="preco-essencial">R$ 69,00</span>)</label>
-                <label><input type="radio" name="planoSelecionado" value="comanda" /> Comanda na Mesa (<span id="preco-comanda">R$ 114,00</span>)</label>
-                <label><input type="radio" name="planoSelecionado" value="completo" /> Completo (<span id="preco-completo">R$ 162,00</span>)</label>
+              <div class="lista-planos-detalhe">
+                <div class="card-plano-desc">
+                  <label><input type="radio" name="planoSelecionado" value="essencial" checked /> <strong>Essencial</strong> (<span id="preco-essencial">R$ 69,00</span>)</label>
+                  <p>Cardápio digital do quiosque, categorias, cadastro de itens e envio de pedidos sem comanda compartilhada por mesa.</p>
+                </div>
+
+                <div class="card-plano-desc">
+                  <label><input type="radio" name="planoSelecionado" value="comanda" /> <strong>Comanda na Mesa</strong> (<span id="preco-comanda">R$ 114,00</span>)</label>
+                  <p>Inclui tudo do Essencial mais comanda compartilhada da mesa, mapa de mesas com alertas, pré-envio com - / + e controle de pago na hora.</p>
+                </div>
+
+                <div class="card-plano-desc">
+                  <label><input type="radio" name="planoSelecionado" value="completo" /> <strong>Completo</strong> (<span id="preco-completo">R$ 162,00</span>)</label>
+                  <p>Inclui tudo do Comanda na Mesa mais financeiro do ADM Titular, gráfico circular por categoria, despesas, fechamento de expediente e sincronização em nuvem.</p>
+                </div>
               </div>
 
               <div class="form-grid">
@@ -1333,8 +1501,77 @@
 
   <script>
     (() => {
-      const STORAGE_KEY = "qb_sistema_espelhado_v19";
+      const STORAGE_KEY = "qb_sistema_espelhado_v20";
       const CORES_BALANCO = ["#66a8f7", "#ffa426", "#6fd683", "#f06565", "#4cc9b0", "#b185db"];
+
+      const SLIDES_VENDAS = [
+        {
+          etapa: "Cena 1 de 6 • Diagnóstico do Dia a Dia",
+          titulo: "Mais giro nas mesas e zero perda por desorganização",
+          foco: "Agilidade no atendimento e clareza na conta compartilhada",
+          pontos: [
+            "Cliente escaneia o QR Code da mesa, monta o pedido e envia direto para a comanda compartilhada.",
+            "Controle com - e + antes do envio tanto para o cliente quanto no rascunho do atendente/quiosque.",
+            "Separação visual entre o que já foi pago na hora e o que ainda está pendente na mesa."
+          ],
+          narracao: "Em dias de movimento alto no quiosque ou bar, perder pedido ou errar conta custa dinheiro. Com a comanda compartilhada por mesa e ajuste rápido antes do envio, o atendimento flui sem gargalos."
+        },
+        {
+          etapa: "Cena 2 de 6 • Mapa de Mesas e Alertas",
+          titulo: "Saiba na hora o status de cada mesa sem adivinhação",
+          foco: "Prevenção de esquecimento, demora e prejuízo",
+          pontos: [
+            "Mapa visual por cor: vaga, recém-aberta, ativa e alerta pulsante quando passa de 1 hora sem novo pedido.",
+            "Busca rápida por número da mesa, seleção manual pelo atendente e alerta sonoro configurável.",
+            "Cálculo prático de 10% opcional sobre o pendente e divisão automática por quantidade de pessoas."
+          ],
+          narracao: "O mapa de mesas mostra em segundos quem está livre, quem acabou de chegar e qual mesa está parada há mais de uma hora, ajudando sua equipe a agir antes do problema virar prejuízo."
+        },
+        {
+          etapa: "Cena 3 de 6 • Segurança por PIN e Isolamento",
+          titulo: "Cada perfil no seu lugar: cliente, quiosque, titular e admin",
+          foco: "Proteção operacional e controle de acesso",
+          pontos: [
+            "Links com mesa travada via QR Code impedem que o cliente altere a mesa sozinho ou acesse áreas restritas.",
+            "Acesso protegido por PIN com hash para Painel do Quiosque, Financeiro do ADM Titular e Admin Geral.",
+            "Gestão de ciclos mensais, renovação e bloqueio/ativação de serviço quando necessário."
+          ],
+          narracao: "Segurança no dia a dia começa pelo controle de acesso. O cliente vê apenas o cardápio e a comanda da sua mesa, enquanto atendentes, titular e administrador contam com proteção por PIN e gestão de ciclos."
+        },
+        {
+          etapa: "Cena 4 de 6 • Cardápio Ágil Sem Duplicar",
+          titulo: "Atualize preços e itens do cardápio físico em minutos",
+          foco: "Menos trabalho repetitivo na operação",
+          pontos: [
+            "Anexe foto comprimida do cardápio físico como referência visual e cole linhas em lote.",
+            "Atualização inteligente sem duplicar: itens existentes têm preço/categoria ajustados e novos são criados.",
+            "Organização por categorias e cadastro da equipe de atendimento."
+          ],
+          narracao: "Mudou preço de bebida, porção ou prato? Você atualiza em lote sem duplicar itens já cadastrados e mantém o cardápio sempre alinhado com o balcão."
+        },
+        {
+          etapa: "Cena 5 de 6 • Gestão Financeira do Proprietário",
+          titulo: "Faturamento, despesas, balanço por categoria e fechamento",
+          foco: "Visão clara do lucro e organização do caixa",
+          pontos: [
+            "Comandas fechadas ficam arquivadas no expediente até o encerramento oficial do dia.",
+            "Gráfico circular por categoria mostra o peso de cada ramificação nas vendas e pode ser ocultado quando quiser.",
+            "Registro de despesas do dia e cálculo automático de faturamento bruto, despesas e saldo líquido."
+          ],
+          narracao: "No financeiro do proprietário, você acompanha comandas fechadas do dia, despesas, saldo líquido e o percentual de cada categoria no faturamento antes de encerrar o expediente."
+        },
+        {
+          etapa: "Cena 6 de 6 • Chamada para Ação",
+          titulo: "Pronto para organizar seu quiosque ou bar com mais segurança?",
+          foco: "Implantação simples, offline-first e planos sob medida",
+          pontos: [
+            "Funciona como aplicativo instalável (PWA) com suporte offline-first e sincronização opcional em nuvem.",
+            "Planos escaláveis (Essencial, Comanda na Mesa e Completo) com opções de indicação e fidelidade.",
+            "Agende uma demonstração ao vivo e veja a operação rodando na prática."
+          ],
+          narracao: "Mais organização, mais segurança e menos perda no dia a dia do seu quiosque ou bar. Escolha o plano ideal para o seu momento e comece a operar com controle total."
+        }
+      ];
 
       function dataMaisDias(dias) {
         const d = new Date();
@@ -1409,6 +1646,7 @@
           { nome: "Marina", funcao: "Caixa / Atendimento" }
         ],
         carrinhos: {},
+        rascunhosQuiosque: {},
         comandas: {},
         comandasFechadasExpediente: [],
         despesas: [],
@@ -1512,6 +1750,7 @@
             cardapio: Array.isArray(raw && raw.cardapio) && raw.cardapio.length ? raw.cardapio : estadoPadrao.cardapio,
             colaboradores: Array.isArray(raw && raw.colaboradores) ? raw.colaboradores : estadoPadrao.colaboradores,
             carrinhos: (raw && raw.carrinhos) || {},
+            rascunhosQuiosque: (raw && raw.rascunhosQuiosque) || {},
             comandas: (raw && raw.comandas) || {},
             comandasFechadasExpediente: Array.isArray(raw && raw.comandasFechadasExpediente)
               ? raw.comandasFechadasExpediente
@@ -1566,6 +1805,70 @@
       let tipoLoginPendente = "admin";
       let filtroBuscaMesaMapa = "";
       let listaQrMesasVisivel = false;
+      let vitrineVendasVisivel = false;
+      let slideVendaAtual = 0;
+      let autoplaySlidesTimer = null;
+
+      function pararVozSlide() {
+        try {
+          if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch {}
+      }
+
+      function pararAutoplaySlides() {
+        if (autoplaySlidesTimer) {
+          clearInterval(autoplaySlidesTimer);
+          autoplaySlidesTimer = null;
+        }
+        const btn = document.getElementById("btn-slide-autoplay");
+        if (btn) btn.textContent = "Autoplay: Desligado";
+      }
+
+      function narrarSlideAtual() {
+        const slide = SLIDES_VENDAS[slideVendaAtual] || SLIDES_VENDAS[0];
+        if (!slide) return;
+        if (!("speechSynthesis" in window)) {
+          mostrarAviso("Seu navegador não suporta narração por voz; use o texto e o botão Copiar Roteiro.");
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const fala = new SpeechSynthesisUtterance(`${slide.titulo}. ${slide.narracao}`);
+          fala.lang = "pt-BR";
+          fala.rate = 1.02;
+          fala.pitch = 1.0;
+          window.speechSynthesis.speak(fala);
+          mostrarAviso(`Narrando: ${slide.etapa}`);
+        } catch {
+          mostrarAviso("Não foi possível iniciar a narração neste dispositivo.");
+        }
+      }
+
+      function renderSlideVendas() {
+        const box = document.getElementById("conteudo-slide-vendas");
+        const barra = document.getElementById("barra-progresso-slides");
+        if (!box || !barra) return;
+
+        const slide = SLIDES_VENDAS[slideVendaAtual] || SLIDES_VENDAS[0];
+        box.innerHTML = `
+          <div class="slide-vitrine-topo">
+            <span class="selo-slide-etapa">${slide.etapa}</span>
+            <span class="dica-transparencia">Loja em foco: <strong>${db.nomeEstabelecimento}</strong></span>
+          </div>
+          <div class="slide-vitrine-titulo">${slide.titulo}</div>
+          <div class="slide-vitrine-foco">Foco comercial: ${slide.foco}</div>
+          <ul class="slide-vitrine-pontos">
+            ${slide.pontos.map((p) => `<li>${p}</li>`).join("")}
+          </ul>
+          <div class="slide-vitrine-narracao">“${slide.narracao}”</div>
+        `;
+
+        barra.innerHTML = SLIDES_VENDAS.map(
+          (_, idx) => `<div class="ponto-slide-barra ${idx === slideVendaAtual ? "ativo" : ""}"></div>`
+        ).join("");
+      }
 
       function tocarAvisoSonoro() {
         if (!db.somAlertaAtivo) return;
@@ -1622,9 +1925,7 @@
           });
 
           setTimeout(() => ctx.close().catch(() => {}), 950);
-        } catch {
-          // Navegador pode bloquear áudio antes de interação do usuário
-        }
+        } catch {}
       }
 
       async function processarFilaSincronizacao() {
@@ -1833,6 +2134,7 @@
             salvar();
             renderTopo();
             renderCarrinho();
+            renderRascunhoQuiosque();
             renderComandas();
           });
           gradeEl.appendChild(btn);
@@ -2283,6 +2585,8 @@
         document.getElementById("label-mesa-topo").textContent = `${db.mesaAtual}${sufixoTrava}`;
         document.getElementById("label-mesa-cardapio").textContent = db.mesaAtual;
         document.getElementById("label-mesa-quiosque").textContent = db.mesaAtual;
+        const elRascunhoMesa = document.getElementById("label-mesa-rascunho-quiosque");
+        if (elRascunhoMesa) elRascunhoMesa.textContent = db.mesaAtual;
 
         const btnModo = document.getElementById("btn-alternar-modo");
         const btnAdminTopo = document.getElementById("btn-admin-topo");
@@ -2486,6 +2790,54 @@
           `;
           row.querySelector(".btn-diminuir").addEventListener("click", () => alterarQtdCarrinho(idx, -1));
           row.querySelector(".btn-aumentar").addEventListener("click", () => alterarQtdCarrinho(idx, 1));
+          box.appendChild(row);
+        });
+      }
+
+      function alterarQtdRascunhoQuiosque(indice, delta) {
+        const mesa = db.mesaAtual;
+        const itens = db.rascunhosQuiosque[mesa] || [];
+        if (!itens[indice]) return;
+
+        const novaQtd = Number(itens[indice].qtd || 1) + Number(delta || 0);
+        if (novaQtd <= 0) {
+          itens.splice(indice, 1);
+        } else {
+          itens[indice].qtd = novaQtd;
+        }
+
+        db.rascunhosQuiosque[mesa] = itens;
+        salvar();
+        renderRascunhoQuiosque();
+      }
+
+      function renderRascunhoQuiosque() {
+        const box = document.getElementById("rascunho-quiosque-lista");
+        if (!box) return;
+        const itens = db.rascunhosQuiosque[db.mesaAtual] || [];
+        if (!itens.length) {
+          box.innerHTML = `<div class="linha-lista"><span>Nenhum item no rascunho de ${db.mesaAtual}.</span></div>`;
+          return;
+        }
+
+        box.innerHTML = "";
+        itens.forEach((x, idx) => {
+          const row = document.createElement("div");
+          row.className = "linha-lista";
+          row.innerHTML = `
+            <span>
+              <strong>${x.qtd}x</strong> ${x.nome}
+              ${x.responsavel ? `<small>(${x.responsavel})</small>` : ""}
+              ${x.pagoNaHora ? `<span class="selo-pago-hora">Pago na hora</span>` : ""}
+            </span>
+            <div class="form-linha" style="gap: 6px;">
+              <strong>${moeda(x.qtd * x.preco)}</strong>
+              <button type="button" class="btn btn-sm btn-diminuir" title="Diminuir quantidade">-</button>
+              <button type="button" class="btn btn-sm btn-aumentar" title="Aumentar quantidade">+</button>
+            </div>
+          `;
+          row.querySelector(".btn-diminuir").addEventListener("click", () => alterarQtdRascunhoQuiosque(idx, -1));
+          row.querySelector(".btn-aumentar").addEventListener("click", () => alterarQtdRascunhoQuiosque(idx, 1));
           box.appendChild(row);
         });
       }
@@ -2840,9 +3192,13 @@
           document.getElementById("select-plano-admin").value = db.planoAdmin;
           document.getElementById("select-status-assinatura").value = db.statusAssinatura;
           document.getElementById("input-data-renovacao").value = db.dataRenovacao || dataMaisDias(30);
+          document.getElementById("box-apresentacao-vendas").classList.toggle("painel-oculto", !vitrineVendasVisivel);
+          renderSlideVendas();
           renderListaEstabelecimentos();
           processarFilaSincronizacao();
         } else {
+          pararAutoplaySlides();
+          pararVozSlide();
           secaoAdmin.classList.add("painel-oculto");
           btnTopo.textContent = "Admin Geral";
         }
@@ -2877,6 +3233,7 @@
         document.getElementById("btn-alternar-modo").textContent = "Ver Cardápio";
         renderAlertaPedidoQuiosque();
         renderMapaMesasQuiosque();
+        renderRascunhoQuiosque();
         renderQrCentral();
         renderFotoCardapioFisico();
         renderPreviaLote();
@@ -2901,6 +3258,7 @@
         salvar();
         renderTopo();
         renderCarrinho();
+        renderRascunhoQuiosque();
         renderComandas();
       }
 
@@ -2911,6 +3269,64 @@
         if (db.somAlertaAtivo) tocarAvisoSonoro();
         mostrarAviso(db.somAlertaAtivo ? "Alerta sonoro ativado." : "Alerta sonoro silenciado.");
       }
+
+      document.getElementById("btn-toggle-vitrine-vendas").addEventListener("click", () => {
+        vitrineVendasVisivel = !vitrineVendasVisivel;
+        document.getElementById("box-apresentacao-vendas").classList.toggle("painel-oculto", !vitrineVendasVisivel);
+        if (vitrineVendasVisivel) {
+          renderSlideVendas();
+        } else {
+          pararAutoplaySlides();
+          pararVozSlide();
+        }
+      });
+
+      document.getElementById("btn-slide-anterior").addEventListener("click", () => {
+        pararAutoplaySlides();
+        pararVozSlide();
+        slideVendaAtual = (slideVendaAtual - 1 + SLIDES_VENDAS.length) % SLIDES_VENDAS.length;
+        renderSlideVendas();
+      });
+
+      document.getElementById("btn-slide-proximo").addEventListener("click", () => {
+        pararAutoplaySlides();
+        pararVozSlide();
+        slideVendaAtual = (slideVendaAtual + 1) % SLIDES_VENDAS.length;
+        renderSlideVendas();
+      });
+
+      document.getElementById("btn-slide-autoplay").addEventListener("click", () => {
+        if (autoplaySlidesTimer) {
+          pararAutoplaySlides();
+          pararVozSlide();
+          mostrarAviso("Autoplay de slides pausado.");
+          return;
+        }
+        document.getElementById("btn-slide-autoplay").textContent = "Autoplay: Ligado";
+        narrarSlideAtual();
+        autoplaySlidesTimer = setInterval(() => {
+          slideVendaAtual = (slideVendaAtual + 1) % SLIDES_VENDAS.length;
+          renderSlideVendas();
+          narrarSlideAtual();
+        }, 11000);
+        mostrarAviso("Autoplay de slides iniciado.");
+      });
+
+      document.getElementById("btn-narrar-slide").addEventListener("click", narrarSlideAtual);
+
+      document.getElementById("btn-parar-voz-slide").addEventListener("click", () => {
+        pararAutoplaySlides();
+        pararVozSlide();
+        mostrarAviso("Narração interrompida.");
+      });
+
+      document.getElementById("btn-copiar-roteiro-vendas").addEventListener("click", () => {
+        const textoRoteiro = SLIDES_VENDAS.map(
+          (s, i) => `${i + 1}. ${s.titulo}\n${s.pontos.map((p) => `- ${p}`).join("\n")}\nNarração: ${s.narracao}`
+        ).join("\n\n");
+        navigator.clipboard?.writeText(textoRoteiro).catch(() => {});
+        mostrarAviso("Roteiro completo de divulgação copiado.");
+      });
 
       document.querySelectorAll(".select-intensidade-som").forEach((sel) => {
         sel.addEventListener("change", (e) => {
@@ -2985,6 +3401,7 @@
         salvar();
         renderTopo();
         renderCarrinho();
+        renderRascunhoQuiosque();
         renderComandas();
       });
 
@@ -3072,6 +3489,8 @@
       });
 
       document.getElementById("btn-bloquear-admin").addEventListener("click", () => {
+        pararAutoplaySlides();
+        pararVozSlide();
         db.adminAutenticado = false;
         db.quiosqueAutenticado = false;
         db.financeiroLiberado = false;
@@ -3159,12 +3578,14 @@
         db.fechamentos.push({ dataHora, bruto, despesas: despesasTotal, saldo });
         db.comandas = {};
         db.carrinhos = {};
+        db.rascunhosQuiosque = {};
         db.comandasFechadasExpediente = [];
         db.despesas = [];
         salvar("encerrar_expediente", { dataHora, bruto, despesas: despesasTotal, saldo });
 
         renderComandas();
         renderCarrinho();
+        renderRascunhoQuiosque();
         renderFinanceiroDono();
         mostrarAviso("Expediente encerrado, salvo no histórico e arquivo do dia zerado.");
       });
@@ -3239,6 +3660,15 @@
         );
       });
 
+      function obterDadosFormularioFisico() {
+        const nomeItem = document.getElementById("select-item-fisico").value;
+        const qtd = Math.max(1, Number(document.getElementById("input-qtd-fisico").value) || 1);
+        const responsavel = document.getElementById("select-colaborador-fisico").value;
+        const pagoNaHora = Boolean(document.getElementById("check-pago-na-hora-fisico").checked);
+        const prod = db.cardapio.find((x) => x.nome === nomeItem);
+        return prod ? { prod, qtd, responsavel, pagoNaHora } : null;
+      }
+
       document.getElementById("form-lancamento-fisico").addEventListener("submit", (e) => {
         e.preventDefault();
         if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
@@ -3246,12 +3676,41 @@
           mostrarAviso("Serviço bloqueado/suspenso por pendência de pagamento.");
           return;
         }
-        const nomeItem = document.getElementById("select-item-fisico").value;
-        const qtd = Math.max(1, Number(document.getElementById("input-qtd-fisico").value) || 1);
-        const responsavel = document.getElementById("select-colaborador-fisico").value;
-        const pagoNaHora = Boolean(document.getElementById("check-pago-na-hora-fisico").checked);
-        const prod = db.cardapio.find((x) => x.nome === nomeItem);
-        if (!prod) return;
+        const dados = obterDadosFormularioFisico();
+        if (!dados) return;
+        const { prod, qtd, responsavel, pagoNaHora } = dados;
+        const mesa = db.mesaAtual;
+        if (!db.rascunhosQuiosque[mesa]) db.rascunhosQuiosque[mesa] = [];
+        const existente = db.rascunhosQuiosque[mesa].find(
+          (x) => x.nome === prod.nome && x.responsavel === responsavel && Boolean(x.pagoNaHora) === pagoNaHora
+        );
+        if (existente) {
+          existente.qtd += qtd;
+        } else {
+          db.rascunhosQuiosque[mesa].push({
+            nome: prod.nome,
+            categoria: prod.categoria,
+            preco: prod.preco,
+            qtd,
+            responsavel,
+            pagoNaHora
+          });
+        }
+        document.getElementById("check-pago-na-hora-fisico").checked = false;
+        salvar();
+        renderRascunhoQuiosque();
+        mostrarAviso(`${qtd}x ${prod.nome} adicionado ao rascunho de ${mesa} (use - ou + antes de enviar).`);
+      });
+
+      document.getElementById("btn-lancar-direto-comanda").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
+        if (servicoEstaBloqueado()) {
+          mostrarAviso("Serviço bloqueado/suspenso por pendência de pagamento.");
+          return;
+        }
+        const dados = obterDadosFormularioFisico();
+        if (!dados) return;
+        const { prod, qtd, responsavel, pagoNaHora } = dados;
         if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
         db.comandas[db.mesaAtual].push({
           nome: prod.nome,
@@ -3267,11 +3726,40 @@
         salvar("lancamento_fisico", { mesa: db.mesaAtual, item: prod.nome, qtd, pagoNaHora });
         renderComandas();
         renderFinanceiroDono();
-        mostrarAviso(
-          pagoNaHora
-            ? `Lançado ${qtd}x ${prod.nome} (Pago na hora) na ${db.mesaAtual}.`
-            : `Lançado ${qtd}x ${prod.nome} na ${db.mesaAtual}.`
-        );
+        mostrarAviso(`Lançado ${qtd}x ${prod.nome} direto na ${db.mesaAtual}.`);
+      });
+
+      document.getElementById("btn-enviar-rascunho-quiosque").addEventListener("click", () => {
+        if (acessoClienteRestrito || !db.quiosqueAutenticado) return;
+        if (servicoEstaBloqueado()) {
+          mostrarAviso("Serviço bloqueado/suspenso por pendência de pagamento.");
+          return;
+        }
+        const rascunho = db.rascunhosQuiosque[db.mesaAtual] || [];
+        if (!rascunho.length) {
+          mostrarAviso("Adicione itens ao rascunho antes de enviar.");
+          return;
+        }
+        if (!db.comandas[db.mesaAtual]) db.comandas[db.mesaAtual] = [];
+        const agora = Date.now();
+        rascunho.forEach((x) => {
+          db.comandas[db.mesaAtual].push({
+            nome: x.nome,
+            categoria: x.categoria,
+            preco: x.preco,
+            qtd: x.qtd,
+            responsavel: x.responsavel || "Balcão",
+            status: "ativo",
+            pagoNaHora: Boolean(x.pagoNaHora),
+            criadoEm: agora
+          });
+        });
+        db.rascunhosQuiosque[db.mesaAtual] = [];
+        salvar("lancamento_fisico", { mesa: db.mesaAtual, qtdItens: rascunho.length });
+        renderRascunhoQuiosque();
+        renderComandas();
+        renderFinanceiroDono();
+        mostrarAviso(`Rascunho enviado para a comanda da ${db.mesaAtual}.`);
       });
 
       document.getElementById("form-nova-categoria").addEventListener("submit", (e) => {
@@ -3429,6 +3917,7 @@
         salvar("config_estabelecimento", registro);
         renderTopo();
         renderCarrinho();
+        renderRascunhoQuiosque();
         renderComandas();
         renderQrCentral();
         sincronizarAreaAdmin();
@@ -3492,6 +3981,7 @@
       renderCategorias();
       renderCardapio();
       renderCarrinho();
+      renderRascunhoQuiosque();
       renderComandas();
       renderColaboradores();
       renderQrCentral();
