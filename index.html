@@ -28,16 +28,12 @@
     .brand h1 { font-size: 1.2rem; }
     .brand p { font-size: 0.85rem; color: var(--muted); }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .nav-tabs {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
-    }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .tab-btn {
       background: var(--card); color: var(--muted); border: 1px solid var(--border);
       border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; cursor: pointer; font-weight: 600;
     }
-    .tab-btn.active {
-      background: var(--accent); border-color: var(--accent); color: #fff;
-    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     input, select, button {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 12px; font-size: 0.9rem;
@@ -54,13 +50,14 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .card h2 { font-size: 1rem; margin-bottom: 10px; }
-    .mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 320px; overflow-y: auto; }
+    .mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; }
     .mesa-btn {
-      padding: 10px 8px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card-2); text-align: left; font-size: 0.82rem;
+      padding: 9px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card-2); text-align: left; font-size: 0.8rem;
     }
     .mesa-btn.ativa { outline: 2px solid var(--accent); }
     .mesa-btn.ocupada { border-color: var(--warn); background: rgba(245, 158, 11, 0.12); }
+    .mesa-btn.extra { border-style: dashed; }
     .lista { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .item-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -74,9 +71,10 @@
     .resumo-financeiro { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
     .resumo-financeiro:last-child { border-bottom: none; }
     .lock-overlay {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.94);
-      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
+      display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px;
     }
+    .lock-overlay.aberto { display: flex; }
     .lock-box {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 24px; width: 100%; max-width: 360px; text-align: center;
@@ -87,10 +85,10 @@
   </style>
 </head>
 <body>
-  <div id="lock-overlay" class="lock-overlay">
+  <div id="lock-overlay" class="lock-overlay" aria-hidden="true">
     <div class="lock-box">
       <h2>Sessão Bloqueada</h2>
-      <p class="muted" style="margin-top:6px;">Digite o PIN da equipe/admin para desbloquear.</p>
+      <p class="muted" style="margin-top:6px;">Digite o PIN da loja para desbloquear.</p>
       <input id="pin-input" type="password" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') desbloquearSessao()" />
       <button class="primary" style="width:100%;" onclick="desbloquearSessao()">Desbloquear</button>
       <p id="pin-erro" class="muted" style="color:#f87171; margin-top:8px;"></p>
@@ -123,7 +121,10 @@
     <section id="view-operacao" class="view-section active">
       <div class="grid">
         <div class="card">
-          <h2>Mesas (<span id="mesa-selecionada-label">Mesa 01</span>)</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <h2 style="margin-bottom:0;">Mesas (<span id="mesa-selecionada-label">Mesa 01</span>)</h2>
+            <span id="resumo-capacidade-mesas" class="muted">100 mesas incluídas</span>
+          </div>
           <div id="mesas-grid" class="mesas-grid"></div>
         </div>
 
@@ -198,7 +199,7 @@
     <section id="view-adm-quiosque" class="view-section">
       <div class="grid">
         <div class="card">
-          <h2>Configurações do Quiosque</h2>
+          <h2>Configurações e Capacidade de Mesas</h2>
           <div class="field-group">
             <label>Nome do estabelecimento</label>
             <input id="adm-q-nome" />
@@ -208,12 +209,28 @@
             <input id="adm-q-subtitulo" />
           </div>
           <div class="field-group">
-            <label>Quantidade de mesas (1 a 200)</label>
-            <input id="adm-q-mesas" type="number" min="1" max="200" />
+            <label>Mesas base do plano (padrão 100)</label>
+            <input id="adm-q-mesas-base" type="number" min="1" max="200" />
+          </div>
+          <div class="field-group">
+            <label>Acréscimo de mesas extras (+)</label>
+            <input id="adm-q-mesas-extra" type="number" min="0" max="100" />
+          </div>
+          <div class="field-group">
+            <label>Valor por mesa extra (R$)</label>
+            <input id="adm-q-valor-extra" type="number" step="0.01" min="0" />
           </div>
           <div class="field-group">
             <label>PIN de desbloqueio da loja</label>
             <input id="adm-q-pin" maxlength="8" />
+          </div>
+          <div class="resumo-financeiro">
+            <span>Total de mesas ativas</span>
+            <strong id="adm-q-total-mesas">100 mesas</strong>
+          </div>
+          <div class="resumo-financeiro" style="margin-bottom:12px;">
+            <span>Cobrança de mesas extras</span>
+            <strong id="adm-q-cobranca-extra">R$ 0,00</strong>
           </div>
           <button class="primary" onclick="salvarConfigQuiosque()">Salvar Configurações do Quiosque</button>
         </div>
@@ -229,7 +246,7 @@
     <section id="view-adm-geral" class="view-section">
       <div class="grid">
         <div class="card">
-          <h2>Novo Estabelecimento (Multi-Loja)</h2>
+          <h2>Novo Estabelecimento (100 Mesas + Acréscimos)</h2>
           <div class="field-group">
             <label>ID da loja (ex.: quiosque-central)</label>
             <input id="novo-loja-id" placeholder="quiosque-central" />
@@ -239,12 +256,16 @@
             <input id="novo-loja-nome" placeholder="Quiosque Central" />
           </div>
           <div class="field-group">
+            <label>Mesas extras adicionais (+)</label>
+            <input id="novo-loja-extras" type="number" min="0" max="100" value="0" />
+          </div>
+          <div class="field-group">
             <label>Plano e status</label>
             <div style="display:flex; gap:8px;">
               <select id="novo-loja-plano" style="flex:1;">
-                <option value="Essencial">Essencial</option>
-                <option value="Profissional" selected>Profissional</option>
-                <option value="Enterprise">Enterprise</option>
+                <option value="Essencial (100 mesas)">Essencial (100 mesas)</option>
+                <option value="Profissional (100 mesas + extras)" selected>Profissional (100 mesas + extras)</option>
+                <option value="Enterprise (100 mesas + extras)">Enterprise (100 mesas + extras)</option>
               </select>
               <select id="novo-loja-status" style="flex:1;">
                 <option value="ativo" selected>ativo</option>
@@ -298,15 +319,23 @@
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
         : null;
 
-    const STORAGE_KEY = "quiosque_pwa_completo_v1";
-    const TEMPO_BLOQUEIO_MS = 5 * 60 * 1000;
+    const STORAGE_KEY = "quiosque_pwa_completo_v2";
+    const TEMPO_BLOQUEIO_MS = 10 * 60 * 1000;
 
-    function criarLojaPadrao(idLoja = "quiosque-beira-mar", nome = "Quiosque Beira Mar", plano = "Profissional", status = "ativo") {
+    function criarLojaPadrao(
+      idLoja = "quiosque-beira-mar",
+      nome = "Quiosque Beira Mar",
+      plano = "Profissional (100 mesas + extras)",
+      status = "ativo",
+      mesasExtras = 0
+    ) {
       return {
         id: idLoja,
         nomeEstabelecimento: nome,
         subtitulo: "Cardápio digital e comanda compartilhada da mesa",
-        qtdMesas: 20,
+        qtdMesasBase: 100,
+        mesasExtras: Number(mesasExtras || 0),
+        valorMesaExtra: 5.0,
         pinAcesso: "1234",
         plano,
         statusAssinatura: status,
@@ -328,13 +357,17 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.dadosPorLoja) return parsed;
+          if (parsed && parsed.dadosPorLoja) {
+            parsed.sessaoBloqueada = false;
+            return parsed;
+          }
         }
       } catch {}
       return {
         idEstabelecimento: "quiosque-beira-mar",
         mesaAtiva: "Mesa 01",
         visaoAtiva: "operacao",
+        sessaoBloqueada: false,
         filaEventos: [],
         dadosPorLoja: {
           "quiosque-beira-mar": criarLojaPadrao("quiosque-beira-mar", "Quiosque Beira Mar")
@@ -348,7 +381,19 @@
     function loja() {
       const id = db.idEstabelecimento || "quiosque-beira-mar";
       if (!db.dadosPorLoja[id]) db.dadosPorLoja[id] = criarLojaPadrao(id, id);
-      return db.dadosPorLoja[id];
+      const l = db.dadosPorLoja[id];
+      if (!l.qtdMesasBase) l.qtdMesasBase = 100;
+      if (typeof l.mesasExtras !== "number") l.mesasExtras = 0;
+      if (typeof l.valorMesaExtra !== "number") l.valorMesaExtra = 5.0;
+      return l;
+    }
+
+    function totalMesasLoja(l) {
+      return Math.min(200, Math.max(1, Number(l.qtdMesasBase || 100) + Number(l.mesasExtras || 0)));
+    }
+
+    function cobrancaMesasExtras(l) {
+      return Math.max(0, Number(l.mesasExtras || 0)) * Math.max(0, Number(l.valorMesaExtra || 0));
     }
 
     function normalizarMesa(valor) {
@@ -492,8 +537,8 @@
               id: targetId,
               nome: l?.nomeEstabelecimento || p.nome || targetId,
               subtitulo: l?.subtitulo || "Cardápio digital e comanda compartilhada da mesa",
-              qtd_mesas: Number(l?.qtdMesas || p.qtdMesas || 20),
-              plano: l?.plano || p.plano || "Profissional",
+              qtd_mesas: l ? totalMesasLoja(l) : 100,
+              plano: l?.plano || p.plano || "Profissional (100 mesas + extras)",
               status_assinatura: l?.statusAssinatura || p.status || "ativo",
               atualizado_em: new Date().toISOString()
             }], { onConflict: "id" });
@@ -550,7 +595,9 @@
         if (estRes.data) {
           l.nomeEstabelecimento = estRes.data.nome || l.nomeEstabelecimento;
           l.subtitulo = estRes.data.subtitulo || l.subtitulo;
-          l.qtdMesas = Number(estRes.data.qtd_mesas) || l.qtdMesas;
+          const totalDb = Number(estRes.data.qtd_mesas) || 100;
+          l.qtdMesasBase = Math.min(100, totalDb);
+          l.mesasExtras = Math.max(0, totalDb - l.qtdMesasBase);
           if (estRes.data.plano) l.plano = estRes.data.plano;
           if (estRes.data.status_assinatura) l.statusAssinatura = estRes.data.status_assinatura;
         }
@@ -562,8 +609,7 @@
             categoria: it.categoria_nome || "Geral",
             preco: Number(it.preco || 0)
           }));
-          const cats = [...new Set([...l.categorias, ...l.cardapio.map((x) => x.categoria)])];
-          l.categorias = cats;
+          l.categorias = [...new Set([...l.categorias, ...l.cardapio.map((x) => x.categoria)])];
         }
 
         if (Array.isArray(fechadasRes.data)) {
@@ -763,31 +809,38 @@
       const l = loja();
       const nome = (document.getElementById("adm-q-nome").value || "").trim();
       const subtitulo = (document.getElementById("adm-q-subtitulo").value || "").trim();
-      const qtdMesas = Math.min(200, Math.max(1, parseInt(document.getElementById("adm-q-mesas").value || "20", 10)));
+      const base = Math.min(200, Math.max(1, parseInt(document.getElementById("adm-q-mesas-base").value || "100", 10)));
+      const extra = Math.min(100, Math.max(0, parseInt(document.getElementById("adm-q-mesas-extra").value || "0", 10)));
+      const valorExtra = Math.max(0, parseFloat(document.getElementById("adm-q-valor-extra").value || "5"));
       const pin = (document.getElementById("adm-q-pin").value || "").trim();
 
       if (nome) l.nomeEstabelecimento = nome;
       if (subtitulo) l.subtitulo = subtitulo;
-      l.qtdMesas = qtdMesas;
+      l.qtdMesasBase = base;
+      l.mesasExtras = extra;
+      l.valorMesaExtra = valorExtra;
       if (pin.length >= 4) l.pinAcesso = pin;
 
-      salvar("config_estabelecimento", { idLoja: db.idEstabelecimento, nome: l.nomeEstabelecimento, qtdMesas });
+      salvar("config_estabelecimento", { idLoja: db.idEstabelecimento, nome: l.nomeEstabelecimento });
     }
 
     function criarEstabelecimento() {
       const idEl = document.getElementById("novo-loja-id");
       const nomeEl = document.getElementById("novo-loja-nome");
+      const extrasEl = document.getElementById("novo-loja-extras");
       const planoEl = document.getElementById("novo-loja-plano");
       const statusEl = document.getElementById("novo-loja-status");
 
       const idLoja = (idEl.value || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-");
       const nome = (nomeEl.value || "").trim();
+      const extras = Math.min(100, Math.max(0, parseInt(extrasEl.value || "0", 10)));
       if (!idLoja || !nome) return;
 
-      db.dadosPorLoja[idLoja] = criarLojaPadrao(idLoja, nome, planoEl.value, statusEl.value);
+      db.dadosPorLoja[idLoja] = criarLojaPadrao(idLoja, nome, planoEl.value, statusEl.value, extras);
       db.idEstabelecimento = idLoja;
       idEl.value = "";
       nomeEl.value = "";
+      extrasEl.value = "0";
       salvar("novo_estabelecimento", { idLoja, nome, plano: planoEl.value, status: statusEl.value });
       carregarDadosLojaDoSupabase(idLoja);
     }
@@ -800,8 +853,11 @@
     }
 
     function bloquearSessao() {
+      db.sessaoBloqueada = true;
       document.getElementById("pin-erro").textContent = "";
-      document.getElementById("lock-overlay").style.display = "flex";
+      const overlay = document.getElementById("lock-overlay");
+      overlay.classList.add("aberto");
+      overlay.setAttribute("aria-hidden", "false");
       const inp = document.getElementById("pin-input");
       inp.value = "";
       inp.focus();
@@ -811,7 +867,10 @@
       const pinDigitado = document.getElementById("pin-input").value;
       const pinEsperado = loja().pinAcesso || "1234";
       if (pinDigitado === pinEsperado) {
-        document.getElementById("lock-overlay").style.display = "none";
+        db.sessaoBloqueada = false;
+        const overlay = document.getElementById("lock-overlay");
+        overlay.classList.remove("aberto");
+        overlay.setAttribute("aria-hidden", "true");
         document.getElementById("pin-erro").textContent = "";
         resetarTimerInatividade();
       } else {
@@ -834,6 +893,8 @@
 
     function renderTudo() {
       const l = loja();
+      const totalMesas = totalMesasLoja(l);
+      const cobrancaExtra = cobrancaMesasExtras(l);
       const mesaAtual = normalizarMesa(db.mesaAtiva);
 
       document.getElementById("titulo-loja").textContent = l.nomeEstabelecimento;
@@ -841,6 +902,8 @@
       document.getElementById("mesa-selecionada-label").textContent = mesaAtual;
       document.getElementById("mesa-lancamento-label").textContent = mesaAtual;
       document.getElementById("cliente-mesa-label").textContent = mesaAtual;
+      document.getElementById("resumo-capacidade-mesas").textContent =
+        `${l.qtdMesasBase} base + ${l.mesasExtras} extra(s) = ${totalMesas} mesas (${formatarMoeda(cobrancaExtra)} extra)`;
 
       const selectLoja = document.getElementById("select-loja");
       selectLoja.innerHTML = "";
@@ -856,14 +919,15 @@
       mesasGrid.innerHTML = "";
       const clienteSelectMesa = document.getElementById("cliente-select-mesa");
       clienteSelectMesa.innerHTML = "";
-      for (let i = 1; i <= (l.qtdMesas || 20); i++) {
+      for (let i = 1; i <= totalMesas; i++) {
         const nomeMesa = `Mesa ${String(i).padStart(2, "0")}`;
+        const ehExtra = i > Number(l.qtdMesasBase || 100);
         const itensMesa = (l.comandas[nomeMesa] || []).filter((x) => x.status !== "cancelado");
         const totalM = itensMesa.reduce((acc, it) => acc + Number(it.preco || 0) * Number(it.qtd || 1), 0);
 
         const btn = document.createElement("button");
-        btn.className = `mesa-btn ${nomeMesa === mesaAtual ? "ativa" : ""} ${itensMesa.length ? "ocupada" : ""}`;
-        btn.innerHTML = `<strong>${nomeMesa}</strong><br><span class="muted">${itensMesa.length ? formatarMoeda(totalM) : "Livre"}</span>`;
+        btn.className = `mesa-btn ${nomeMesa === mesaAtual ? "ativa" : ""} ${itensMesa.length ? "ocupada" : ""} ${ehExtra ? "extra" : ""}`;
+        btn.innerHTML = `<strong>${nomeMesa}</strong>${ehExtra ? ' <span class="muted">(+extra)</span>' : ""}<br><span class="muted">${itensMesa.length ? formatarMoeda(totalM) : "Livre"}</span>`;
         btn.onclick = () => selecionarMesa(nomeMesa);
         mesasGrid.appendChild(btn);
 
@@ -970,8 +1034,12 @@
 
       document.getElementById("adm-q-nome").value = l.nomeEstabelecimento;
       document.getElementById("adm-q-subtitulo").value = l.subtitulo;
-      document.getElementById("adm-q-mesas").value = l.qtdMesas;
+      document.getElementById("adm-q-mesas-base").value = l.qtdMesasBase;
+      document.getElementById("adm-q-mesas-extra").value = l.mesasExtras;
+      document.getElementById("adm-q-valor-extra").value = l.valorMesaExtra;
       document.getElementById("adm-q-pin").value = l.pinAcesso || "1234";
+      document.getElementById("adm-q-total-mesas").textContent = `${totalMesas} mesas`;
+      document.getElementById("adm-q-cobranca-extra").textContent = formatarMoeda(cobrancaExtra);
 
       const histFech = document.getElementById("historico-fechamentos");
       histFech.innerHTML = "";
@@ -991,11 +1059,13 @@
       Object.keys(db.dadosPorLoja).forEach((idLoja) => {
         const item = db.dadosPorLoja[idLoja];
         const ativo = (item.statusAssinatura || "ativo") === "ativo";
+        const totItem = totalMesasLoja(item);
+        const extItem = cobrancaMesasExtras(item);
         const div = document.createElement("div");
         div.className = "item-row";
         div.innerHTML = `
           <div>
-            <strong>${item.nomeEstabelecimento}</strong> <span class="muted">(${idLoja} • ${item.plano || "Profissional"})</span><br>
+            <strong>${item.nomeEstabelecimento}</strong> <span class="muted">(${idLoja} • ${totItem} mesas • +${formatarMoeda(extItem)} extra)</span><br>
             <span class="${ativo ? "badge-ok" : "badge-off"}">${ativo ? "ativo" : "inativo"}</span>
           </div>
           <button onclick="alternarStatusLoja('${idLoja}')">${ativo ? "Desativar" : "Ativar"}</button>
@@ -1006,6 +1076,7 @@
       renderVisao();
     }
 
+    document.getElementById("lock-overlay").classList.remove("aberto");
     renderTudo();
     resetarTimerInatividade();
     sincronizarAgora();
