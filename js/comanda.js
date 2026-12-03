@@ -1,13 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL = "https://blnrlwqazfvtbtqbadnd.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q2ZR47lLDti-QxcCLsfCtw_guDx1Bsy";
-const SUPER_ADMIN_ID = "bfb3eecc-daa4-42c2-86bd-1566cf801c1f";
-const SUPER_ADMIN_EMAIL = "paesmdf@gmail.com";
+export const SUPABASE_URL = "https://blnrlwqazfvtbtqbadnd.supabase.co";
+export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q2ZR47lLDti-QxcCLsfCtw_guDx1Bsy";
+export const SUPER_ADMIN_ID = "bfb3eecc-daa4-42c2-86bd-1566cf801c1f";
+export const SUPER_ADMIN_EMAIL = "paesmdf@gmail.com";
+export const TOLERANCIA_ASSINATURA_DIAS = 5;
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
-const TOLERANCIA_ASSINATURA_DIAS = 5;
 
 export function sanitizarLojaId(raw) {
   const limpo = String(raw || "")
@@ -18,66 +17,81 @@ export function sanitizarLojaId(raw) {
   return limpo || "quiosque-beira-mar";
 }
 
-export function avaliarAssinaturaComTolerancia(statusAssinatura, dataRenovacaoISO) {
-  if (statusAssinatura === "bloqueado" || statusAssinatura === "inativo") {
-    return { permitida: false, emTolerancia: false, motivo: "Assinatura bloqueada no sistema." };
+export function avaliarAssinatura(statusAssinatura, dataRenovacaoISO) {
+  const statusNorm = String(statusAssinatura || "ativo").toLowerCase();
+  if (statusNorm === "bloqueado" || statusNorm === "inativo") {
+    return {
+      permitida: false,
+      emTolerancia: false,
+      mensagem: "Assinatura suspensa ou bloqueada. Entre em contato com o suporte."
+    };
   }
+
   if (!dataRenovacaoISO || !/^\d{4}-\d{2}-\d{2}$/.test(dataRenovacaoISO)) {
-    return { permitida: true, emTolerancia: false, motivo: "Sem data de vencimento definida." };
+    return { permitida: true, emTolerancia: false, mensagem: "" };
   }
 
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
-  const vencimento = new Date(`${dataRenovacaoISO}T00:00:00`);
-  const diasAtraso = Math.floor((hoje - vencimento) / (1000 * 60 * 60 * 24));
+  const venc = new Date(`${dataRenovacaoISO}T00:00:00`);
+  const diasAtraso = Math.floor((hoje - venc) / (1000 * 60 * 60 * 24));
 
   if (diasAtraso <= 0) {
-    return { permitida: true, emTolerancia: false, motivo: "Assinatura em dia." };
+    return { permitida: true, emTolerancia: false, mensagem: "" };
   }
+
   if (diasAtraso <= TOLERANCIA_ASSINATURA_DIAS) {
+    const restam = TOLERANCIA_ASSINATURA_DIAS - diasAtraso;
     return {
       permitida: true,
       emTolerancia: true,
-      motivo: `Vencida há ${diasAtraso} dia(s) — dentro da tolerância de ${TOLERANCIA_ASSINATURA_DIAS} dias.`
+      mensagem: `Assinatura vencida há ${diasAtraso} dia(s). Prazo de tolerância de 5 dias ativo (${restam} dia(s) restante(s)).`
     };
   }
+
   return {
     permitida: false,
     emTolerancia: false,
-    motivo: `Vencida há ${diasAtraso} dia(s) (tolerância de ${TOLERANCIA_ASSINATURA_DIAS} dias encerrada).`
+    mensagem: `Assinatura vencida há ${diasAtraso} dia(s) — tolerância de 5 dias encerrada.`
   };
 }
 
-export async function verificarSuperAdmin() {
-  const { data: authData, error: authErr } = await sb.auth.getUser();
-  if (authErr || !authData?.user) {
-    return { isSuperAdmin: false, user: null };
+export async function verificarSessaoESuperAdmin() {
+  const { data, error } = await sb.auth.getUser();
+  if (error || !data?.user) {
+    return { user: null, isSuperAdmin: false };
   }
 
-  const user = authData.user;
+  const user = data.user;
   const emailMatch = String(user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL;
   const idMatch = user.id === SUPER_ADMIN_ID;
 
-  const { data: adminRow } = await sb
-    .from("platform_admins")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  let adminDb = false;
+  try {
+    const { data: row } = await sb
+      .from("platform_admins")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    adminDb = Boolean(row?.user_id);
+  } catch {
+    adminDb = false;
+  }
 
   return {
-    isSuperAdmin: Boolean(adminRow?.user_id || (emailMatch && idMatch)),
-    user
+    user,
+    isSuperAdmin: Boolean(adminDb || (emailMatch && idMatch))
   };
 }
 
-export async function enfileirarEventoSupabase(evento, dadosDbAtual) {
+export async function sincronizarEventoSupabase(evento, dbState) {
   if (!evento || !sb) return false;
-  const lojaId = sanitizarLojaId(evento.lojaId || dadosDbAtual?.idEstabelecimento);
+  const lojaId = sanitizarLojaId(evento.lojaId || dbState?.idEstabelecimento);
   const p = evento.payload || {};
   const idEvento = evento.id;
 
   if (evento.tipo === "pedido_qr" || evento.tipo === "lancamento_fisico") {
-    const itensMesa = (dadosDbAtual?.dadosPorLoja?.[lojaId]?.comandas?.[p.mesa] || []).filter(
+    const itensMesa = (dbState?.dadosPorLoja?.[lojaId]?.comandas?.[p.mesa] || []).filter(
       (x) => x.status !== "cancelado"
     );
     if (!itensMesa.length) return true;
@@ -174,7 +188,7 @@ export async function enfileirarEventoSupabase(evento, dadosDbAtual) {
 
   if (evento.tipo === "config_estabelecimento" || evento.tipo === "novo_estabelecimento") {
     const targetId = sanitizarLojaId(p.idLoja || lojaId);
-    const l = dadosDbAtual?.dadosPorLoja?.[targetId];
+    const l = dbState?.dadosPorLoja?.[targetId];
     const { error } = await sb.from("estabelecimentos").upsert(
       [
         {
@@ -182,8 +196,8 @@ export async function enfileirarEventoSupabase(evento, dadosDbAtual) {
           nome: l?.nomeEstabelecimento || p.nome || targetId,
           subtitulo: l?.subtitulo || "Cardápio digital e comanda compartilhada da mesa",
           qtd_mesas: Number(l?.qtdMesas || 100) + Number(l?.mesasExtras || 0),
-          plano: dadosDbAtual?.planoAdmin || "Profissional (100 mesas + extras)",
-          status_assinatura: dadosDbAtual?.statusAssinatura || "ativo",
+          plano: dbState?.planoAdmin || "Profissional (100 mesas + extras)",
+          status_assinatura: dbState?.statusAssinatura || "ativo",
           atualizado_em: new Date().toISOString()
         }
       ],
@@ -194,4 +208,27 @@ export async function enfileirarEventoSupabase(evento, dadosDbAtual) {
   }
 
   return true;
+}
+
+export async function carregarLojaSupabase(lojaId) {
+  const idLimpo = sanitizarLojaId(lojaId);
+  const [estRes, itensRes, fechadasRes, despRes, fechExpRes] = await Promise.all([
+    sb.from("estabelecimentos").select("*").eq("id", idLimpo).maybeSingle(),
+    sb.from("itens_cardapio").select("*").eq("loja_id", idLimpo).eq("ativo", true),
+    sb.from("comandas_fechadas").select("*").eq("loja_id", idLimpo).order("fechado_em", { ascending: true }),
+    sb.from("despesas").select("*").eq("loja_id", idLimpo).order("criado_em", { ascending: true }),
+    sb.from("fechamentos_expediente").select("*").eq("loja_id", idLimpo).order("criado_em", { ascending: true })
+  ]);
+
+  if (estRes.error || itensRes.error || fechadasRes.error || despRes.error || fechExpRes.error) {
+    throw new Error("Erro ao consultar dados da loja no Supabase.");
+  }
+
+  return {
+    estabelecimento: estRes.data || null,
+    itensCardapio: itensRes.data || [],
+    comandasFechadas: fechadasRes.data || [],
+    despesas: despRes.data || [],
+    fechamentosExpediente: fechExpRes.data || []
+  };
 }
