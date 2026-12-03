@@ -35,7 +35,6 @@
     <div id="bannerBloqueado" class="banner-bloqueio painel-oculto"></div>
 
     <main class="container-principal">
-      <!-- VISÃO CLIENTE / MESA -->
       <section id="visaoCliente" class="painel-ativo">
         <div class="cartao-bloco">
           <h2>Categorias — <span id="labelMesaCardapio">Mesa 01</span></h2>
@@ -85,7 +84,6 @@
         </div>
       </section>
 
-      <!-- VISÃO QUIOSQUE / OPERAÇÃO -->
       <section id="visaoQuiosque" class="painel-oculto">
         <div class="cartao-bloco">
           <div class="form-linha" style="justify-content: space-between; margin-bottom: 10px;">
@@ -243,7 +241,6 @@
         </div>
       </section>
 
-      <!-- VISÃO ADMIN GERAL (SUPER-ADMIN) -->
       <section id="secaoAdminGeral" class="painel-oculto">
         <div class="cartao-bloco">
           <div class="form-linha" style="justify-content: space-between; margin-bottom: 10px;">
@@ -282,7 +279,6 @@
     </main>
   </div>
 
-  <!-- MODAL LOGIN SUPABASE -->
   <div id="modalLogin" class="modal-backdrop">
     <div class="modal-box">
       <h3>Entrar no Sistema</h3>
@@ -296,7 +292,6 @@
     </div>
   </div>
 
-  <!-- MODAL PIN / SENHA COLABORADOR OU FINANCEIRO -->
   <div id="modalPinEquipe" class="modal-backdrop">
     <div class="modal-box">
       <h3 id="tituloModalPinEquipe">Validação de PIN / Senha</h3>
@@ -334,7 +329,7 @@
       listarEstabelecimentosSupabase
     } from "./js/comanda.js";
 
-    const STORAGE_KEY = "quiosque_pwa_supabase_completo_v1";
+    const STORAGE_KEY = "quiosque_pwa_supabase_completo_v2";
 
     function criarLojaPadrao(id = "quiosque-beira-mar", nome = "Quiosque Beira Mar") {
       return {
