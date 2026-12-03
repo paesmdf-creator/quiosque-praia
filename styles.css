@@ -325,16 +325,8 @@ body.bg-praia {
   border-bottom: 4px solid var(--verde-ok);
 }
 
-.mesa-cor-amarelo {
-  border-bottom: 4px solid var(--sol-dourado);
-}
-
 .mesa-cor-laranja {
   border-bottom: 4px solid var(--alerta-aviso);
-}
-
-.mesa-cor-vermelho {
-  border-bottom: 4px solid var(--erro-perigo);
 }
 
 .form-grid,
