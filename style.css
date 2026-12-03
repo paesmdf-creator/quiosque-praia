@@ -83,7 +83,8 @@ body.bg-praia {
   color: var(--mar-escuro);
 }
 
-#subtitulo-quiosque {
+#subtitulo-quiosque,
+#subtituloQuiosque {
   font-size: 0.86rem;
   color: var(--texto-suave);
   margin-top: 2px;
