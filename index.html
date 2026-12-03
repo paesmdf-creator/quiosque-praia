@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quiosque Praia — Cardápio e Comanda</title>
+  <title>Quiosque Praia — Cardápio Digital e Comanda</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0c3b52" />
   <link rel="stylesheet" href="./style.css" />
@@ -12,65 +12,72 @@
   <div class="overlay-praia">
     <header class="topo-quiosque">
       <div class="marca-quiosque">
-        <div id="sigla-quiosque" class="logo-box">QP</div>
+        <div id="siglaQuiosque" class="logo-box">QP</div>
         <div>
-          <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
-          <p id="subtitulo-quiosque">Cardápio digital e comanda compartilhada da mesa</p>
+          <h1 id="nomeQuiosqueTitulo">Quiosque Beira Mar</h1>
+          <p id="subtituloQuiosque">Cardápio digital e comanda compartilhada da mesa</p>
           <span id="texto-nuvem-status" class="dica-transparencia">Nuvem: Conectando...</span>
         </div>
       </div>
 
       <div class="controles-topo">
-        <span class="selo-mesa">Mesa ativa: <span id="label-mesa-topo">Mesa 01</span></span>
-        <span class="selo-mesa" id="selo-operador-topo">Operador: Nenhum</span>
-        <button type="button" id="btn-alternar-modo" class="btn btn-destaque btn-sm">Painel do Quiosque</button>
-        <button type="button" id="btn-admin-topo" class="btn btn-principal btn-sm painel-oculto">Admin Geral</button>
-        <button type="button" id="btn-abrir-login-sb" class="btn btn-sm">Entrar</button>
-        <button type="button" id="btn-sair-sb" class="btn btn-sm painel-oculto">Sair</button>
+        <span class="selo-mesa">Mesa: <span id="labelMesaTopo">Mesa 01</span></span>
+        <span class="selo-mesa" id="badgeColaboradorLogado">Operador: Nenhum</span>
+        <button type="button" id="btnAlternarModo" class="btn btn-destaque btn-sm">Painel do Quiosque</button>
+        <button type="button" id="btnAbrirAdminGeral" class="btn btn-principal btn-sm painel-oculto">Admin Geral</button>
+        <button type="button" id="btnAbrirLogin" class="btn btn-sm">Entrar</button>
+        <button type="button" id="btnSairConta" class="btn btn-sm painel-oculto">Sair</button>
         <button type="button" id="btn-instalar-app" class="btn btn-sm">Instalar App</button>
       </div>
     </header>
 
-    <div id="banner-tolerancia-assinatura" class="banner-tolerancia painel-oculto"></div>
-    <div id="banner-servico-bloqueado" class="banner-bloqueio painel-oculto"></div>
+    <div id="bannerToleranciaAssinatura" class="banner-tolerancia painel-oculto"></div>
+    <div id="bannerBloqueado" class="banner-bloqueio painel-oculto"></div>
 
     <main class="container-principal">
-      <section id="visao-cliente" class="painel-ativo">
+      <!-- VISÃO CLIENTE / MESA -->
+      <section id="visaoCliente" class="painel-ativo">
         <div class="cartao-bloco">
-          <h2>Categorias — <span id="label-mesa-cardapio">Mesa 01</span></h2>
-          <div id="barra-categorias" class="barra-categorias"></div>
+          <h2>Categorias — <span id="labelMesaCardapio">Mesa 01</span></h2>
+          <div id="barraCategorias" class="barra-categorias"></div>
         </div>
 
         <div class="grade-conteudo">
           <div class="cartao-bloco">
             <h2>Cardápio Digital</h2>
-            <div id="lista-cardapio" class="lista-itens"></div>
+            <div id="listaCardapio" class="lista-itens"></div>
           </div>
 
           <div class="painel-ativo">
             <div class="cartao-bloco">
               <h2>Seu Pedido</h2>
-              <div id="carrinho-cliente" class="lista-simples"></div>
-              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio" style="margin-top: 10px;">
+              <div id="carrinhoCliente" class="lista-simples"></div>
+              <div class="form-grid" style="margin-top: 10px;">
+                <input type="text" id="inputClienteNome" placeholder="Seu nome ou apelido (opcional)" />
+                <label class="dica-transparencia" style="display:flex;align-items:center;gap:6px;">
+                  <input type="checkbox" id="checkPagoNaHora" /> Pago na hora
+                </label>
+              </div>
+              <button type="button" id="btnEnviarPedidoQR" class="btn btn-principal btn-cheio" style="margin-top: 10px;">
                 Enviar Pedido para a Comanda
               </button>
             </div>
 
             <div class="cartao-bloco">
               <h2>Comanda da Mesa</h2>
-              <div id="comanda-cliente-lista" class="lista-simples"></div>
+              <div id="comandaClienteLista" class="lista-simples"></div>
               <div class="resumo-grid" style="margin-top: 10px;">
                 <div class="card-resumo">
-                  <span>Subtotal Itens</span>
-                  <strong id="comanda-cliente-subtotal">R$ 0,00</strong>
+                  <span>Subtotal</span>
+                  <strong id="comandaClienteSubtotal">R$ 0,00</strong>
                 </div>
                 <div class="card-resumo">
-                  <span>Comissão (<span id="pct-comissao-cliente">10</span>%)</span>
-                  <strong id="comanda-cliente-comissao">R$ 0,00</strong>
+                  <span>Comissão (<span id="pctComissaoCliente">10</span>%)</span>
+                  <strong id="comandaClienteComissao">R$ 0,00</strong>
                 </div>
                 <div class="card-resumo">
                   <span>Total Consumido</span>
-                  <strong id="comanda-cliente-total">R$ 0,00</strong>
+                  <strong id="comandaClienteTotal">R$ 0,00</strong>
                 </div>
               </div>
             </div>
@@ -78,182 +85,227 @@
         </div>
       </section>
 
-      <section id="visao-quiosque" class="painel-oculto">
+      <!-- VISÃO QUIOSQUE / OPERAÇÃO -->
+      <section id="visaoQuiosque" class="painel-oculto">
         <div class="cartao-bloco">
           <div class="form-linha" style="justify-content: space-between; margin-bottom: 10px;">
-            <h2 style="margin: 0;">Operação do Quiosque — <span id="label-mesa-quiosque">Mesa 01</span></h2>
+            <h2 style="margin: 0;">Comandas e Mesas — <span id="labelMesaQuiosque">Mesa 01</span></h2>
             <div class="form-linha">
-              <button type="button" id="btn-login-equipe" class="btn btn-sm btn-destaque">Entrar / Trocar PIN Equipe</button>
-              <button type="button" id="btn-sair-equipe" class="btn btn-sm">Sair Equipe</button>
-              <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
+              <button type="button" id="btnAbrirLoginColaborador" class="btn btn-sm btn-destaque">Entrar / Trocar PIN</button>
+              <button type="button" id="btnSairColaborador" class="btn btn-sm">Sair Operador</button>
+              <button type="button" id="btnVoltarCliente" class="btn btn-sm">Voltar ao Cardápio</button>
             </div>
           </div>
 
           <div class="form-linha" style="margin-bottom: 10px;">
-            <select id="seletor-mesa"></select>
-            <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº da mesa" style="max-width: 130px;" />
-            <input type="text" id="input-busca-mesa-mapa" placeholder="Filtrar mesa..." style="max-width: 170px;" />
-            <button type="button" id="btn-toggle-comissao-mesa" class="btn btn-sm">Alternar Comissão Mesa</button>
-            <button type="button" id="btn-fechar-comanda-mesa" class="btn btn-destaque btn-sm">Fechar Comanda</button>
+            <select id="seletorMesa"></select>
+            <input type="number" id="inputMesaManual" min="1" max="200" placeholder="Nº da mesa" style="max-width: 130px;" />
+            <button type="button" id="btnIrMesaManual" class="btn btn-sm">Ir</button>
+            <input type="text" id="inputBuscaMesaMapa" placeholder="Filtrar mesa..." style="max-width: 160px;" />
+            <button type="button" id="btnAlternarComissaoMesa" class="btn btn-sm">Incluir/Excluir Comissão</button>
+            <button type="button" id="btnFecharComanda" class="btn btn-destaque btn-sm">Fechar Comanda</button>
           </div>
 
-          <div id="resumo-mesa-selecionada" class="dica-transparencia"></div>
-          <div id="grade-mapa-mesas" class="grade-mapa-mesas"></div>
-          <div id="comanda-quiosque-lista" class="lista-simples"></div>
+          <div id="resumoMesaSelecionada" class="dica-transparencia"></div>
+          <div id="gradeMapaMesas" class="grade-mapa-mesas"></div>
+          <div id="comandaQuiosqueLista" class="lista-simples"></div>
 
           <div class="resumo-grid" style="margin-top: 12px;">
             <div class="card-resumo">
-              <span>Subtotal Itens</span>
-              <strong id="comanda-quiosque-subtotal">R$ 0,00</strong>
+              <span>Subtotal</span>
+              <strong id="comandaQuiosqueSubtotal">R$ 0,00</strong>
             </div>
             <div class="card-resumo">
-              <span>Comissão (<span id="pct-comissao-quiosque">10</span>%)</span>
-              <strong id="comanda-quiosque-comissao">R$ 0,00</strong>
+              <span>Comissão (<span id="pctComissaoQuiosque">10</span>%)</span>
+              <strong id="comandaQuiosqueComissao">R$ 0,00</strong>
             </div>
             <div class="card-resumo">
               <span>Total da Mesa</span>
-              <strong id="comanda-quiosque-total">R$ 0,00</strong>
+              <strong id="comandaQuiosqueTotal">R$ 0,00</strong>
             </div>
           </div>
         </div>
 
         <div class="cartao-bloco">
-          <h2>Lançamento Manual (Com Baixa de Insumo e PIN)</h2>
-          <div class="form-grid">
-            <select id="select-item-lancamento"></select>
-            <input type="number" id="input-qtd-lancamento" min="1" value="1" />
-            <select id="select-membro-lancamento"></select>
-            <button type="button" id="btn-lancar-item-comanda" class="btn btn-principal">Lançar na Comanda</button>
-          </div>
+          <h2>Pedidos Pendentes (QR / Clientes)</h2>
+          <div id="listaPedidosPendentes" class="lista-simples"></div>
         </div>
 
         <div class="cartao-bloco">
-          <h2>Cardápio e Vínculo de Insumos</h2>
-          <div class="form-grid" style="margin-bottom: 10px;">
-            <input type="text" id="input-novo-item-nome" placeholder="Nome do item (ex.: Porção Camarão)" />
-            <select id="select-novo-item-cat">
-              <option value="Porções">Porções</option>
-              <option value="Bebidas">Bebidas</option>
-              <option value="Petiscos">Petiscos</option>
-            </select>
-            <input type="number" id="input-novo-item-preco" step="0.01" min="0.01" placeholder="Preço (R$)" />
-            <select id="select-novo-item-insumo"></select>
-            <input type="number" id="input-novo-item-baixa" step="0.1" min="0" value="1" placeholder="Baixa por venda" />
-            <button type="button" id="btn-adicionar-item-cardapio" class="btn btn-principal">Salvar Item</button>
-          </div>
-          <div id="lista-cardapio-gestao" class="lista-simples"></div>
+          <h2>Lançamento Manual</h2>
+          <form id="formLancamentoFisico" class="form-grid">
+            <select id="selectItemFisico"></select>
+            <input type="number" id="inputQtdFisico" min="1" value="1" />
+            <select id="selectColaboradorFisico"></select>
+            <input type="text" id="inputResponsavelFisico" placeholder="Observação / Garçom extra" />
+            <label class="dica-transparencia" style="display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="checkPagoFisico" /> Pago na hora
+            </label>
+            <button type="submit" class="btn btn-principal">Lançar na Comanda</button>
+          </form>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Cardápio, Categorias e Vínculo de Insumos</h2>
+          <form id="formNovaCategoria" class="form-linha" style="margin-bottom: 10px;">
+            <input type="text" id="inputNovaCategoria" placeholder="Nova categoria (ex.: Drinks)" />
+            <button type="submit" class="btn btn-sm">Adicionar Categoria</button>
+          </form>
+
+          <form id="formNovoItem" class="form-grid" style="margin-bottom: 10px;">
+            <input type="text" id="inputNomeItem" placeholder="Nome do item" required />
+            <select id="selectCategoriaItem"></select>
+            <input type="number" id="inputPrecoItem" step="0.01" min="0.01" placeholder="Preço (R$)" required />
+            <select id="selectInsumoItem"></select>
+            <input type="number" id="inputBaixaItem" step="0.01" min="0" value="1" placeholder="Baixa por venda" />
+            <button type="submit" class="btn btn-principal">Salvar Item</button>
+          </form>
+          <div id="listaCardapioGestao" class="lista-simples"></div>
         </div>
 
         <div class="cartao-bloco">
           <div class="form-linha" style="justify-content: space-between; margin-bottom: 10px;">
-            <h2 style="margin: 0;">Controle de Insumos e Estoque</h2>
-            <button type="button" id="btn-carregar-prelista-insumos" class="btn btn-sm btn-destaque">Carregar Pré-Lista</button>
+            <h2 style="margin: 0;">Insumos e Estoque</h2>
+            <button type="button" id="btnCarregarPrelistaInsumos" class="btn btn-sm btn-destaque">Carregar Pré-Lista</button>
           </div>
-          <div class="form-grid" style="margin-bottom: 10px;">
-            <input type="text" id="input-novo-insumo-nome" placeholder="Nome do insumo (ex.: Gelo / Batata)" />
-            <input type="text" id="input-novo-insumo-un" value="un" placeholder="Unidade (un, kg, L)" style="max-width: 110px;" />
-            <input type="number" id="input-novo-insumo-saldo" step="0.1" min="0" value="10" placeholder="Saldo inicial" />
-            <input type="number" id="input-novo-insumo-min" step="0.1" min="0" value="3" placeholder="Estoque mínimo" />
-            <button type="button" id="btn-adicionar-insumo" class="btn btn-principal">Adicionar Insumo</button>
-          </div>
-          <div id="lista-insumos-gestao" class="lista-simples"></div>
+          <form id="formNovoInsumo" class="form-grid" style="margin-bottom: 10px;">
+            <input type="text" id="inputNomeInsumo" placeholder="Nome do insumo" required />
+            <input type="text" id="inputCategoriaInsumo" value="Estoque" placeholder="Categoria" />
+            <input type="text" id="inputUnidadeInsumo" value="un" placeholder="Unidade (un, kg, L)" />
+            <input type="number" id="inputSaldoInsumo" step="0.01" min="0" value="10" placeholder="Saldo inicial" />
+            <input type="number" id="inputMinimoInsumo" step="0.01" min="0" value="3" placeholder="Estoque mínimo" />
+            <button type="submit" class="btn btn-principal">Adicionar Insumo</button>
+          </form>
+          <div id="listaInsumosGestao" class="lista-simples"></div>
         </div>
 
         <div class="cartao-bloco">
-          <h2>Equipe e PIN de Acesso</h2>
-          <div class="form-grid" style="margin-bottom: 10px;">
-            <input type="text" id="input-equipe-nome" placeholder="Nome (ex.: João)" />
-            <select id="select-equipe-funcao">
+          <h2>Equipe, PIN / Senha e Sessão do Caixa</h2>
+          <form id="formNovoColaborador" class="form-grid" style="margin-bottom: 10px;">
+            <input type="text" id="inputNomeColaborador" placeholder="Nome do colaborador" required />
+            <input type="text" id="inputLoginColaborador" placeholder="Login (opcional)" />
+            <select id="selectFuncaoColaborador">
               <option value="Garçom">Garçom</option>
               <option value="Caixa">Caixa</option>
               <option value="Atendente">Atendente</option>
             </select>
-            <input type="password" id="input-equipe-pin" maxlength="8" placeholder="PIN (ex.: 1234)" />
-            <input type="number" id="input-equipe-comissao" min="0" max="100" step="0.5" value="10" placeholder="Comissão %" />
-            <button type="button" id="btn-adicionar-equipe" class="btn btn-principal">Cadastrar Equipe</button>
-          </div>
-          <div id="lista-equipe-gestao" class="lista-simples"></div>
+            <input type="password" id="inputSenhaColaborador" maxlength="12" placeholder="PIN / Senha" required />
+            <input type="number" id="inputComissaoColaborador" min="0" max="100" step="0.5" value="10" placeholder="Comissão %" />
+            <button type="submit" class="btn btn-principal">Cadastrar Colaborador</button>
+          </form>
+          <div id="listaColaboradores" class="lista-simples"></div>
         </div>
 
         <div class="cartao-bloco">
-          <h2>Financeiro e Despesas</h2>
-          <div class="resumo-grid">
-            <div class="card-resumo">
-              <span>Faturamento Bruto</span>
-              <strong id="fin-faturamento-bruto">R$ 0,00</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Despesas</span>
-              <strong id="fin-total-despesas">R$ 0,00</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Saldo Líquido</span>
-              <strong id="fin-saldo-liquido">R$ 0,00</strong>
-            </div>
+          <div class="form-linha" style="justify-content: space-between; margin-bottom: 10px;">
+            <h2 style="margin: 0;">Financeiro, Comissões e Despesas</h2>
+            <button type="button" id="btnDesbloquearFinanceiro" class="btn btn-sm btn-destaque">Desbloquear Financeiro (PIN)</button>
           </div>
 
-          <div class="form-linha" style="margin-bottom: 10px;">
-            <input type="text" id="input-descricao-despesa" placeholder="Descrição da despesa" style="flex: 2; min-width: 180px;" />
-            <input type="number" id="input-valor-despesa" step="0.01" min="0.01" placeholder="Valor (R$)" style="max-width: 140px;" />
-            <button type="button" id="btn-registrar-despesa" class="btn btn-destaque">Registrar Despesa</button>
-            <button type="button" id="btn-encerrar-expediente" class="btn btn-principal">Encerrar Expediente</button>
-          </div>
+          <div id="areaFinanceiroDono" class="painel-oculto">
+            <div class="resumo-grid">
+              <div class="card-resumo">
+                <span>Faturamento Bruto</span>
+                <strong id="finFaturamentoBruto">R$ 0,00</strong>
+              </div>
+              <div class="card-resumo">
+                <span>Despesas</span>
+                <strong id="finTotalDespesas">R$ 0,00</strong>
+              </div>
+              <div class="card-resumo">
+                <span>Saldo Líquido</span>
+                <strong id="finSaldoLiquido">R$ 0,00</strong>
+              </div>
+            </div>
 
-          <div id="lista-despesas-expediente" class="lista-simples"></div>
+            <form id="formNovaDespesa" class="form-linha" style="margin-bottom: 10px;">
+              <input type="text" id="inputDescricaoDespesa" placeholder="Descrição da despesa" style="flex: 2; min-width: 180px;" required />
+              <input type="number" id="inputValorDespesa" step="0.01" min="0.01" placeholder="Valor (R$)" style="max-width: 140px;" required />
+              <button type="submit" class="btn btn-destaque">Registrar Despesa</button>
+              <button type="button" id="btnEncerrarExpediente" class="btn btn-principal">Encerrar Expediente</button>
+            </form>
+
+            <div id="listaDespesasExpediente" class="lista-simples" style="margin-bottom: 10px;"></div>
+            <div id="listaFechamentosExpediente" class="lista-simples"></div>
+          </div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Identidade e Capacidade da Loja</h2>
+          <div class="form-grid">
+            <input type="text" id="inputIdEstabelecimento" placeholder="ID da loja" />
+            <input type="text" id="inputNomeQuiosque" placeholder="Nome do quiosque" />
+            <input type="text" id="inputSubtituloQuiosque" placeholder="Subtítulo" />
+            <input type="number" id="inputQtdMesas" min="1" max="200" placeholder="Qtd. mesas" />
+            <input type="number" id="inputValorMesaExtra" min="0" step="0.01" placeholder="Valor mesa extra (R$)" />
+            <button type="button" id="btnSalvarIdentidade" class="btn btn-principal">Salvar Loja</button>
+          </div>
         </div>
       </section>
 
-      <section id="visao-admin-geral" class="painel-oculto">
+      <!-- VISÃO ADMIN GERAL (SUPER-ADMIN) -->
+      <section id="secaoAdminGeral" class="painel-oculto">
         <div class="cartao-bloco">
           <div class="form-linha" style="justify-content: space-between; margin-bottom: 10px;">
             <h2 style="margin: 0;">Painel Admin Geral (Super-Admin)</h2>
-            <button type="button" id="btn-sair-admin-geral" class="btn btn-sm">Voltar</button>
+            <button type="button" id="btnSairAdminGeral" class="btn btn-sm">Voltar</button>
           </div>
 
           <div class="form-grid" style="margin-bottom: 12px;">
-            <select id="select-estabelecimento-admin"></select>
-            <select id="select-status-assinatura">
+            <select id="selectEstabelecimentoAdmin"></select>
+            <select id="selectStatusAssinatura">
               <option value="ativo">Ativo</option>
               <option value="bloqueado">Bloqueado</option>
             </select>
-            <input type="date" id="input-data-renovacao" />
-            <button type="button" id="btn-salvar-assinatura" class="btn btn-principal">Salvar Assinatura</button>
+            <input type="date" id="inputDataRenovacao" />
+            <button type="button" id="btnAplicarCarencia6Meses" class="btn btn-sm btn-destaque">Carência +6 Meses</button>
+            <button type="button" id="btnSalvarAssinatura" class="btn btn-principal">Salvar Assinatura</button>
+          </div>
+
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <input type="number" id="inputMesasExtrasAdmin" min="0" max="200" placeholder="Mesas extras" />
+            <input type="number" id="inputExcedentePontualAdmin" min="0" max="200" placeholder="Excedente pontual" />
+            <button type="button" id="btnSalvarMesasAdmin" class="btn btn-sm">Atualizar Mesas</button>
           </div>
 
           <h3>Novo Estabelecimento</h3>
-          <div class="form-grid">
-            <input type="text" id="input-novo-estab-id" placeholder="ID (ex.: quiosque-sol)" />
-            <input type="text" id="input-novo-estab-nome" placeholder="Nome (ex.: Quiosque Sol)" />
-            <input type="number" id="input-novo-estab-mesas" min="1" max="200" value="100" />
-            <button type="button" id="btn-criar-estabelecimento" class="btn btn-destaque">Criar Loja</button>
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <input type="text" id="inputNovoEstabId" placeholder="ID (ex.: quiosque-sol)" />
+            <input type="text" id="inputNovoEstabNome" placeholder="Nome (ex.: Quiosque Sol)" />
+            <input type="number" id="inputNovoEstabMesas" min="1" max="200" value="100" />
+            <button type="button" id="btnCriarEstabelecimento" class="btn btn-destaque">Criar Loja</button>
           </div>
+
+          <div id="listaEstabelecimentosAdmin" class="lista-simples"></div>
         </div>
       </section>
     </main>
   </div>
 
-  <div id="modal-auth-sb" class="modal-backdrop">
+  <!-- MODAL LOGIN SUPABASE -->
+  <div id="modalLogin" class="modal-backdrop">
     <div class="modal-box">
-      <h3>Acesso ao Sistema</h3>
-      <p class="dica-transparencia">Entre com seu e-mail e senha cadastrados no Supabase Auth.</p>
-      <input type="email" id="input-email-sb" placeholder="E-mail" />
-      <input type="password" id="input-senha-sb" placeholder="Senha" />
+      <h3>Entrar no Sistema</h3>
+      <p class="dica-transparencia">Use sua conta cadastrada no Supabase Auth.</p>
+      <input type="email" id="inputEmailLogin" placeholder="E-mail" />
+      <input type="password" id="inputSenhaLogin" placeholder="Senha" />
       <div class="form-linha" style="justify-content: flex-end;">
-        <button type="button" id="btn-cancelar-auth-sb" class="btn btn-sm">Cancelar</button>
-        <button type="button" id="btn-confirmar-auth-sb" class="btn btn-sm btn-principal">Entrar</button>
+        <button type="button" id="btnCancelarLogin" class="btn btn-sm">Cancelar</button>
+        <button type="button" id="btnConfirmarLogin" class="btn btn-sm btn-principal">Entrar</button>
       </div>
     </div>
   </div>
 
-  <div id="modal-pin-equipe" class="modal-backdrop">
+  <!-- MODAL PIN / SENHA COLABORADOR OU FINANCEIRO -->
+  <div id="modalPinEquipe" class="modal-backdrop">
     <div class="modal-box">
-      <h3 id="titulo-modal-pin-equipe">Validação de PIN da Equipe</h3>
-      <p id="desc-modal-pin-equipe" class="dica-transparencia">Digite o PIN do membro da equipe para confirmar.</p>
-      <select id="select-pin-membro"></select>
-      <input type="password" id="input-pin-equipe-modal" maxlength="8" placeholder="Digite o PIN" />
+      <h3 id="tituloModalPinEquipe">Validação de PIN / Senha</h3>
+      <p id="descModalPinEquipe" class="dica-transparencia">Informe o colaborador e o PIN/senha.</p>
+      <select id="selectPinColaborador"></select>
+      <input type="password" id="inputPinEquipeModal" maxlength="12" placeholder="Digite o PIN / senha" />
       <div class="form-linha" style="justify-content: flex-end;">
-        <button type="button" id="btn-cancelar-pin-equipe" class="btn btn-sm">Cancelar</button>
-        <button type="button" id="btn-confirmar-pin-equipe" class="btn btn-sm btn-principal">Confirmar PIN</button>
+        <button type="button" id="btnCancelarPinEquipe" class="btn btn-sm">Cancelar</button>
+        <button type="button" id="btnConfirmarPinEquipe" class="btn btn-sm btn-principal">Confirmar</button>
       </div>
     </div>
   </div>
@@ -263,22 +315,26 @@
   <script type="module">
     import {
       sb,
+      CARENCIA_MINIMA_MESES,
       COMISSAO_PADRAO_PCT,
-      INSUMOS_PADRAO,
-      EQUIPE_PADRAO,
+      PIN_DONO_PADRAO,
+      PRELISTA_INSUMOS_QUIOSQUE,
       sanitizarLojaId,
+      adicionarMesesISO,
       avaliarAssinatura,
       verificarSessaoESuperAdmin,
-      autenticarMembroEquipe,
-      avaliarEstoqueVenda,
+      ehFuncaoCaixa,
+      autenticarColaborador,
+      verificarAlertaInsumos,
       aplicarBaixaInsumosPorVenda,
       estornarInsumoPorCancelamento,
-      calcularTotaisComandaComissao,
+      calcularTotaisComanda,
       sincronizarEventoSupabase,
-      carregarLojaSupabase
+      carregarLojaSupabase,
+      listarEstabelecimentosSupabase
     } from "./js/comanda.js";
 
-    const STORAGE_KEY = "quiosque_pwa_sb_v7";
+    const STORAGE_KEY = "quiosque_pwa_supabase_completo_v1";
 
     function criarLojaPadrao(id = "quiosque-beira-mar", nome = "Quiosque Beira Mar") {
       return {
@@ -287,17 +343,26 @@
         subtitulo: "Cardápio digital e comanda compartilhada da mesa",
         qtdMesas: 100,
         mesasExtras: 0,
+        mesasExcedentesPontuais: 0,
+        valorMesaExtra: 0,
+        pinDono: PIN_DONO_PADRAO,
         categorias: ["Porções", "Bebidas", "Petiscos"],
         cardapio: [
-          { id: "item-1", nome: "Porção Batata Frita", categoria: "Porções", preco: 32.0, insumoId: "ins-por-1", baixaPorVenda: 0.5, ativo: true },
-          { id: "item-2", nome: "Água de Coco Gelada", categoria: "Bebidas", preco: 9.0, insumoId: "ins-ref-1", baixaPorVenda: 1, ativo: true },
-          { id: "item-3", nome: "Cerveja Long Neck", categoria: "Bebidas", preco: 12.0, insumoId: "ins-cerv-1", baixaPorVenda: 1, ativo: true }
+          { id: "item-1", nome: "Porção Batata Frita", categoria: "Porções", preco: 32.0, insumoId: "", baixaPorVenda: 0, ativo: true },
+          { id: "item-2", nome: "Água de Coco Gelada", categoria: "Bebidas", preco: 9.0, insumoId: "", baixaPorVenda: 0, ativo: true },
+          { id: "item-3", nome: "Cerveja Long Neck", categoria: "Bebidas", preco: 12.0, insumoId: "", baixaPorVenda: 0, ativo: true }
         ],
-        insumos: INSUMOS_PADRAO.map((x) => ({ ...x })),
-        equipe: EQUIPE_PADRAO.map((x) => ({ ...x })),
+        insumos: [],
+        colaboradores: [
+          { id: "col-caixa", nome: "Caixa Principal", login: "caixa", funcao: "Caixa", senha: PIN_DONO_PADRAO, comissaoPct: 0, ativo: true }
+        ],
+        pedidosPendentes: [],
         comissoesMesas: {},
         comandas: {},
-        despesas: []
+        comandasFechadas: [],
+        despesas: [],
+        fechamentosExpediente: [],
+        historicoExcedentes: []
       };
     }
 
@@ -305,8 +370,8 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const p = JSON.parse(raw);
-          if (p && p.dadosPorLoja) return p;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.dadosPorLoja) return parsed;
         }
       } catch {}
       return {
@@ -327,8 +392,10 @@
 
     let db = carregarDb();
     let carrinho = [];
-    let membroSessao = null;
+    let colaboradorLogado = null;
+    let financeiroDesbloqueado = false;
     let acaoPendentePin = null;
+    let lojasRemotasAdmin = [];
     let deferredPrompt = null;
 
     function formatarMoeda(v) {
@@ -349,13 +416,38 @@
       toast._t = setTimeout(() => el.classList.remove("visivel"), 3200);
     }
 
+    function tocarAlertaNovoPedido() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch {}
+    }
+
     function lojaAtual() {
       const id = sanitizarLojaId(db.idEstabelecimento);
       if (!db.dadosPorLoja[id]) db.dadosPorLoja[id] = criarLojaPadrao(id, id);
       const l = db.dadosPorLoja[id];
-      if (!Array.isArray(l.insumos)) l.insumos = INSUMOS_PADRAO.map((x) => ({ ...x }));
-      if (!Array.isArray(l.equipe)) l.equipe = EQUIPE_PADRAO.map((x) => ({ ...x }));
+      if (!Array.isArray(l.categorias)) l.categorias = ["Porções", "Bebidas", "Petiscos"];
+      if (!Array.isArray(l.cardapio)) l.cardapio = [];
+      if (!Array.isArray(l.insumos)) l.insumos = [];
+      if (!Array.isArray(l.colaboradores)) l.colaboradores = [];
+      if (!Array.isArray(l.pedidosPendentes)) l.pedidosPendentes = [];
       if (!l.comissoesMesas || typeof l.comissoesMesas !== "object") l.comissoesMesas = {};
+      if (!l.comandas || typeof l.comandas !== "object") l.comandas = {};
+      if (!Array.isArray(l.comandasFechadas)) l.comandasFechadas = [];
+      if (!Array.isArray(l.despesas)) l.despesas = [];
+      if (!Array.isArray(l.fechamentosExpediente)) l.fechamentosExpediente = [];
+      if (!Array.isArray(l.historicoExcedentes)) l.historicoExcedentes = [];
       return l;
     }
 
@@ -391,50 +483,52 @@
         : "Nuvem: Sincronizado";
     }
 
-    function exigirPinEquipe(titulo, descricao, callback, membroSugeridoId = "") {
+    function exigirPinColaborador(titulo, descricao, callback, sugestaoId = "") {
       const l = lojaAtual();
-      const ativos = (l.equipe || []).filter((m) => m.ativo !== false);
-
-      if (membroSessao && String(membroSessao.funcao || "").toLowerCase().includes("caixa")) {
-        const aindaCaixa = ativos.find((m) => String(m.id) === String(membroSessao.id));
-        if (aindaCaixa) {
-          membroSessao = aindaCaixa;
-          callback(aindaCaixa);
+      if (colaboradorLogado && ehFuncaoCaixa(colaboradorLogado.funcao)) {
+        const aindaAtivo = (l.colaboradores || []).find(
+          (c) => String(c.id) === String(colaboradorLogado.id) && c.ativo !== false
+        );
+        if (aindaAtivo) {
+          colaboradorLogado = aindaAtivo;
+          callback(aindaAtivo);
           return;
         }
-        membroSessao = null;
+        colaboradorLogado = null;
       }
 
       acaoPendentePin = callback;
-      document.getElementById("titulo-modal-pin-equipe").textContent = titulo;
-      document.getElementById("desc-modal-pin-equipe").textContent = descricao;
+      document.getElementById("tituloModalPinEquipe").textContent = titulo;
+      document.getElementById("descModalPinEquipe").textContent = descricao;
 
-      const sel = document.getElementById("select-pin-membro");
+      const ativos = (l.colaboradores || []).filter((c) => c.ativo !== false);
+      const sel = document.getElementById("selectPinColaborador");
       sel.innerHTML = ativos
-        .map((m) => `<option value="${m.id}" ${String(m.id) === String(membroSugeridoId || membroSessao?.id || "") ? "selected" : ""}>${m.nome} (${m.funcao})</option>`)
+        .map(
+          (c) =>
+            `<option value="${c.id}" ${String(c.id) === String(sugestaoId || colaboradorLogado?.id || "") ? "selected" : ""}>${c.nome} (${c.funcao})</option>`
+        )
         .join("");
 
-      const inpPin = document.getElementById("input-pin-equipe-modal");
-      inpPin.value = "";
-      document.getElementById("modal-pin-equipe").classList.add("aberto");
-      inpPin.focus();
+      const inp = document.getElementById("inputPinEquipeModal");
+      inp.value = "";
+      document.getElementById("modalPinEquipe").classList.add("aberto");
+      inp.focus();
     }
 
-    function fecharModalPinEquipe() {
+    function fecharModalPin() {
       acaoPendentePin = null;
-      document.getElementById("modal-pin-equipe").classList.remove("aberto");
+      document.getElementById("modalPinEquipe").classList.remove("aberto");
     }
 
-    function validarEstoqueEConfirmar(itensVenda, aoConfirmar) {
+    function confirmarEstoqueAntesDeLancar(itensVenda, aoConfirmar) {
       const l = lojaAtual();
-      const { criticos, baixos } = avaliarEstoqueVenda(itensVenda, l.cardapio, l.insumos);
+      const { criticos, baixos } = verificarAlertaInsumos(itensVenda, l.cardapio, l.insumos);
       if (criticos.length) {
-        const prosseguir = confirm(
-          `Saldo insuficiente nos insumos:\n• ${criticos.join("\n• ")}\n\nDeseja lançar mesmo assim?`
-        );
-        if (!prosseguir) return;
+        const ok = confirm(`Atenção de estoque crítico:\n• ${criticos.join("\n• ")}\n\nDeseja continuar mesmo assim?`);
+        if (!ok) return;
       } else if (baixos.length) {
-        toast(`Alerta de mínimo: ${baixos.join(" | ")}`);
+        toast(`Estoque no mínimo: ${baixos.join(" | ")}`);
       }
       aoConfirmar();
     }
@@ -445,54 +539,72 @@
       if (!db.isSuperAdmin && db.modoPainel === "admin") {
         db.modoPainel = "cliente";
       }
-      document.getElementById("btn-admin-topo").classList.toggle("painel-oculto", !db.isSuperAdmin);
-      document.getElementById("btn-abrir-login-sb").classList.toggle("painel-oculto", Boolean(user));
-      document.getElementById("btn-sair-sb").classList.toggle("painel-oculto", !user);
+      document.getElementById("btnAbrirAdminGeral").classList.toggle("painel-oculto", !db.isSuperAdmin);
+      document.getElementById("btnAbrirLogin").classList.toggle("painel-oculto", Boolean(user));
+      document.getElementById("btnSairConta").classList.toggle("painel-oculto", !user);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+      if (db.isSuperAdmin && navigator.onLine) {
+        listarEstabelecimentosSupabase()
+          .then((lista) => {
+            lojasRemotasAdmin = lista;
+            render();
+          })
+          .catch(() => {});
+      }
       render();
     }
 
     function render() {
       const l = lojaAtual();
       const mesa = formatarMesa(db.mesaAtiva);
-      const totalMesas = Math.min(200, Math.max(1, Number(l.qtdMesas || 100) + Number(l.mesasExtras || 0)));
       const aval = avaliarAssinatura(db.statusAssinatura, db.dataRenovacao);
+      const totalMesas = Math.min(
+        200,
+        Math.max(1, Number(l.qtdMesas || 100) + Number(l.mesasExtras || 0) + Number(l.mesasExcedentesPontuais || 0))
+      );
 
-      document.getElementById("nome-quiosque-titulo").textContent = l.nomeEstabelecimento;
-      document.getElementById("subtitulo-quiosque").textContent = l.subtitulo;
-      document.getElementById("sigla-quiosque").textContent =
-        l.nomeEstabelecimento.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "QP";
+      document.getElementById("nomeQuiosqueTitulo").textContent = l.nomeEstabelecimento;
+      document.getElementById("subtituloQuiosque").textContent = l.subtitulo;
+      document.getElementById("siglaQuiosque").textContent =
+        l.nomeEstabelecimento
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0].toUpperCase())
+          .join("") || "QP";
 
-      document.getElementById("label-mesa-topo").textContent = mesa;
-      document.getElementById("label-mesa-cardapio").textContent = mesa;
-      document.getElementById("label-mesa-quiosque").textContent = mesa;
-      document.getElementById("selo-operador-topo").textContent = membroSessao
-        ? `Operador: ${membroSessao.nome} (${membroSessao.funcao})`
+      document.getElementById("labelMesaTopo").textContent = mesa;
+      document.getElementById("labelMesaCardapio").textContent = mesa;
+      document.getElementById("labelMesaQuiosque").textContent = mesa;
+      document.getElementById("badgeColaboradorLogado").textContent = colaboradorLogado
+        ? `Operador: ${colaboradorLogado.nome} (${colaboradorLogado.funcao})`
         : "Operador: Nenhum";
 
-      const banBloq = document.getElementById("banner-servico-bloqueado");
-      const banTol = document.getElementById("banner-tolerancia-assinatura");
+      const banBloq = document.getElementById("bannerBloqueado");
+      const banTol = document.getElementById("bannerToleranciaAssinatura");
       banBloq.classList.toggle("painel-oculto", aval.permitida);
       banBloq.textContent = aval.mensagem || "";
       banTol.classList.toggle("painel-oculto", !aval.emTolerancia);
       banTol.textContent = aval.emTolerancia ? aval.mensagem : "";
 
       const modo = db.modoPainel || "cliente";
-      document.getElementById("visao-cliente").className = modo === "cliente" ? "painel-ativo" : "painel-oculto";
-      document.getElementById("visao-quiosque").className = modo === "quiosque" ? "painel-ativo" : "painel-oculto";
-      document.getElementById("visao-admin-geral").className =
+      document.getElementById("visaoCliente").className = modo === "cliente" ? "painel-ativo" : "painel-oculto";
+      document.getElementById("visaoQuiosque").className = modo === "quiosque" ? "painel-ativo" : "painel-oculto";
+      document.getElementById("secaoAdminGeral").className =
         modo === "admin" && db.isSuperAdmin ? "painel-ativo" : "painel-oculto";
 
-      const cats = ["Todas", ...l.categorias];
-      document.getElementById("barra-categorias").innerHTML = cats
+      const categorias = ["Todas", ...l.categorias];
+      document.getElementById("barraCategorias").innerHTML = categorias
         .map((c) => `<button type="button" class="chip-cat ${db.categoriaAtiva === c ? "ativo" : ""}" data-cat="${c}">${c}</button>`)
         .join("");
 
+      const cardapioAtivo = (l.cardapio || []).filter((x) => x.ativo !== false);
       const filtrados = db.categoriaAtiva === "Todas"
-        ? l.cardapio
-        : l.cardapio.filter((x) => x.categoria === db.categoriaAtiva);
+        ? cardapioAtivo
+        : cardapioAtivo.filter((x) => x.categoria === db.categoriaAtiva);
 
-      document.getElementById("lista-cardapio").innerHTML = filtrados
+      document.getElementById("listaCardapio").innerHTML = filtrados
         .map(
           (it) => `
           <div class="item-cardapio">
@@ -509,7 +621,7 @@
         )
         .join("");
 
-      document.getElementById("carrinho-cliente").innerHTML = carrinho.length
+      document.getElementById("carrinhoCliente").innerHTML = carrinho.length
         ? carrinho
             .map(
               (c, idx) => `
@@ -522,12 +634,14 @@
             .join("")
         : `<p class="dica-transparencia">Nenhum item no pedido.</p>`;
 
-      const selMesa = document.getElementById("seletor-mesa");
+      const selMesa = document.getElementById("seletorMesa");
       selMesa.innerHTML = "";
+      const filtroMapa = (document.getElementById("inputBuscaMesaMapa")?.value || "").trim().toLowerCase();
       let mapaHtml = "";
       for (let i = 1; i <= totalMesas; i++) {
         const mLabel = `Mesa ${String(i).padStart(2, "0")}`;
         selMesa.insertAdjacentHTML("beforeend", `<option value="${mLabel}" ${mLabel === mesa ? "selected" : ""}>${mLabel}</option>`);
+        if (filtroMapa && !mLabel.toLowerCase().includes(filtroMapa) && !String(i).includes(filtroMapa)) continue;
         const ocupada = (l.comandas[mLabel] || []).some((x) => x.status !== "cancelado");
         mapaHtml += `
           <button type="button" class="card-mesa-mapa ${ocupada ? "mesa-cor-laranja" : "mesa-cor-verde"} ${mLabel === mesa ? "selecionada" : ""}" data-mesa="${mLabel}">
@@ -536,14 +650,14 @@
           </button>
         `;
       }
-      document.getElementById("grade-mapa-mesas").innerHTML = mapaHtml;
+      document.getElementById("gradeMapaMesas").innerHTML = mapaHtml;
 
       const itensMesa = l.comandas[mesa] || [];
-      const totaisMesa = calcularTotaisComandaComissao(itensMesa, l.comissoesMesas[mesa]);
-      document.getElementById("resumo-mesa-selecionada").textContent =
-        `${mesa} • Comissão: ${totaisMesa.ativa ? `${totaisMesa.percentual}% (${formatarMoeda(totaisMesa.comissao)})` : "Dispensada"}`;
+      const totaisMesa = calcularTotaisComanda(itensMesa, l.comissoesMesas[mesa]);
+      document.getElementById("resumoMesaSelecionada").textContent =
+        `${mesa} • Mesas: ${totalMesas} • Comissão: ${totaisMesa.ativa ? `${totaisMesa.percentual}% (${formatarMoeda(totaisMesa.valorComissao)})` : "Excluída"}`;
 
-      document.getElementById("comanda-quiosque-lista").innerHTML = itensMesa.length
+      document.getElementById("comandaQuiosqueLista").innerHTML = itensMesa.length
         ? itensMesa
             .map((it, idx) => {
               const qtd = Number(it.qtd || it.quantidade || 1);
@@ -565,7 +679,7 @@
             .join("")
         : `<p class="dica-transparencia">Comanda vazia.</p>`;
 
-      document.getElementById("comanda-cliente-lista").innerHTML = itensMesa
+      document.getElementById("comandaClienteLista").innerHTML = itensMesa
         .filter((x) => x.status !== "cancelado")
         .map((it) => {
           const qtd = Number(it.qtd || it.quantidade || 1);
@@ -578,95 +692,157 @@
         })
         .join("") || `<p class="dica-transparencia">Sem itens ativos.</p>`;
 
-      document.getElementById("pct-comissao-cliente").textContent = String(totaisMesa.percentual);
-      document.getElementById("comanda-cliente-subtotal").textContent = formatarMoeda(totaisMesa.subtotal);
-      document.getElementById("comanda-cliente-comissao").textContent = formatarMoeda(totaisMesa.comissao);
-      document.getElementById("comanda-cliente-total").textContent = formatarMoeda(totaisMesa.totalGeral);
+      document.getElementById("pctComissaoCliente").textContent = String(totaisMesa.percentual);
+      document.getElementById("comandaClienteSubtotal").textContent = formatarMoeda(totaisMesa.subtotal);
+      document.getElementById("comandaClienteComissao").textContent = formatarMoeda(totaisMesa.valorComissao);
+      document.getElementById("comandaClienteTotal").textContent = formatarMoeda(totaisMesa.totalComComissao);
 
-      document.getElementById("pct-comissao-quiosque").textContent = String(totaisMesa.percentual);
-      document.getElementById("comanda-quiosque-subtotal").textContent = formatarMoeda(totaisMesa.subtotal);
-      document.getElementById("comanda-quiosque-comissao").textContent = formatarMoeda(totaisMesa.comissao);
-      document.getElementById("comanda-quiosque-total").textContent = formatarMoeda(totaisMesa.totalGeral);
+      document.getElementById("pctComissaoQuiosque").textContent = String(totaisMesa.percentual);
+      document.getElementById("comandaQuiosqueSubtotal").textContent = formatarMoeda(totaisMesa.subtotal);
+      document.getElementById("comandaQuiosqueComissao").textContent = formatarMoeda(totaisMesa.valorComissao);
+      document.getElementById("comandaQuiosqueTotal").textContent = formatarMoeda(totaisMesa.totalComComissao);
 
-      document.getElementById("select-item-lancamento").innerHTML = l.cardapio
+      const pendentes = (l.pedidosPendentes || []).filter((p) => p.status === "pendente" || p.status === "visualizado");
+      document.getElementById("listaPedidosPendentes").innerHTML = pendentes.length
+        ? pendentes
+            .map(
+              (p) => `
+              <div class="linha-lista">
+                <div>
+                  <strong>${p.mesa}</strong> — ${p.clienteNome || "Cliente QR"}
+                  <div class="dica-transparencia">${(p.itens || []).map((i) => `${i.qtd}x ${i.nome}`).join(", ")}</div>
+                </div>
+                <div class="form-linha">
+                  <button type="button" class="btn btn-principal btn-sm" data-confirm-pedido="${p.id}">Confirmar</button>
+                  <button type="button" class="btn btn-perigo btn-sm" data-recusar-pedido="${p.id}">Recusar</button>
+                </div>
+              </div>
+            `
+            )
+            .join("")
+        : `<p class="dica-transparencia">Nenhum pedido pendente.</p>`;
+
+      document.getElementById("selectItemFisico").innerHTML = cardapioAtivo
         .map((it) => `<option value="${it.id}">${it.nome} — ${formatarMoeda(it.preco)}</option>`)
         .join("");
 
-      const equipeAtiva = (l.equipe || []).filter((m) => m.ativo !== false);
-      document.getElementById("select-membro-lancamento").innerHTML = equipeAtiva
-        .map((m) => `<option value="${m.id}">${m.nome} (${m.funcao})</option>`)
+      const colabAtivos = (l.colaboradores || []).filter((c) => c.ativo !== false);
+      document.getElementById("selectColaboradorFisico").innerHTML = colabAtivos
+        .map((c) => `<option value="${c.id}">${c.nome} (${c.funcao})</option>`)
         .join("");
 
-      const opcoesInsumos = [`<option value="">Sem vínculo de insumo</option>`].concat(
-        (l.insumos || []).map((ins) => `<option value="${ins.id}">${ins.nome} (${ins.unidade})</option>`)
-      );
-      document.getElementById("select-novo-item-insumo").innerHTML = opcoesInsumos.join("");
+      document.getElementById("selectCategoriaItem").innerHTML = (l.categorias || [])
+        .map((c) => `<option value="${c}">${c}</option>`)
+        .join("");
 
-      document.getElementById("lista-cardapio-gestao").innerHTML = (l.cardapio || [])
+      document.getElementById("selectInsumoItem").innerHTML = [`<option value="">Sem vínculo de insumo</option>`]
+        .concat((l.insumos || []).map((ins) => `<option value="${ins.id}">${ins.nome} (${ins.unidade})</option>`))
+        .join("");
+
+      document.getElementById("listaCardapioGestao").innerHTML = (l.cardapio || [])
         .map((it) => {
           const ins = (l.insumos || []).find((x) => String(x.id) === String(it.insumoId));
-          const vinculo = ins && Number(it.baixaPorVenda) > 0
-            ? ` • Baixa: ${it.baixaPorVenda} ${ins.unidade} de ${ins.nome}`
-            : "";
+          const extraIns = ins && Number(it.baixaPorVenda) > 0 ? ` • Baixa: ${it.baixaPorVenda} ${ins.unidade} (${ins.nome})` : "";
           return `
             <div class="linha-lista">
-              <span><strong>${it.nome}</strong> <span class="dica-transparencia">(${it.categoria} • ${formatarMoeda(it.preco)}${vinculo})</span></span>
+              <span><strong>${it.nome}</strong> <span class="dica-transparencia">(${it.categoria} • ${formatarMoeda(it.preco)}${extraIns})</span></span>
+              <button type="button" class="btn btn-sm" data-toggle-item="${it.id}">${it.ativo !== false ? "Ocultar" : "Ativar"}</button>
             </div>
           `;
         })
         .join("");
 
-      document.getElementById("lista-insumos-gestao").innerHTML = (l.insumos || []).length
+      document.getElementById("listaInsumosGestao").innerHTML = (l.insumos || []).length
         ? (l.insumos || [])
             .map((ins) => {
-              const saldo = Number(ins.saldo || 0);
-              const minimo = Number(ins.minimo || 0);
-              const alerta = saldo <= minimo;
+              const saldo = Number(ins.saldoAtual ?? ins.saldo ?? 0);
+              const min = Number(ins.estoqueMinimo ?? ins.minimo ?? 0);
+              const cons = Number(ins.consumidoTotal ?? ins.consumido ?? 0);
+              const baixo = saldo <= min;
               return `
                 <div class="linha-lista">
                   <div>
                     <strong>${ins.nome}</strong>
                     <div class="dica-transparencia">
-                      Saldo: <strong>${saldo} ${ins.unidade}</strong> (Mín.: ${minimo} ${ins.unidade}) • Consumido: ${Number(ins.consumido || 0)} ${ins.unidade}
-                      ${alerta ? ` • <strong style="color:#991b1b;">Estoque baixo</strong>` : ""}
+                      Saldo: <strong>${saldo} ${ins.unidade}</strong> (Mín.: ${min} ${ins.unidade}) • Consumido: ${cons} ${ins.unidade}
+                      ${baixo ? ` • <strong style="color:#991b1b;">Estoque baixo</strong>` : ""}
                     </div>
                   </div>
-                  <button type="button" class="btn btn-sm btn-principal" data-repor-insumo="${ins.id}">+5 ${ins.unidade}</button>
+                  <div class="form-linha">
+                    <button type="button" class="btn btn-sm btn-principal" data-repor-insumo="${ins.id}">+ Repor</button>
+                    <button type="button" class="btn btn-sm" data-ajustar-insumo="${ins.id}">Ajustar Saldo</button>
+                  </div>
                 </div>
               `;
             })
             .join("")
-        : `<p class="dica-transparencia">Nenhum insumo cadastrado.</p>`;
+        : `<p class="dica-transparencia">Nenhum insumo cadastrado. Use "Carregar Pré-Lista" ou adicione acima.</p>`;
 
-      document.getElementById("lista-equipe-gestao").innerHTML = (l.equipe || [])
+      document.getElementById("listaColaboradores").innerHTML = (l.colaboradores || [])
         .map(
-          (m) => `
+          (c) => `
           <div class="linha-lista">
-            <span><strong>${m.nome}</strong> <span class="dica-transparencia">(${m.funcao} • Comissão ${m.comissaoPct ?? COMISSAO_PADRAO_PCT}% • ${m.ativo !== false ? "Ativo" : "Inativo"})</span></span>
-            <button type="button" class="btn btn-sm" data-toggle-equipe="${m.id}">${m.ativo !== false ? "Desativar" : "Ativar"}</button>
+            <span><strong>${c.nome}</strong> <span class="dica-transparencia">(${c.funcao} • Comissão ${c.comissaoPct ?? COMISSAO_PADRAO_PCT}% • ${c.ativo !== false ? "Ativo" : "Inativo"})</span></span>
+            <button type="button" class="btn btn-sm" data-toggle-colab="${c.id}">${c.ativo !== false ? "Desativar" : "Ativar"}</button>
           </div>
         `
         )
         .join("");
 
-      const despTotal = (l.despesas || []).reduce((s, d) => s + Number(d.valor || 0), 0);
-      document.getElementById("fin-faturamento-bruto").textContent = formatarMoeda(totaisMesa.totalGeral);
-      document.getElementById("fin-total-despesas").textContent = formatarMoeda(despTotal);
-      document.getElementById("fin-saldo-liquido").textContent = formatarMoeda(totaisMesa.totalGeral - despTotal);
-      document.getElementById("lista-despesas-expediente").innerHTML = (l.despesas || [])
-        .map((d) => `<div class="linha-lista"><span>${d.descricao}</span><strong>${formatarMoeda(d.valor)}</strong></div>`)
-        .join("");
+      document.getElementById("areaFinanceiroDono").classList.toggle("painel-oculto", !financeiroDesbloqueado);
+      if (financeiroDesbloqueado) {
+        const bruto =
+          totaisMesa.totalComComissao +
+          (l.comandasFechadas || []).reduce((s, f) => s + Number(f.total || 0), 0);
+        const desp = (l.despesas || []).reduce((s, d) => s + Number(d.valor || 0), 0);
+        document.getElementById("finFaturamentoBruto").textContent = formatarMoeda(bruto);
+        document.getElementById("finTotalDespesas").textContent = formatarMoeda(desp);
+        document.getElementById("finSaldoLiquido").textContent = formatarMoeda(bruto - desp);
+
+        document.getElementById("listaDespesasExpediente").innerHTML = (l.despesas || [])
+          .map((d) => `<div class="linha-lista"><span>${d.descricao} (${d.hora || ""})</span><strong>${formatarMoeda(d.valor)}</strong></div>`)
+          .join("");
+
+        document.getElementById("listaFechamentosExpediente").innerHTML = (l.fechamentosExpediente || [])
+          .map((f) => `<div class="linha-lista"><span>${f.dataHora}</span><strong>Saldo: ${formatarMoeda(f.saldo)}</strong></div>`)
+          .join("");
+      }
+
+      document.getElementById("inputIdEstabelecimento").value = l.id;
+      document.getElementById("inputNomeQuiosque").value = l.nomeEstabelecimento;
+      document.getElementById("inputSubtituloQuiosque").value = l.subtitulo;
+      document.getElementById("inputQtdMesas").value = l.qtdMesas || 100;
+      document.getElementById("inputValorMesaExtra").value = l.valorMesaExtra || 0;
 
       if (db.isSuperAdmin) {
-        document.getElementById("select-estabelecimento-admin").innerHTML = Object.keys(db.dadosPorLoja)
-          .map((k) => `<option value="${k}" ${k === db.idEstabelecimento ? "selected" : ""}>${db.dadosPorLoja[k].nomeEstabelecimento} (${k})</option>`)
+        const mapaOpcoes = new Map();
+        Object.keys(db.dadosPorLoja).forEach((k) => mapaOpcoes.set(k, db.dadosPorLoja[k].nomeEstabelecimento || k));
+        (lojasRemotasAdmin || []).forEach((r) => mapaOpcoes.set(r.id, r.nome || r.id));
+
+        const selAdmin = document.getElementById("selectEstabelecimentoAdmin");
+        selAdmin.innerHTML = Array.from(mapaOpcoes.entries())
+          .map(([id, nome]) => `<option value="${id}" ${id === db.idEstabelecimento ? "selected" : ""}>${nome} (${id})</option>`)
           .join("");
-        document.getElementById("select-status-assinatura").value = db.statusAssinatura || "ativo";
-        document.getElementById("input-data-renovacao").value = db.dataRenovacao || "";
+
+        document.getElementById("selectStatusAssinatura").value = db.statusAssinatura || "ativo";
+        document.getElementById("inputDataRenovacao").value = db.dataRenovacao || "";
+        document.getElementById("inputMesasExtrasAdmin").value = l.mesasExtras || 0;
+        document.getElementById("inputExcedentePontualAdmin").value = l.mesasExcedentesPontuais || 0;
+
+        document.getElementById("listaEstabelecimentosAdmin").innerHTML = Array.from(mapaOpcoes.entries())
+          .map(([id, nome]) => {
+            const rem = (lojasRemotasAdmin || []).find((x) => x.id === id);
+            const loc = db.dadosPorLoja[id];
+            const st = rem?.status_assinatura || db.statusAssinatura || "ativo";
+            const ren = rem?.data_renovacao || db.dataRenovacao || "—";
+            const mesas = rem?.qtd_mesas ?? (Number(loc?.qtdMesas || 100) + Number(loc?.mesasExtras || 0));
+            return `<div class="linha-lista"><span><strong>${nome}</strong> (<code>${id}</code>) • ${mesas} mesas • Status: ${st} • Renovação: ${ren}</span></div>`;
+          })
+          .join("");
       }
     }
 
-    document.getElementById("barra-categorias").addEventListener("click", (e) => {
+    document.getElementById("barraCategorias").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-cat]");
       if (!btn) return;
       db.categoriaAtiva = btn.dataset.cat;
@@ -674,7 +850,7 @@
       render();
     });
 
-    document.getElementById("lista-cardapio").addEventListener("click", (e) => {
+    document.getElementById("listaCardapio").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-add]");
       if (!btn) return;
       const item = lojaAtual().cardapio.find((x) => String(x.id) === String(btn.dataset.add));
@@ -685,295 +861,540 @@
       render();
     });
 
-    document.getElementById("carrinho-cliente").addEventListener("click", (e) => {
+    document.getElementById("carrinhoCliente").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-rem]");
       if (!btn) return;
       carrinho.splice(Number(btn.dataset.rem), 1);
       render();
     });
 
-    document.getElementById("btn-enviar-pedido-qr").addEventListener("click", () => {
+    document.getElementById("btnEnviarPedidoQR").addEventListener("click", () => {
       if (!carrinho.length) return toast("Adicione itens ao pedido.");
       const l = lojaAtual();
       const mesa = formatarMesa(db.mesaAtiva);
-      if (!l.comandas[mesa]) l.comandas[mesa] = [];
-      carrinho.forEach((it) => {
-        l.comandas[mesa].push({ ...it, responsavel: "Cliente QR", status: "ativo" });
+      const clienteNome = document.getElementById("inputClienteNome").value.trim() || "Cliente QR";
+      const pagoNaHora = Boolean(document.getElementById("checkPagoNaHora").checked);
+
+      l.pedidosPendentes.push({
+        id: `ped_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        mesa,
+        clienteNome,
+        pagoNaHora,
+        status: "pendente",
+        itens: carrinho.map((x) => ({ ...x }))
       });
-      l.insumos = aplicarBaixaInsumosPorVenda(carrinho, l.cardapio, l.insumos);
       carrinho = [];
-      salvarEstado("pedido_qr", { mesa });
-      toast(`Pedido enviado para ${mesa}.`);
+      document.getElementById("checkPagoNaHora").checked = false;
+      tocarAlertaNovoPedido();
+      salvarEstado();
+      toast(`Pedido enviado para confirmação (${mesa}).`);
     });
 
-    document.getElementById("grade-mapa-mesas").addEventListener("click", (e) => {
+    document.getElementById("listaPedidosPendentes").addEventListener("click", (e) => {
+      const btnConf = e.target.closest("[data-confirm-pedido]");
+      const btnRec = e.target.closest("[data-recusar-pedido]");
+      const l = lojaAtual();
+
+      if (btnConf) {
+        const ped = l.pedidosPendentes.find((p) => String(p.id) === String(btnConf.dataset.confirmPedido));
+        if (!ped) return;
+        confirmarEstoqueAntesDeLancar(ped.itens, () => {
+          if (!l.comandas[ped.mesa]) l.comandas[ped.mesa] = [];
+          ped.itens.forEach((it) => {
+            l.comandas[ped.mesa].push({
+              ...it,
+              responsavel: ped.clienteNome || "Cliente QR",
+              pagoNaHora: ped.pagoNaHora,
+              status: "ativo"
+            });
+          });
+          l.insumos = aplicarBaixaInsumosPorVenda(ped.itens, l.cardapio, l.insumos);
+          ped.status = "confirmado";
+          salvarEstado("pedido_qr", { mesa: ped.mesa });
+          toast(`Pedido confirmado na ${ped.mesa}.`);
+        });
+      }
+
+      if (btnRec) {
+        const ped = l.pedidosPendentes.find((p) => String(p.id) === String(btnRec.dataset.recusarPedido));
+        if (!ped) return;
+        ped.status = "recusado";
+        salvarEstado();
+        toast("Pedido recusado.");
+      }
+    });
+
+    document.getElementById("gradeMapaMesas").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-mesa]");
       if (!btn) return;
       db.mesaAtiva = formatarMesa(btn.dataset.mesa);
       salvarEstado();
     });
 
-    document.getElementById("seletor-mesa").addEventListener("change", (e) => {
+    document.getElementById("seletorMesa").addEventListener("change", (e) => {
       db.mesaAtiva = formatarMesa(e.target.value);
       salvarEstado();
     });
 
-    document.getElementById("btn-lancar-item-comanda").addEventListener("click", () => {
-      const l = lojaAtual();
-      const item = l.cardapio.find((x) => String(x.id) === String(document.getElementById("select-item-lancamento").value));
-      if (!item) return;
-      const qtd = Math.max(1, parseInt(document.getElementById("input-qtd-lancamento").value || "1", 10));
-      const membroId = document.getElementById("select-membro-lancamento").value;
+    document.getElementById("btnIrMesaManual").addEventListener("click", () => {
+      const val = document.getElementById("inputMesaManual").value;
+      if (!val) return;
+      db.mesaAtiva = formatarMesa(val);
+      salvarEstado();
+    });
 
-      exigirPinEquipe(
-        "Confirmar Lançamento na Comanda",
-        "Informe o PIN do membro da equipe para lançar o item.",
-        (membro) => {
-          validarEstoqueEConfirmar([{ itemId: item.id, nome: item.nome, qtd }], () => {
+    document.getElementById("inputBuscaMesaMapa").addEventListener("input", () => render());
+
+    document.getElementById("formLancamentoFisico").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const l = lojaAtual();
+      const item = l.cardapio.find((x) => String(x.id) === String(document.getElementById("selectItemFisico").value));
+      if (!item) return;
+      const qtd = Math.max(1, parseInt(document.getElementById("inputQtdFisico").value || "1", 10));
+      const colabId = document.getElementById("selectColaboradorFisico").value;
+      const obs = document.getElementById("inputResponsavelFisico").value.trim();
+      const pagoNaHora = Boolean(document.getElementById("checkPagoFisico").checked);
+
+      exigirPinColaborador(
+        "Confirmar Lançamento",
+        "Informe o PIN ou senha do colaborador para lançar o item.",
+        (colab) => {
+          confirmarEstoqueAntesDeLancar([{ itemId: item.id, nome: item.nome, qtd }], () => {
             const mesa = formatarMesa(db.mesaAtiva);
             if (!l.comandas[mesa]) l.comandas[mesa] = [];
+            const resp = obs ? `${colab.nome} (${obs})` : `${colab.nome} (${colab.funcao})`;
             l.comandas[mesa].push({
               ...item,
               itemId: item.id,
               qtd,
-              responsavel: `${membro.nome} (${membro.funcao})`,
+              responsavel: resp,
+              pagoNaHora,
               status: "ativo"
             });
             l.insumos = aplicarBaixaInsumosPorVenda([{ itemId: item.id, nome: item.nome, qtd }], l.cardapio, l.insumos);
+            document.getElementById("inputResponsavelFisico").value = "";
+            document.getElementById("checkPagoFisico").checked = false;
             salvarEstado("lancamento_fisico", { mesa });
-            toast(`Lançado ${qtd}x ${item.nome} por ${membro.nome}.`);
+            toast(`Lançado ${qtd}x ${item.nome} na ${mesa}.`);
           });
         },
-        membroId
+        colabId
       );
     });
 
-    document.getElementById("comanda-quiosque-lista").addEventListener("click", (e) => {
+    document.getElementById("comandaQuiosqueLista").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-cancel-item]");
       if (!btn) return;
       const idx = Number(btn.dataset.cancelItem);
       const l = lojaAtual();
       const mesa = formatarMesa(db.mesaAtiva);
-      const itemAlvo = l.comandas[mesa]?.[idx];
-      if (!itemAlvo || itemAlvo.status === "cancelado") return;
+      const alvo = l.comandas[mesa]?.[idx];
+      if (!alvo || alvo.status === "cancelado") return;
 
-      exigirPinEquipe(
-        "Cancelar Item da Comanda",
-        "Digite o PIN da equipe para cancelar e estornar insumo.",
+      exigirPinColaborador(
+        "Cancelar Item",
+        "Digite o PIN ou senha para cancelar o item e estornar o insumo.",
         () => {
-          itemAlvo.status = "cancelado";
-          l.insumos = estornarInsumoPorCancelamento(itemAlvo, l.cardapio, l.insumos);
+          alvo.status = "cancelado";
+          l.insumos = estornarInsumoPorCancelamento(alvo, l.cardapio, l.insumos);
           salvarEstado("lancamento_fisico", { mesa });
           toast("Item cancelado e insumo estornado.");
         }
       );
     });
 
-    document.getElementById("btn-toggle-comissao-mesa").addEventListener("click", () => {
-      exigirPinEquipe(
-        "Alterar Comissão da Mesa",
-        "Digite o PIN da equipe para incluir ou excluir a comissão da mesa.",
+    document.getElementById("btnAlternarComissaoMesa").addEventListener("click", () => {
+      exigirPinColaborador(
+        "Comissão da Mesa",
+        "Digite o PIN ou senha para incluir ou excluir a comissão da mesa.",
         () => {
           const l = lojaAtual();
           const mesa = formatarMesa(db.mesaAtiva);
           const atual = l.comissoesMesas[mesa] || { ativa: true, percentual: COMISSAO_PADRAO_PCT };
           l.comissoesMesas[mesa] = { ...atual, ativa: !(atual.ativa !== false) };
           salvarEstado();
-          toast(`Comissão da ${mesa} ${l.comissoesMesas[mesa].ativa ? "incluída" : "excluída"}.`);
+          toast(`Comissão da ${mesa}: ${l.comissoesMesas[mesa].ativa ? "incluída" : "excluída"}.`);
         }
       );
     });
 
-    document.getElementById("btn-fechar-comanda-mesa").addEventListener("click", () => {
+    document.getElementById("btnFecharComanda").addEventListener("click", () => {
       const l = lojaAtual();
       const mesa = formatarMesa(db.mesaAtiva);
-      const totais = calcularTotaisComandaComissao(l.comandas[mesa] || [], l.comissoesMesas[mesa]);
-      if (!(totais.subtotal > 0)) return toast("Sem itens ativos para fechar.");
+      const totais = calcularTotaisComanda(l.comandas[mesa] || [], l.comissoesMesas[mesa]);
+      if (!(totais.subtotal > 0)) return toast("Comanda sem itens ativos.");
+
+      const resumoItens = (l.comandas[mesa] || [])
+        .filter((x) => x.status !== "cancelado")
+        .map((x) => `${x.qtd || 1}x ${x.nome}`)
+        .join(", ");
+
+      l.comandasFechadas.push({
+        mesa,
+        horaFechamento: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+        resumoItens,
+        total: totais.totalComComissao
+      });
       delete l.comandas[mesa];
       delete l.comissoesMesas[mesa];
-      salvarEstado("fechar_comanda", { mesa, total: totais.totalGeral });
-      toast(`Comanda de ${mesa} fechada (${formatarMoeda(totais.totalGeral)}).`);
+      salvarEstado("fechar_comanda", {
+        mesa,
+        resumoItens,
+        total: totais.totalComComissao
+      });
+      toast(`${mesa} fechada (${formatarMoeda(totais.totalComComissao)}).`);
     });
 
-    document.getElementById("btn-adicionar-item-cardapio").addEventListener("click", () => {
-      const nome = document.getElementById("input-novo-item-nome").value.trim();
-      const categoria = document.getElementById("select-novo-item-cat").value || "Geral";
-      const preco = parseFloat(document.getElementById("input-novo-item-preco").value || "0");
-      const insumoId = document.getElementById("select-novo-item-insumo").value || "";
-      const baixaPorVenda = insumoId ? Math.max(0.1, parseFloat(document.getElementById("input-novo-item-baixa").value || "1")) : 0;
+    document.getElementById("formNovaCategoria").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("inputNovaCategoria").value.trim();
+      if (!nome) return;
+      const l = lojaAtual();
+      if (!l.categorias.includes(nome)) l.categorias.push(nome);
+      document.getElementById("inputNovaCategoria").value = "";
+      salvarEstado();
+      toast("Categoria adicionada.");
+    });
+
+    document.getElementById("formNovoItem").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("inputNomeItem").value.trim();
+      const categoria = document.getElementById("selectCategoriaItem").value || "Geral";
+      const preco = parseFloat(document.getElementById("inputPrecoItem").value || "0");
+      const insumoId = document.getElementById("selectInsumoItem").value || "";
+      const baixaPorVenda = insumoId ? Math.max(0.01, parseFloat(document.getElementById("inputBaixaItem").value || "1")) : 0;
       if (!nome || !(preco > 0)) return toast("Informe nome e preço válido.");
 
       const l = lojaAtual();
-      const novoId = `item-${Date.now()}`;
-      l.cardapio.push({ id: novoId, nome, categoria, preco, insumoId, baixaPorVenda, ativo: true });
-      document.getElementById("input-novo-item-nome").value = "";
-      document.getElementById("input-novo-item-preco").value = "";
-      salvarEstado("item_cardapio", { id: novoId, nome, categoria, preco });
-      toast("Item adicionado ao cardápio.");
+      const id = `item-${Date.now()}`;
+      l.cardapio.push({ id, nome, categoria, preco, insumoId, baixaPorVenda, ativo: true });
+      document.getElementById("inputNomeItem").value = "";
+      document.getElementById("inputPrecoItem").value = "";
+      salvarEstado("item_cardapio", { id, nome, categoria, preco, insumoId, baixaPorVenda, ativo: true });
+      toast("Item salvo no cardápio.");
     });
 
-    document.getElementById("btn-carregar-prelista-insumos").addEventListener("click", () => {
+    document.getElementById("listaCardapioGestao").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-toggle-item]");
+      if (!btn) return;
       const l = lojaAtual();
-      INSUMOS_PADRAO.forEach((pad) => {
-        if (!l.insumos.some((x) => x.nome.toLowerCase() === pad.nome.toLowerCase())) {
-          l.insumos.push({ ...pad });
+      const it = l.cardapio.find((x) => String(x.id) === String(btn.dataset.toggleItem));
+      if (!it) return;
+      it.ativo = it.ativo === false ? true : false;
+      salvarEstado("item_cardapio", it);
+    });
+
+    document.getElementById("btnCarregarPrelistaInsumos").addEventListener("click", () => {
+      const l = lojaAtual();
+      PRELISTA_INSUMOS_QUIOSQUE.forEach((pre) => {
+        if (!l.insumos.some((x) => x.nome.toLowerCase() === pre.nome.toLowerCase())) {
+          const novo = {
+            id: `ins-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            nome: pre.nome,
+            categoria: pre.categoria,
+            unidade: pre.unidade,
+            saldoAtual: pre.saldoInicial,
+            saldo: pre.saldoInicial,
+            estoqueMinimo: pre.estoqueMinimo,
+            minimo: pre.estoqueMinimo,
+            consumidoTotal: 0,
+            consumido: 0
+          };
+          l.insumos.push(novo);
         }
       });
       salvarEstado();
       toast("Pré-lista de insumos carregada.");
     });
 
-    document.getElementById("btn-adicionar-insumo").addEventListener("click", () => {
-      const nome = document.getElementById("input-novo-insumo-nome").value.trim();
-      const unidade = document.getElementById("input-novo-insumo-un").value.trim() || "un";
-      const saldo = Math.max(0, parseFloat(document.getElementById("input-novo-insumo-saldo").value || "0"));
-      const minimo = Math.max(0, parseFloat(document.getElementById("input-novo-insumo-min").value || "0"));
-      if (!nome) return toast("Informe o nome do insumo.");
+    document.getElementById("formNovoInsumo").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("inputNomeInsumo").value.trim();
+      if (!nome) return;
+      const categoria = document.getElementById("inputCategoriaInsumo").value.trim() || "Estoque";
+      const unidade = document.getElementById("inputUnidadeInsumo").value.trim() || "un";
+      const saldoAtual = Math.max(0, parseFloat(document.getElementById("inputSaldoInsumo").value || "0"));
+      const estoqueMinimo = Math.max(0, parseFloat(document.getElementById("inputMinimoInsumo").value || "0"));
 
       const l = lojaAtual();
-      l.insumos.push({ id: `ins-${Date.now()}`, nome, categoria: "Estoque", unidade, saldo, minimo, consumido: 0 });
-      document.getElementById("input-novo-insumo-nome").value = "";
-      salvarEstado();
-      toast("Insumo cadastrado.");
+      const ins = {
+        id: `ins-${Date.now()}`,
+        nome,
+        categoria,
+        unidade,
+        saldoAtual,
+        saldo: saldoAtual,
+        estoqueMinimo,
+        minimo: estoqueMinimo,
+        consumidoTotal: 0,
+        consumido: 0
+      };
+      l.insumos.push(ins);
+      document.getElementById("inputNomeInsumo").value = "";
+      salvarEstado("insumo_upsert", { insumo: ins });
+      toast("Insumo adicionado.");
     });
 
-    document.getElementById("lista-insumos-gestao").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-repor-insumo]");
+    document.getElementById("listaInsumosGestao").addEventListener("click", (e) => {
+      const l = lojaAtual();
+      const btnRepor = e.target.closest("[data-repor-insumo]");
+      const btnAjustar = e.target.closest("[data-ajustar-insumo]");
+
+      if (btnRepor) {
+        const ins = l.insumos.find((x) => String(x.id) === String(btnRepor.dataset.reporInsumo));
+        if (!ins) return;
+        const qtd = parseFloat(prompt(`Repor quanto em ${ins.nome} (${ins.unidade})?`, "5") || "0");
+        if (!(qtd > 0)) return;
+        const novoSaldo = Number((Number(ins.saldoAtual ?? ins.saldo ?? 0) + qtd).toFixed(2));
+        ins.saldoAtual = novoSaldo;
+        ins.saldo = novoSaldo;
+        salvarEstado("insumo_upsert", { insumo: ins });
+        toast(`Reposto +${qtd} ${ins.unidade} em ${ins.nome}.`);
+      }
+
+      if (btnAjustar) {
+        const ins = l.insumos.find((x) => String(x.id) === String(btnAjustar.dataset.ajustarInsumo));
+        if (!ins) return;
+        const atual = Number(ins.saldoAtual ?? ins.saldo ?? 0);
+        const novo = parseFloat(prompt(`Novo saldo exato de ${ins.nome} (${ins.unidade}):`, String(atual)) || "");
+        if (!Number.isFinite(novo) || novo < 0) return;
+        ins.saldoAtual = Number(novo.toFixed(2));
+        ins.saldo = ins.saldoAtual;
+        salvarEstado("insumo_upsert", { insumo: ins });
+        toast(`Saldo ajustado para ${ins.saldoAtual} ${ins.unidade}.`);
+      }
+    });
+
+    document.getElementById("formNovoColaborador").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("inputNomeColaborador").value.trim();
+      const login = document.getElementById("inputLoginColaborador").value.trim();
+      const funcao = document.getElementById("selectFuncaoColaborador").value || "Garçom";
+      const senha = document.getElementById("inputSenhaColaborador").value.trim();
+      const pctInput = parseFloat(document.getElementById("inputComissaoColaborador").value || String(COMISSAO_PADRAO_PCT));
+      const comissaoPct = ehFuncaoCaixa(funcao) ? 0 : Math.max(0, pctInput);
+      if (!nome || senha.length < 4) return toast("Informe nome e PIN/senha (mín. 4 caracteres).");
+
+      const l = lojaAtual();
+      const col = { id: `col-${Date.now()}`, nome, login, funcao, senha, pin: senha, comissaoPct, ativo: true };
+      l.colaboradores.push(col);
+      document.getElementById("inputNomeColaborador").value = "";
+      document.getElementById("inputLoginColaborador").value = "";
+      document.getElementById("inputSenhaColaborador").value = "";
+      salvarEstado("equipe_upsert", { colaborador: col });
+      toast(`Colaborador ${nome} cadastrado.`);
+    });
+
+    document.getElementById("listaColaboradores").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-toggle-colab]");
       if (!btn) return;
       const l = lojaAtual();
-      const ins = l.insumos.find((x) => String(x.id) === String(btn.dataset.reporInsumo));
-      if (!ins) return;
-      ins.saldo = Number((Number(ins.saldo || 0) + 5).toFixed(2));
-      salvarEstado();
-      toast(`+5 ${ins.unidade} adicionados em ${ins.nome}.`);
+      const col = l.colaboradores.find((x) => String(x.id) === String(btn.dataset.toggleColab));
+      if (!col) return;
+      col.ativo = col.ativo === false ? true : false;
+      salvarEstado("equipe_upsert", { colaborador: col });
     });
 
-    document.getElementById("btn-adicionar-equipe").addEventListener("click", () => {
-      const nome = document.getElementById("input-equipe-nome").value.trim();
-      const funcao = document.getElementById("select-equipe-funcao").value || "Garçom";
-      const pin = document.getElementById("input-equipe-pin").value.trim();
-      const pctInput = parseFloat(document.getElementById("input-equipe-comissao").value || String(COMISSAO_PADRAO_PCT));
-      const comissaoPct = funcao.toLowerCase().includes("caixa") ? 0 : Math.max(0, pctInput);
-      if (!nome || pin.length < 4) return toast("Informe nome e PIN (mín. 4 dígitos).");
-
-      const l = lojaAtual();
-      l.equipe.push({ id: `eq-${Date.now()}`, nome, funcao, pin, comissaoPct, ativo: true });
-      document.getElementById("input-equipe-nome").value = "";
-      document.getElementById("input-equipe-pin").value = "";
-      salvarEstado();
-      toast(`Membro ${nome} cadastrado.`);
-    });
-
-    document.getElementById("lista-equipe-gestao").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-toggle-equipe]");
-      if (!btn) return;
-      const l = lojaAtual();
-      const m = l.equipe.find((x) => String(x.id) === String(btn.dataset.toggleEquipe));
-      if (!m) return;
-      m.ativo = m.ativo === false ? true : false;
-      salvarEstado();
-    });
-
-    document.getElementById("btn-login-equipe").addEventListener("click", () => {
-      exigirPinEquipe("Entrar na Equipe", "Digite o PIN do atendente ou caixa.", (membro) => {
-        membroSessao = membro;
+    document.getElementById("btnAbrirLoginColaborador").addEventListener("click", () => {
+      exigirPinColaborador("Entrar como Operador", "Selecione o colaborador e informe o PIN/senha.", (colab) => {
+        colaboradorLogado = colab;
         render();
-        toast(`Sessão ativa: ${membro.nome}.`);
+        toast(`Operador ativo: ${colab.nome}.`);
       });
     });
 
-    document.getElementById("btn-sair-equipe").addEventListener("click", () => {
-      membroSessao = null;
+    document.getElementById("btnSairColaborador").addEventListener("click", () => {
+      colaboradorLogado = null;
+      financeiroDesbloqueado = false;
       render();
-      toast("Sessão da equipe encerrada.");
+      toast("Operador desconectado.");
     });
 
-    document.getElementById("btn-cancelar-pin-equipe").addEventListener("click", fecharModalPinEquipe);
-    document.getElementById("btn-confirmar-pin-equipe").addEventListener("click", () => {
-      const membroId = document.getElementById("select-pin-membro").value;
-      const pinDigitado = document.getElementById("input-pin-equipe-modal").value;
-      const validado = autenticarMembroEquipe(lojaAtual().equipe, pinDigitado, membroId);
-      if (!validado) return toast("PIN inválido.");
-      membroSessao = validado;
+    document.getElementById("btnCancelarPinEquipe").addEventListener("click", fecharModalPin);
+    document.getElementById("btnConfirmarPinEquipe").addEventListener("click", () => {
+      const colId = document.getElementById("selectPinColaborador").value;
+      const pinDigitado = document.getElementById("inputPinEquipeModal").value;
+      const colab = autenticarColaborador(lojaAtual().colaboradores, colId, pinDigitado);
+      if (!colab) return toast("PIN ou senha inválido.");
+      colaboradorLogado = colab;
       const cb = acaoPendentePin;
-      fecharModalPinEquipe();
+      fecharModalPin();
       render();
-      if (cb) cb(validado);
+      if (cb) cb(colab);
     });
 
-    document.getElementById("btn-registrar-despesa").addEventListener("click", () => {
-      const desc = document.getElementById("input-descricao-despesa").value.trim();
-      const val = parseFloat(document.getElementById("input-valor-despesa").value || "0");
-      if (!desc || !(val > 0)) return toast("Informe descrição e valor.");
-      lojaAtual().despesas.push({ descricao: desc, valor: val });
-      document.getElementById("input-descricao-despesa").value = "";
-      document.getElementById("input-valor-despesa").value = "";
-      salvarEstado("despesa_nova", { descricao: desc, valor: val });
-    });
-
-    document.getElementById("btn-encerrar-expediente").addEventListener("click", () => {
+    document.getElementById("btnDesbloquearFinanceiro").addEventListener("click", () => {
+      if (financeiroDesbloqueado) {
+        financeiroDesbloqueado = false;
+        return render();
+      }
       const l = lojaAtual();
+      const pinInformado = prompt("Digite o PIN do proprietário / caixa para acessar o financeiro:", "");
+      if (pinInformado === null) return;
+      const pinDono = String(l.pinDono || PIN_DONO_PADRAO).trim();
+      const colabCaixa = (l.colaboradores || []).find(
+        (c) => c.ativo !== false && ehFuncaoCaixa(c.funcao) && String(c.senha || c.pin || "").trim() === String(pinInformado).trim()
+      );
+      if (String(pinInformado).trim() === pinDono || Boolean(colabCaixa)) {
+        financeiroDesbloqueado = true;
+        render();
+        toast("Financeiro desbloqueado.");
+      } else {
+        toast("PIN incorreto.");
+      }
+    });
+
+    document.getElementById("formNovaDespesa").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const descricao = document.getElementById("inputDescricaoDespesa").value.trim();
+      const valor = parseFloat(document.getElementById("inputValorDespesa").value || "0");
+      if (!descricao || !(valor > 0)) return;
+      const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      lojaAtual().despesas.push({ descricao, valor, hora });
+      document.getElementById("inputDescricaoDespesa").value = "";
+      document.getElementById("inputValorDespesa").value = "";
+      salvarEstado("despesa_nova", { descricao, valor, hora });
+      toast("Despesa registrada.");
+    });
+
+    document.getElementById("btnEncerrarExpediente").addEventListener("click", () => {
+      const l = lojaAtual();
+      const bruto =
+        calcularTotaisComanda(l.comandas[formatarMesa(db.mesaAtiva)] || [], l.comissoesMesas[formatarMesa(db.mesaAtiva)]).totalComComissao +
+        (l.comandasFechadas || []).reduce((s, f) => s + Number(f.total || 0), 0);
       const desp = (l.despesas || []).reduce((s, d) => s + Number(d.valor || 0), 0);
+      const saldo = bruto - desp;
+      const dataHora = new Date().toLocaleString("pt-BR");
+
+      l.fechamentosExpediente.push({ dataHora, bruto, desp, saldo });
       l.despesas = [];
-      membroSessao = null;
-      salvarEstado("encerrar_expediente", { dataHora: new Date().toLocaleString("pt-BR"), bruto: 0, despesas: desp, saldo: -desp });
+      l.comandasFechadas = [];
+      l.mesasExcedentesPontuais = 0;
+      colaboradorLogado = null;
+      financeiroDesbloqueado = false;
+      salvarEstado("encerrar_expediente", { dataHora, bruto, despesas: desp, saldo });
       toast("Expediente encerrado.");
     });
 
-    document.getElementById("btn-alternar-modo").addEventListener("click", () => {
+    document.getElementById("btnSalvarIdentidade").addEventListener("click", () => {
+      const novoId = sanitizarLojaId(document.getElementById("inputIdEstabelecimento").value);
+      const nome = document.getElementById("inputNomeQuiosque").value.trim() || novoId;
+      const subtitulo = document.getElementById("inputSubtituloQuiosque").value.trim() || "Cardápio digital e comanda compartilhada da mesa";
+      const qtdMesas = Math.min(200, Math.max(1, parseInt(document.getElementById("inputQtdMesas").value || "100", 10)));
+      const valorMesaExtra = Math.max(0, parseFloat(document.getElementById("inputValorMesaExtra").value || "0"));
+
+      if (novoId !== db.idEstabelecimento && !db.dadosPorLoja[novoId]) {
+        db.dadosPorLoja[novoId] = { ...lojaAtual(), id: novoId };
+      }
+      db.idEstabelecimento = novoId;
+      const l = lojaAtual();
+      l.nomeEstabelecimento = nome;
+      l.subtitulo = subtitulo;
+      l.qtdMesas = qtdMesas;
+      l.valorMesaExtra = valorMesaExtra;
+
+      salvarEstado("config_estabelecimento", { idLoja: novoId, nome });
+      toast("Configurações da loja salvas.");
+    });
+
+    document.getElementById("btnAlternarModo").addEventListener("click", () => {
       db.modoPainel = db.modoPainel === "quiosque" ? "cliente" : "quiosque";
       render();
     });
-    document.getElementById("btn-voltar-cliente").addEventListener("click", () => {
+    document.getElementById("btnVoltarCliente").addEventListener("click", () => {
       db.modoPainel = "cliente";
       render();
     });
-    document.getElementById("btn-admin-topo").addEventListener("click", () => {
-      if (db.isSuperAdmin) {
-        db.modoPainel = "admin";
-        render();
+    document.getElementById("btnAbrirAdminGeral").addEventListener("click", async () => {
+      if (!db.isSuperAdmin) return toast("Acesso restrito ao Super-Admin.");
+      db.modoPainel = "admin";
+      if (navigator.onLine) {
+        lojasRemotasAdmin = await listarEstabelecimentosSupabase().catch(() => lojasRemotasAdmin);
       }
+      render();
     });
-    document.getElementById("btn-sair-admin-geral").addEventListener("click", () => {
+    document.getElementById("btnSairAdminGeral").addEventListener("click", () => {
       db.modoPainel = "quiosque";
       render();
     });
 
-    document.getElementById("btn-salvar-assinatura").addEventListener("click", () => {
-      if (!db.isSuperAdmin) return;
-      db.idEstabelecimento = sanitizarLojaId(document.getElementById("select-estabelecimento-admin").value);
-      db.statusAssinatura = document.getElementById("select-status-assinatura").value;
-      db.dataRenovacao = document.getElementById("input-data-renovacao").value;
-      salvarEstado("config_estabelecimento", { idLoja: db.idEstabelecimento });
-      toast("Assinatura atualizada.");
+    document.getElementById("selectEstabelecimentoAdmin").addEventListener("change", (e) => {
+      db.idEstabelecimento = sanitizarLojaId(e.target.value);
+      const rem = (lojasRemotasAdmin || []).find((x) => x.id === db.idEstabelecimento);
+      if (rem) {
+        db.statusAssinatura = rem.status_assinatura || db.statusAssinatura;
+        db.dataRenovacao = rem.data_renovacao || db.dataRenovacao;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      render();
     });
 
-    document.getElementById("btn-criar-estabelecimento").addEventListener("click", () => {
+    document.getElementById("btnAplicarCarencia6Meses").addEventListener("click", () => {
       if (!db.isSuperAdmin) return;
-      const id = sanitizarLojaId(document.getElementById("input-novo-estab-id").value);
-      const nome = document.getElementById("input-novo-estab-nome").value.trim() || id;
-      const mesas = Math.min(200, Math.max(1, parseInt(document.getElementById("input-novo-estab-mesas").value || "100", 10)));
+      const atual = document.getElementById("inputDataRenovacao").value || formatarDataISO(new Date());
+      document.getElementById("inputDataRenovacao").value = adicionarMesesISO(atual, CARENCIA_MINIMA_MESES);
+      toast(`Carência mínima de ${CARENCIA_MINIMA_MESES} meses aplicada.`);
+    });
+
+    document.getElementById("btnSalvarAssinatura").addEventListener("click", () => {
+      if (!db.isSuperAdmin) return;
+      db.idEstabelecimento = sanitizarLojaId(document.getElementById("selectEstabelecimentoAdmin").value);
+      db.statusAssinatura = document.getElementById("selectStatusAssinatura").value;
+      db.dataRenovacao = document.getElementById("inputDataRenovacao").value;
+      salvarEstado("config_estabelecimento", { idLoja: db.idEstabelecimento });
+      toast("Assinatura salva.");
+    });
+
+    document.getElementById("btnSalvarMesasAdmin").addEventListener("click", () => {
+      if (!db.isSuperAdmin) return;
+      const l = lojaAtual();
+      const extras = Math.min(200, Math.max(0, parseInt(document.getElementById("inputMesasExtrasAdmin").value || "0", 10)));
+      const pontuais = Math.min(200, Math.max(0, parseInt(document.getElementById("inputExcedentePontualAdmin").value || "0", 10)));
+      const diffPontual = pontuais - Number(l.mesasExcedentesPontuais || 0);
+      l.mesasExtras = extras;
+      l.mesasExcedentesPontuais = pontuais;
+      if (diffPontual > 0) {
+        l.historicoExcedentes.push({
+          dataHora: new Date().toLocaleString("pt-BR"),
+          qtd: diffPontual,
+          valorEstimado: diffPontual * Number(l.valorMesaExtra || 0)
+        });
+      }
+      salvarEstado("config_estabelecimento", { idLoja: l.id });
+      toast("Mesas atualizadas.");
+    });
+
+    document.getElementById("btnCriarEstabelecimento").addEventListener("click", () => {
+      if (!db.isSuperAdmin) return;
+      const id = sanitizarLojaId(document.getElementById("inputNovoEstabId").value);
+      const nome = document.getElementById("inputNovoEstabNome").value.trim() || id;
+      const mesas = Math.min(200, Math.max(1, parseInt(document.getElementById("inputNovoEstabMesas").value || "100", 10)));
       db.dadosPorLoja[id] = criarLojaPadrao(id, nome);
       db.dadosPorLoja[id].qtdMesas = mesas;
       db.idEstabelecimento = id;
+      document.getElementById("inputNovoEstabId").value = "";
+      document.getElementById("inputNovoEstabNome").value = "";
       salvarEstado("novo_estabelecimento", { idLoja: id, nome });
       toast(`Loja "${nome}" criada.`);
     });
 
-    const modalAuth = document.getElementById("modal-auth-sb");
-    document.getElementById("btn-abrir-login-sb").addEventListener("click", () => modalAuth.classList.add("aberto"));
-    document.getElementById("btn-cancelar-auth-sb").addEventListener("click", () => modalAuth.classList.remove("aberto"));
-    document.getElementById("btn-confirmar-auth-sb").addEventListener("click", async () => {
-      const email = document.getElementById("input-email-sb").value.trim();
-      const password = document.getElementById("input-senha-sb").value;
+    const modalLogin = document.getElementById("modalLogin");
+    document.getElementById("btnAbrirLogin").addEventListener("click", () => modalLogin.classList.add("aberto"));
+    document.getElementById("btnCancelarLogin").addEventListener("click", () => modalLogin.classList.remove("aberto"));
+    document.getElementById("btnConfirmarLogin").addEventListener("click", async () => {
+      const email = document.getElementById("inputEmailLogin").value.trim();
+      const password = document.getElementById("inputSenhaLogin").value;
       const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return toast("Falha no login.");
-      modalAuth.classList.remove("aberto");
+      if (error) return toast("Falha no login do Supabase.");
+      modalLogin.classList.remove("aberto");
       await sincronizarSessao();
-      toast("Sessão iniciada.");
+      toast("Sessão autenticada.");
     });
-    document.getElementById("btn-sair-sb").addEventListener("click", async () => {
+
+    document.getElementById("btnSairConta").addEventListener("click", async () => {
       await sb.auth.signOut();
+      colaboradorLogado = null;
+      financeiroDesbloqueado = false;
       await sincronizarSessao();
       toast("Sessão encerrada.");
     });
