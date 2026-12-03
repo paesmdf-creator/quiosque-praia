@@ -5,8 +5,21 @@ export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q2ZR47lLDti-QxcCLsfCtw_g
 export const SUPER_ADMIN_ID = "bfb3eecc-daa4-42c2-86bd-1566cf801c1f";
 export const SUPER_ADMIN_EMAIL = "paesmdf@gmail.com";
 export const TOLERANCIA_ASSINATURA_DIAS = 5;
+export const COMISSAO_PADRAO_PCT = 10;
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+export const INSUMOS_PADRAO = [
+  { id: "ins-cerv-1", nome: "Cerveja / Chopp", categoria: "Bebidas", unidade: "un", saldo: 48, minimo: 12, consumido: 0 },
+  { id: "ins-ref-1", nome: "Refrigerante / Água", categoria: "Bebidas", unidade: "un", saldo: 60, minimo: 15, consumido: 0 },
+  { id: "ins-por-1", nome: "Batata / Porções", categoria: "Cozinha", unidade: "kg", saldo: 15, minimo: 3, consumido: 0 },
+  { id: "ins-por-2", nome: "Peixe / Camarão", categoria: "Cozinha", unidade: "kg", saldo: 10, minimo: 2, consumido: 0 }
+];
+
+export const EQUIPE_PADRAO = [
+  { id: "eq-caixa", nome: "Caixa Principal", funcao: "Caixa", pin: "0000", comissaoPct: 0, ativo: true },
+  { id: "eq-garcom-1", nome: "Atendente 01", funcao: "Garçom", pin: "1234", comissaoPct: 10, ativo: true }
+];
 
 export function sanitizarLojaId(raw) {
   const limpo = String(raw || "")
@@ -84,6 +97,106 @@ export async function verificarSessaoESuperAdmin() {
   };
 }
 
+export function autenticarMembroEquipe(equipe = [], pinDigitado = "", membroSugeridoId = "") {
+  const pinLimpo = String(pinDigitado || "").trim();
+  if (!pinLimpo) return null;
+  const ativos = (Array.isArray(equipe) ? equipe : []).filter((m) => m.ativo !== false);
+
+  if (membroSugeridoId) {
+    const direto = ativos.find((m) => String(m.id) === String(membroSugeridoId));
+    if (direto && String(direto.pin || "").trim() === pinLimpo) {
+      return direto;
+    }
+  }
+
+  return ativos.find((m) => String(m.pin || "").trim() === pinLimpo) || null;
+}
+
+export function avaliarEstoqueVenda(itensVenda = [], cardapio = [], insumos = []) {
+  const criticos = [];
+  const baixos = [];
+
+  (Array.isArray(itensVenda) ? itensVenda : []).forEach((venda) => {
+    const itemCard = (cardapio || []).find(
+      (c) => String(c.id) === String(venda.itemId || venda.id) || c.nome === venda.nome
+    );
+    if (!itemCard || !itemCard.insumoId || !(Number(itemCard.baixaPorVenda) > 0)) return;
+
+    const ins = (insumos || []).find((i) => String(i.id) === String(itemCard.insumoId));
+    if (!ins) return;
+
+    const qtdNecessaria = Number(itemCard.baixaPorVenda) * Number(venda.qtd || venda.quantidade || 1);
+    const saldo = Number(ins.saldo || 0);
+    const minimo = Number(ins.minimo || 0);
+
+    if (saldo < qtdNecessaria) {
+      criticos.push(`${ins.nome} (saldo ${saldo} ${ins.unidade}, precisa ${qtdNecessaria} ${ins.unidade})`);
+    } else if (saldo - qtdNecessaria <= minimo) {
+      baixos.push(`${ins.nome} (restará ${(saldo - qtdNecessaria).toFixed(2)} ${ins.unidade} • mín. ${minimo})`);
+    }
+  });
+
+  return { criticos, baixos };
+}
+
+export function aplicarBaixaInsumosPorVenda(itensVenda = [], cardapio = [], insumos = []) {
+  const copia = (Array.isArray(insumos) ? insumos : []).map((i) => ({ ...i }));
+  (Array.isArray(itensVenda) ? itensVenda : []).forEach((venda) => {
+    const itemCard = (cardapio || []).find(
+      (c) => String(c.id) === String(venda.itemId || venda.id) || c.nome === venda.nome
+    );
+    if (!itemCard || !itemCard.insumoId || !(Number(itemCard.baixaPorVenda) > 0)) return;
+
+    const idx = copia.findIndex((i) => String(i.id) === String(itemCard.insumoId));
+    if (idx < 0) return;
+
+    const baixa = Number(itemCard.baixaPorVenda) * Number(venda.qtd || venda.quantidade || 1);
+    copia[idx].saldo = Math.max(0, Number((Number(copia[idx].saldo || 0) - baixa).toFixed(2)));
+    copia[idx].consumido = Number((Number(copia[idx].consumido || 0) + baixa).toFixed(2));
+  });
+  return copia;
+}
+
+export function estornarInsumoPorCancelamento(itemCancelado, cardapio = [], insumos = []) {
+  const copia = (Array.isArray(insumos) ? insumos : []).map((i) => ({ ...i }));
+  if (!itemCancelado) return copia;
+
+  const itemCard = (cardapio || []).find(
+    (c) => String(c.id) === String(itemCancelado.itemId || itemCancelado.id) || c.nome === itemCancelado.nome
+  );
+  if (!itemCard || !itemCard.insumoId || !(Number(itemCard.baixaPorVenda) > 0)) return copia;
+
+  const estorno = Number(itemCard.baixaPorVenda) * Number(itemCancelado.qtd || itemCancelado.quantidade || 1);
+  const idx = copia.findIndex((i) => String(i.id) === String(itemCard.insumoId));
+  if (idx >= 0) {
+    copia[idx].saldo = Number((Number(copia[idx].saldo || 0) + estorno).toFixed(2));
+    copia[idx].consumido = Math.max(0, Number((Number(copia[idx].consumido || 0) - estorno).toFixed(2)));
+  }
+  return copia;
+}
+
+export function calcularTotaisComandaComissao(itensMesa = [], cfgMesa = null) {
+  const ativos = (Array.isArray(itensMesa) ? itensMesa : []).filter((x) => x.status !== "cancelado");
+  const subtotal = ativos.reduce(
+    (acc, it) => acc + Number(it.preco || 0) * Number(it.qtd || it.quantidade || 1),
+    0
+  );
+  const ativa = cfgMesa ? cfgMesa.ativa !== false : true;
+  const percentual = Number.isFinite(Number(cfgMesa?.percentual))
+    ? Math.max(0, Number(cfgMesa.percentual))
+    : COMISSAO_PADRAO_PCT;
+  const comissao = ativa ? Number(((subtotal * percentual) / 100).toFixed(2)) : 0;
+  const totalGeral = Number((subtotal + comissao).toFixed(2));
+
+  return {
+    subtotal,
+    ativa,
+    percentual,
+    comissao,
+    totalGeral
+  };
+}
+
 export async function sincronizarEventoSupabase(evento, dbState) {
   if (!evento || !sb) return false;
   const lojaId = sanitizarLojaId(evento.lojaId || dbState?.idEstabelecimento);
@@ -103,7 +216,7 @@ export async function sincronizarEventoSupabase(evento, dbState) {
       item_nome: it.nome,
       categoria_nome: it.categoria || "Geral",
       preco_unitario: Number(it.preco || 0),
-      qtd: Number(it.qtd || 1),
+      qtd: Number(it.qtd || it.quantidade || 1),
       responsavel: it.responsavel || (evento.tipo === "pedido_qr" ? "Cliente QR" : "Equipe"),
       pago_na_hora: Boolean(it.pagoNaHora),
       status: "ativo"
