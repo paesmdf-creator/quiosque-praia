@@ -5,20 +5,21 @@ export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q2ZR47lLDti-QxcCLsfCtw_g
 export const SUPER_ADMIN_ID = "bfb3eecc-daa4-42c2-86bd-1566cf801c1f";
 export const SUPER_ADMIN_EMAIL = "paesmdf@gmail.com";
 export const TOLERANCIA_ASSINATURA_DIAS = 5;
+export const CARENCIA_MINIMA_MESES = 6;
 export const COMISSAO_PADRAO_PCT = 10;
+export const PIN_DONO_PADRAO = "1234";
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-export const INSUMOS_PADRAO = [
-  { id: "ins-cerv-1", nome: "Cerveja / Chopp", categoria: "Bebidas", unidade: "un", saldo: 48, minimo: 12, consumido: 0 },
-  { id: "ins-ref-1", nome: "Refrigerante / Água", categoria: "Bebidas", unidade: "un", saldo: 60, minimo: 15, consumido: 0 },
-  { id: "ins-por-1", nome: "Batata / Porções", categoria: "Cozinha", unidade: "kg", saldo: 15, minimo: 3, consumido: 0 },
-  { id: "ins-por-2", nome: "Peixe / Camarão", categoria: "Cozinha", unidade: "kg", saldo: 10, minimo: 2, consumido: 0 }
-];
-
-export const EQUIPE_PADRAO = [
-  { id: "eq-caixa", nome: "Caixa Principal", funcao: "Caixa", pin: "0000", comissaoPct: 0, ativo: true },
-  { id: "eq-garcom-1", nome: "Atendente 01", funcao: "Garçom", pin: "1234", comissaoPct: 10, ativo: true }
+export const PRELISTA_INSUMOS_QUIOSQUE = [
+  { nome: "Cerveja / Chopp", categoria: "Bebidas", unidade: "un", saldoInicial: 48, estoqueMinimo: 12 },
+  { nome: "Refrigerante / Água", categoria: "Bebidas", unidade: "un", saldoInicial: 60, estoqueMinimo: 15 },
+  { nome: "Gelo em Cubos / Escama", categoria: "Bebidas", unidade: "kg", saldoInicial: 25, estoqueMinimo: 6 },
+  { nome: "Limão / Hortelã / Frutas", categoria: "Bebidas", unidade: "kg", saldoInicial: 8, estoqueMinimo: 2 },
+  { nome: "Batata / Mandioca / Porções", categoria: "Cozinha", unidade: "kg", saldoInicial: 15, estoqueMinimo: 3 },
+  { nome: "Peixe / Camarão / Frutos do Mar", categoria: "Cozinha", unidade: "kg", saldoInicial: 10, estoqueMinimo: 2 },
+  { nome: "Óleo de Fritura", categoria: "Cozinha", unidade: "L", saldoInicial: 10, estoqueMinimo: 3 },
+  { nome: "Embalagens / Guardanapos / Canudos", categoria: "Operação", unidade: "pct", saldoInicial: 12, estoqueMinimo: 3 }
 ];
 
 export function sanitizarLojaId(raw) {
@@ -30,18 +31,36 @@ export function sanitizarLojaId(raw) {
   return limpo || "quiosque-beira-mar";
 }
 
+export function formatarDataISO(dateObj) {
+  const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+  if (Number.isNaN(d.getTime())) return "";
+  const ano = d.getFullYear();
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+export function adicionarMesesISO(dataBaseISO, meses = CARENCIA_MINIMA_MESES) {
+  const base = dataBaseISO && /^\d{4}-\d{2}-\d{2}$/.test(dataBaseISO)
+    ? new Date(`${dataBaseISO}T00:00:00`)
+    : new Date();
+  const alvo = new Date(base.getFullYear(), base.getMonth() + Number(meses || 0), base.getDate());
+  return formatarDataISO(alvo);
+}
+
 export function avaliarAssinatura(statusAssinatura, dataRenovacaoISO) {
   const statusNorm = String(statusAssinatura || "ativo").toLowerCase();
   if (statusNorm === "bloqueado" || statusNorm === "inativo") {
     return {
       permitida: false,
       emTolerancia: false,
-      mensagem: "Assinatura suspensa ou bloqueada. Entre em contato com o suporte."
+      diasAtraso: 0,
+      mensagem: "Assinatura suspensa ou bloqueada. Contate o administrador geral."
     };
   }
 
   if (!dataRenovacaoISO || !/^\d{4}-\d{2}-\d{2}$/.test(dataRenovacaoISO)) {
-    return { permitida: true, emTolerancia: false, mensagem: "" };
+    return { permitida: true, emTolerancia: false, diasAtraso: 0, mensagem: "" };
   }
 
   const hoje = new Date();
@@ -50,7 +69,7 @@ export function avaliarAssinatura(statusAssinatura, dataRenovacaoISO) {
   const diasAtraso = Math.floor((hoje - venc) / (1000 * 60 * 60 * 24));
 
   if (diasAtraso <= 0) {
-    return { permitida: true, emTolerancia: false, mensagem: "" };
+    return { permitida: true, emTolerancia: false, diasAtraso: 0, mensagem: "" };
   }
 
   if (diasAtraso <= TOLERANCIA_ASSINATURA_DIAS) {
@@ -58,14 +77,16 @@ export function avaliarAssinatura(statusAssinatura, dataRenovacaoISO) {
     return {
       permitida: true,
       emTolerancia: true,
-      mensagem: `Assinatura vencida há ${diasAtraso} dia(s). Prazo de tolerância de 5 dias ativo (${restam} dia(s) restante(s)).`
+      diasAtraso,
+      mensagem: `Assinatura vencida há ${diasAtraso} dia(s). Tolerância de 5 dias ativa (${restam} dia(s) restante(s)).`
     };
   }
 
   return {
     permitida: false,
     emTolerancia: false,
-    mensagem: `Assinatura vencida há ${diasAtraso} dia(s) — tolerância de 5 dias encerrada.`
+    diasAtraso,
+    mensagem: `Assinatura vencida há ${diasAtraso} dia(s) — prazo de tolerância de 5 dias encerrado.`
   };
 }
 
@@ -97,22 +118,33 @@ export async function verificarSessaoESuperAdmin() {
   };
 }
 
-export function autenticarMembroEquipe(equipe = [], pinDigitado = "", membroSugeridoId = "") {
-  const pinLimpo = String(pinDigitado || "").trim();
-  if (!pinLimpo) return null;
-  const ativos = (Array.isArray(equipe) ? equipe : []).filter((m) => m.ativo !== false);
+export function ehFuncaoCaixa(funcao) {
+  return String(funcao || "").trim().toLowerCase().includes("caixa");
+}
 
-  if (membroSugeridoId) {
-    const direto = ativos.find((m) => String(m.id) === String(membroSugeridoId));
-    if (direto && String(direto.pin || "").trim() === pinLimpo) {
-      return direto;
+export function autenticarColaborador(colaboradores = [], loginOuNome = "", senhaOuPin = "") {
+  const chave = String(loginOuNome || "").trim().toLowerCase();
+  const segredo = String(senhaOuPin || "").trim();
+  if (!segredo) return null;
+
+  const ativos = (Array.isArray(colaboradores) ? colaboradores : []).filter((c) => c.ativo !== false);
+
+  if (chave) {
+    const exato = ativos.find(
+      (c) =>
+        String(c.id || "").toLowerCase() === chave ||
+        String(c.login || "").toLowerCase() === chave ||
+        String(c.nome || "").toLowerCase() === chave
+    );
+    if (exato && String(exato.senha || exato.pin || "").trim() === segredo) {
+      return exato;
     }
   }
 
-  return ativos.find((m) => String(m.pin || "").trim() === pinLimpo) || null;
+  return ativos.find((c) => String(c.senha || c.pin || "").trim() === segredo) || null;
 }
 
-export function avaliarEstoqueVenda(itensVenda = [], cardapio = [], insumos = []) {
+export function verificarAlertaInsumos(itensVenda = [], cardapio = [], insumos = []) {
   const criticos = [];
   const baixos = [];
 
@@ -125,14 +157,15 @@ export function avaliarEstoqueVenda(itensVenda = [], cardapio = [], insumos = []
     const ins = (insumos || []).find((i) => String(i.id) === String(itemCard.insumoId));
     if (!ins) return;
 
-    const qtdNecessaria = Number(itemCard.baixaPorVenda) * Number(venda.qtd || venda.quantidade || 1);
-    const saldo = Number(ins.saldo || 0);
-    const minimo = Number(ins.minimo || 0);
+    const qtdVendida = Number(venda.qtd || venda.quantidade || 1);
+    const necessario = Number((Number(itemCard.baixaPorVenda) * qtdVendida).toFixed(3));
+    const saldo = Number(ins.saldoAtual ?? ins.saldo ?? 0);
+    const minimo = Number(ins.estoqueMinimo ?? ins.minimo ?? 0);
 
-    if (saldo < qtdNecessaria) {
-      criticos.push(`${ins.nome} (saldo ${saldo} ${ins.unidade}, precisa ${qtdNecessaria} ${ins.unidade})`);
-    } else if (saldo - qtdNecessaria <= minimo) {
-      baixos.push(`${ins.nome} (restará ${(saldo - qtdNecessaria).toFixed(2)} ${ins.unidade} • mín. ${minimo})`);
+    if (saldo < necessario) {
+      criticos.push(`${ins.nome}: saldo ${saldo} ${ins.unidade} < necessário ${necessario} ${ins.unidade}`);
+    } else if (saldo - necessario <= minimo) {
+      baixos.push(`${ins.nome}: restará ${(saldo - necessario).toFixed(2)} ${ins.unidade} (mín. ${minimo})`);
     }
   });
 
@@ -140,7 +173,13 @@ export function avaliarEstoqueVenda(itensVenda = [], cardapio = [], insumos = []
 }
 
 export function aplicarBaixaInsumosPorVenda(itensVenda = [], cardapio = [], insumos = []) {
-  const copia = (Array.isArray(insumos) ? insumos : []).map((i) => ({ ...i }));
+  const copia = (Array.isArray(insumos) ? insumos : []).map((i) => ({
+    ...i,
+    saldoAtual: Number(i.saldoAtual ?? i.saldo ?? 0),
+    consumidoTotal: Number(i.consumidoTotal ?? i.consumido ?? 0),
+    estoqueMinimo: Number(i.estoqueMinimo ?? i.minimo ?? 0)
+  }));
+
   (Array.isArray(itensVenda) ? itensVenda : []).forEach((venda) => {
     const itemCard = (cardapio || []).find(
       (c) => String(c.id) === String(venda.itemId || venda.id) || c.nome === venda.nome
@@ -150,15 +189,31 @@ export function aplicarBaixaInsumosPorVenda(itensVenda = [], cardapio = [], insu
     const idx = copia.findIndex((i) => String(i.id) === String(itemCard.insumoId));
     if (idx < 0) return;
 
-    const baixa = Number(itemCard.baixaPorVenda) * Number(venda.qtd || venda.quantidade || 1);
-    copia[idx].saldo = Math.max(0, Number((Number(copia[idx].saldo || 0) - baixa).toFixed(2)));
-    copia[idx].consumido = Number((Number(copia[idx].consumido || 0) + baixa).toFixed(2));
+    const qtdVendida = Number(venda.qtd || venda.quantidade || 1);
+    const baixa = Number((Number(itemCard.baixaPorVenda) * qtdVendida).toFixed(3));
+    const novoSaldo = Math.max(0, Number((copia[idx].saldoAtual - baixa).toFixed(2)));
+    const novoConsumido = Number((copia[idx].consumidoTotal + baixa).toFixed(2));
+
+    copia[idx] = {
+      ...copia[idx],
+      saldoAtual: novoSaldo,
+      saldo: novoSaldo,
+      consumidoTotal: novoConsumido,
+      consumido: novoConsumido
+    };
   });
+
   return copia;
 }
 
 export function estornarInsumoPorCancelamento(itemCancelado, cardapio = [], insumos = []) {
-  const copia = (Array.isArray(insumos) ? insumos : []).map((i) => ({ ...i }));
+  const copia = (Array.isArray(insumos) ? insumos : []).map((i) => ({
+    ...i,
+    saldoAtual: Number(i.saldoAtual ?? i.saldo ?? 0),
+    consumidoTotal: Number(i.consumidoTotal ?? i.consumido ?? 0),
+    estoqueMinimo: Number(i.estoqueMinimo ?? i.minimo ?? 0)
+  }));
+
   if (!itemCancelado) return copia;
 
   const itemCard = (cardapio || []).find(
@@ -166,34 +221,43 @@ export function estornarInsumoPorCancelamento(itemCancelado, cardapio = [], insu
   );
   if (!itemCard || !itemCard.insumoId || !(Number(itemCard.baixaPorVenda) > 0)) return copia;
 
-  const estorno = Number(itemCard.baixaPorVenda) * Number(itemCancelado.qtd || itemCancelado.quantidade || 1);
+  const qtdItem = Number(itemCancelado.qtd || itemCancelado.quantidade || 1);
+  const estorno = Number((Number(itemCard.baixaPorVenda) * qtdItem).toFixed(3));
   const idx = copia.findIndex((i) => String(i.id) === String(itemCard.insumoId));
   if (idx >= 0) {
-    copia[idx].saldo = Number((Number(copia[idx].saldo || 0) + estorno).toFixed(2));
-    copia[idx].consumido = Math.max(0, Number((Number(copia[idx].consumido || 0) - estorno).toFixed(2)));
+    const novoSaldo = Number((copia[idx].saldoAtual + estorno).toFixed(2));
+    const novoConsumido = Math.max(0, Number((copia[idx].consumidoTotal - estorno).toFixed(2)));
+    copia[idx] = {
+      ...copia[idx],
+      saldoAtual: novoSaldo,
+      saldo: novoSaldo,
+      consumidoTotal: novoConsumido,
+      consumido: novoConsumido
+    };
   }
+
   return copia;
 }
 
-export function calcularTotaisComandaComissao(itensMesa = [], cfgMesa = null) {
+export function calcularTotaisComanda(itensMesa = [], cfgComissaoMesa = null) {
   const ativos = (Array.isArray(itensMesa) ? itensMesa : []).filter((x) => x.status !== "cancelado");
   const subtotal = ativos.reduce(
     (acc, it) => acc + Number(it.preco || 0) * Number(it.qtd || it.quantidade || 1),
     0
   );
-  const ativa = cfgMesa ? cfgMesa.ativa !== false : true;
-  const percentual = Number.isFinite(Number(cfgMesa?.percentual))
-    ? Math.max(0, Number(cfgMesa.percentual))
+  const ativa = cfgComissaoMesa ? cfgComissaoMesa.ativa !== false : true;
+  const percentual = Number.isFinite(Number(cfgComissaoMesa?.percentual))
+    ? Math.max(0, Number(cfgComissaoMesa.percentual))
     : COMISSAO_PADRAO_PCT;
-  const comissao = ativa ? Number(((subtotal * percentual) / 100).toFixed(2)) : 0;
-  const totalGeral = Number((subtotal + comissao).toFixed(2));
+  const valorComissao = ativa ? Number(((subtotal * percentual) / 100).toFixed(2)) : 0;
+  const totalComComissao = Number((subtotal + valorComissao).toFixed(2));
 
   return {
     subtotal,
     ativa,
     percentual,
-    comissao,
-    totalGeral
+    valorComissao,
+    totalComComissao
   };
 }
 
@@ -282,15 +346,60 @@ export async function sincronizarEventoSupabase(evento, dbState) {
   }
 
   if (evento.tipo === "item_cardapio") {
-    const { error } = await sb.from("itens_cardapio").upsert(
+    const row = {
+      loja_id: lojaId,
+      categoria_nome: p.categoria || "Geral",
+      nome: p.nome,
+      preco: Number(p.preco || 0),
+      insumo_id: p.insumoId || null,
+      baixa_por_venda: Number(p.baixaPorVenda || 0),
+      ativo: p.ativo !== false,
+      atualizado_em: new Date().toISOString()
+    };
+    if (p.id && !String(p.id).startsWith("item-")) {
+      row.id = String(p.id);
+    }
+    const { error } = await sb.from("itens_cardapio").upsert([row], { onConflict: "id" });
+    if (error) throw error;
+    return true;
+  }
+
+  if (evento.tipo === "insumo_upsert") {
+    const ins = p.insumo;
+    if (!ins?.id) return true;
+    const { error } = await sb.from("insumos").upsert(
       [
         {
+          id: String(ins.id),
           loja_id: lojaId,
-          categoria_nome: p.categoria || "Geral",
-          nome: p.nome,
-          preco: Number(p.preco || 0),
-          ativo: true,
+          nome: ins.nome,
+          categoria: ins.categoria || "Estoque",
+          unidade: ins.unidade || "un",
+          saldo: Number(ins.saldoAtual ?? ins.saldo ?? 0),
+          minimo: Number(ins.estoqueMinimo ?? ins.minimo ?? 0),
+          consumido: Number(ins.consumidoTotal ?? ins.consumido ?? 0),
           atualizado_em: new Date().toISOString()
+        }
+      ],
+      { onConflict: "id" }
+    );
+    if (error) throw error;
+    return true;
+  }
+
+  if (evento.tipo === "equipe_upsert") {
+    const col = p.colaborador;
+    if (!col?.id) return true;
+    const { error } = await sb.from("equipe_quiosque").upsert(
+      [
+        {
+          id: String(col.id),
+          loja_id: lojaId,
+          nome: col.nome,
+          funcao: col.funcao || "Garçom",
+          pin: String(col.senha || col.pin || "1234"),
+          comissao_pct: Number(col.comissaoPct ?? COMISSAO_PADRAO_PCT),
+          ativo: col.ativo !== false
         }
       ],
       { onConflict: "id" }
@@ -302,20 +411,19 @@ export async function sincronizarEventoSupabase(evento, dbState) {
   if (evento.tipo === "config_estabelecimento" || evento.tipo === "novo_estabelecimento") {
     const targetId = sanitizarLojaId(p.idLoja || lojaId);
     const l = dbState?.dadosPorLoja?.[targetId];
-    const { error } = await sb.from("estabelecimentos").upsert(
-      [
-        {
-          id: targetId,
-          nome: l?.nomeEstabelecimento || p.nome || targetId,
-          subtitulo: l?.subtitulo || "Cardápio digital e comanda compartilhada da mesa",
-          qtd_mesas: Number(l?.qtdMesas || 100) + Number(l?.mesasExtras || 0),
-          plano: dbState?.planoAdmin || "Profissional (100 mesas + extras)",
-          status_assinatura: dbState?.statusAssinatura || "ativo",
-          atualizado_em: new Date().toISOString()
-        }
-      ],
-      { onConflict: "id" }
-    );
+    const payloadEst = {
+      id: targetId,
+      nome: l?.nomeEstabelecimento || p.nome || targetId,
+      subtitulo: l?.subtitulo || "Cardápio digital e comanda compartilhada da mesa",
+      qtd_mesas: Number(l?.qtdMesas || 100) + Number(l?.mesasExtras || 0),
+      plano: dbState?.planoAdmin || "Profissional (100 mesas + extras)",
+      status_assinatura: dbState?.statusAssinatura || "ativo",
+      atualizado_em: new Date().toISOString()
+    };
+    if (dbState?.dataRenovacao && /^\d{4}-\d{2}-\d{2}$/.test(dbState.dataRenovacao)) {
+      payloadEst.data_renovacao = dbState.dataRenovacao;
+    }
+    const { error } = await sb.from("estabelecimentos").upsert([payloadEst], { onConflict: "id" });
     if (error) throw error;
     return true;
   }
@@ -325,12 +433,14 @@ export async function sincronizarEventoSupabase(evento, dbState) {
 
 export async function carregarLojaSupabase(lojaId) {
   const idLimpo = sanitizarLojaId(lojaId);
-  const [estRes, itensRes, fechadasRes, despRes, fechExpRes] = await Promise.all([
+  const [estRes, itensRes, fechadasRes, despRes, fechExpRes, insRes, eqRes] = await Promise.all([
     sb.from("estabelecimentos").select("*").eq("id", idLimpo).maybeSingle(),
     sb.from("itens_cardapio").select("*").eq("loja_id", idLimpo).eq("ativo", true),
     sb.from("comandas_fechadas").select("*").eq("loja_id", idLimpo).order("fechado_em", { ascending: true }),
     sb.from("despesas").select("*").eq("loja_id", idLimpo).order("criado_em", { ascending: true }),
-    sb.from("fechamentos_expediente").select("*").eq("loja_id", idLimpo).order("criado_em", { ascending: true })
+    sb.from("fechamentos_expediente").select("*").eq("loja_id", idLimpo).order("criado_em", { ascending: true }),
+    sb.from("insumos").select("*").eq("loja_id", idLimpo),
+    sb.from("equipe_quiosque").select("*").eq("loja_id", idLimpo)
   ]);
 
   if (estRes.error || itensRes.error || fechadasRes.error || despRes.error || fechExpRes.error) {
@@ -342,6 +452,14 @@ export async function carregarLojaSupabase(lojaId) {
     itensCardapio: itensRes.data || [],
     comandasFechadas: fechadasRes.data || [],
     despesas: despRes.data || [],
-    fechamentosExpediente: fechExpRes.data || []
+    fechamentosExpediente: fechExpRes.data || [],
+    insumos: insRes.error ? [] : insRes.data || [],
+    equipe: eqRes.error ? [] : eqRes.data || []
   };
+}
+
+export async function listarEstabelecimentosSupabase() {
+  const { data, error } = await sb.from("estabelecimentos").select("*").order("id", { ascending: true });
+  if (error) throw error;
+  return data || [];
 }
