@@ -8,6 +8,8 @@ export const TOLERANCIA_ASSINATURA_DIAS = 5;
 export const CARENCIA_MINIMA_MESES = 6;
 export const COMISSAO_PADRAO_PCT = 10;
 export const PIN_DONO_PADRAO = "1234";
+export const MINUTOS_AVISO_MESA_PADRAO = 15;
+export const MINUTOS_CRITICO_MESA_PADRAO = 30;
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
@@ -87,6 +89,49 @@ export function avaliarAssinatura(statusAssinatura, dataRenovacaoISO) {
     emTolerancia: false,
     diasAtraso,
     mensagem: `Assinatura vencida há ${diasAtraso} dia(s) — prazo de tolerância de 5 dias encerrado.`
+  };
+}
+
+export function classificarStatusMesaPorTempo(
+  itensMesa = [],
+  ultimoPedidoTimestamp = null,
+  minutosAviso = MINUTOS_AVISO_MESA_PADRAO,
+  minutosCritico = MINUTOS_CRITICO_MESA_PADRAO,
+  agoraMs = Date.now()
+) {
+  const ativos = (Array.isArray(itensMesa) ? itensMesa : []).filter((x) => x.status !== "cancelado");
+  if (!ativos.length) {
+    return { codigo: "livre", classeCss: "mesa-cor-livre", rotulo: "Livre", minutosSemPedido: 0 };
+  }
+
+  const baseTs = Number(ultimoPedidoTimestamp) || agoraMs;
+  const minutosSemPedido = Math.max(0, Math.floor((agoraMs - baseTs) / 60000));
+  const limAviso = Math.max(1, Number(minutosAviso || MINUTOS_AVISO_MESA_PADRAO));
+  const limCritico = Math.max(limAviso + 1, Number(minutosCritico || MINUTOS_CRITICO_MESA_PADRAO));
+
+  if (minutosSemPedido >= limCritico) {
+    return {
+      codigo: "vermelho",
+      classeCss: "mesa-cor-vermelho",
+      rotulo: `${minutosSemPedido} min`,
+      minutosSemPedido
+    };
+  }
+
+  if (minutosSemPedido >= limAviso) {
+    return {
+      codigo: "laranja",
+      classeCss: "mesa-cor-laranja",
+      rotulo: `${minutosSemPedido} min`,
+      minutosSemPedido
+    };
+  }
+
+  return {
+    codigo: "verde",
+    classeCss: "mesa-cor-verde",
+    rotulo: minutosSemPedido > 0 ? `${minutosSemPedido} min` : "Ativa",
+    minutosSemPedido
   };
 }
 
