@@ -1,9 +1,9 @@
-const CACHE_NAME = "quiosque-praia-v4";
+const CACHE_NAME = "quiosque-pwa-supabase-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./style.css",
+  "./js/comanda.js",
   "./manifest.json"
 ];
 
