@@ -135,32 +135,66 @@ export function classificarStatusMesaPorTempo(
   };
 }
 
-export async function verificarSessaoESuperAdmin() {
-  const { data, error } = await sb.auth.getUser();
-  if (error || !data?.user) {
-    return { user: null, isSuperAdmin: false };
+export async function verificarAcessoAdminSupabase(clienteSupabase = sb, lojaId = null) {
+  if (!clienteSupabase?.auth) {
+    return { user: null, isSuperAdmin: false, autorizado: false };
   }
 
-  const user = data.user;
+  const { data: sessData, error } = await clienteSupabase.auth.getSession();
+  const user = sessData?.session?.user || null;
+  if (error || !user) {
+    return { user: null, isSuperAdmin: false, autorizado: false };
+  }
+
   const emailMatch = String(user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL;
   const idMatch = user.id === SUPER_ADMIN_ID;
 
-  let adminDb = false;
+  let isSuperAdmin = Boolean(emailMatch && idMatch);
   try {
-    const { data: row } = await sb
+    const { data: adminRow } = await clienteSupabase
       .from("platform_admins")
       .select("user_id")
       .eq("user_id", user.id)
       .maybeSingle();
-    adminDb = Boolean(row?.user_id);
+    if (adminRow?.user_id) {
+      isSuperAdmin = true;
+    }
   } catch {
-    adminDb = false;
+    // Mantém verificação fallback caso tabela não exista ou RLS bloqueie
   }
 
-  return {
-    user,
-    isSuperAdmin: Boolean(adminDb || (emailMatch && idMatch))
-  };
+  if (isSuperAdmin) {
+    return { user, isSuperAdmin: true, autorizado: true };
+  }
+
+  if (lojaId) {
+    try {
+      const { data: donoRow } = await clienteSupabase
+        .from("estabelecimentos")
+        .select("id")
+        .eq("id", sanitizarLojaId(lojaId))
+        .eq("dono_user_id", user.id)
+        .maybeSingle();
+      if (donoRow?.id) {
+        return { user, isSuperAdmin: false, autorizado: true };
+      }
+    } catch {
+      // Ignora erro de consulta e mantém não autorizado
+    }
+  }
+
+  return { user, isSuperAdmin: false, autorizado: false };
+}
+
+export async function verificarSessaoESuperAdmin() {
+  return verificarAcessoAdminSupabase(sb, null);
+}
+
+export function aplicarVisibilidadeAdminDOM(autorizado) {
+  const permit = Boolean(autorizado);
+  document.querySelectorAll("[data-admin-only]").forEach((elAdm) => {
+    elAdm.classList.toggle("oculto-adm", !permit);
+  });
 }
 
 export function ehFuncaoCaixa(funcao) {
