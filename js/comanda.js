@@ -492,8 +492,14 @@ export async function carregarLojaSupabase(lojaId) {
     throw new Error("Erro ao consultar dados da loja no Supabase.");
   }
 
+  const assinaturaAvaliada = avaliarAssinatura(
+    estRes.data?.status_assinatura,
+    estRes.data?.data_renovacao
+  );
+
   return {
     estabelecimento: estRes.data || null,
+    assinaturaAvaliada,
     itensCardapio: itensRes.data || [],
     comandasFechadas: fechadasRes.data || [],
     despesas: despRes.data || [],
