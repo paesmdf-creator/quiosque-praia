@@ -261,6 +261,7 @@
 
     .painel-ativo { display: block; }
     .painel-oculto { display: none !important; }
+    .oculto-adm { display: none !important; }
 
     .cartao-bloco {
       background: var(--vidro-card);
@@ -545,24 +546,6 @@
       border: 1px solid rgba(25, 135, 84, 0.38);
       font-size: 11px;
       font-weight: 900;
-    }
-
-    .selo-acao {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .selo-atualizar {
-      background: rgba(227, 155, 24, 0.24);
-      color: #7a4c00;
-    }
-
-    .selo-novo {
-      background: rgba(25, 135, 84, 0.18);
-      color: #125e3a;
     }
 
     .legenda-mapa-mesas {
@@ -1046,7 +1029,7 @@
           Painel do Quiosque
         </button>
 
-        <button type="button" id="btn-admin-topo" class="btn btn-admin-topo">
+        <button type="button" id="btn-admin-topo" class="btn btn-admin-topo oculto-adm" data-admin-only>
           Admin Geral
         </button>
       </div>
@@ -1429,7 +1412,7 @@
         </div>
       </section>
 
-      <section id="visao-admin-geral" class="painel-oculto">
+      <section id="visao-admin-geral" class="painel-oculto oculto-adm" data-admin-only>
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
             <h2 style="margin: 0;">Painel Admin Geral (Multi-Quiosque, Mesas Extras e Assinaturas)</h2>
@@ -1511,14 +1494,26 @@
 
   <div id="aviso-toast" class="aviso-toast" role="status" aria-live="polite"></div>
 
-  <script>
+  <script type="module">
+    import {
+      sb as sbModuleClient,
+      TOLERANCIA_ASSINATURA_DIAS,
+      CARENCIA_MINIMA_MESES,
+      avaliarAssinatura,
+      verificarAcessoAdminSupabase,
+      aplicarVisibilidadeAdminDOM,
+      sincronizarEventoSupabase,
+      carregarLojaSupabase
+    } from "./js/comanda.js";
+
     const SUPABASE_URL = "https://blnrlwqazfvtbtqbadnd.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q2ZR47lLDti-QxcCLsfCtw_guDx1Bsy";
 
     const sbClient =
-      window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
+      sbModuleClient ||
+      (window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-        : null;
+        : null);
 
     const STORAGE_KEY = "quiosque_pwa_db_v1";
     const PIN_ADMIN_GERAL = "9999";
@@ -1676,8 +1671,11 @@
               valorMesaExtraPadrao: Number(parsed.valorMesaExtraPadrao ?? 5.0),
               acrescimoMesasLiberadoAdmin: parsed.acrescimoMesasLiberadoAdmin !== false,
               dataRenovacao: parsed.dataRenovacao || "",
+              carenciaMinimaMeses: Number(parsed.carenciaMinimaMeses || CARENCIA_MINIMA_MESES),
+              toleranciaDias: Number(parsed.toleranciaDias || TOLERANCIA_ASSINATURA_DIAS),
               admQuiosqueLiberado: false,
               admGeralLiberado: false,
+              sessaoAdminValida: false,
               slideAtual: Number(parsed.slideAtual || 0),
               autoApresentacao: false,
               filaEventos: Array.isArray(parsed.filaEventos) ? parsed.filaEventos : [],
@@ -1697,8 +1695,11 @@
         valorMesaExtraPadrao: 5.0,
         acrescimoMesasLiberadoAdmin: true,
         dataRenovacao: "",
+        carenciaMinimaMeses: CARENCIA_MINIMA_MESES,
+        toleranciaDias: TOLERANCIA_ASSINATURA_DIAS,
         admQuiosqueLiberado: false,
         admGeralLiberado: false,
+        sessaoAdminValida: false,
         slideAtual: 0,
         autoApresentacao: false,
         filaEventos: [],
@@ -1793,113 +1794,8 @@
 
     async function sincronizarEventoNoSupabase(evento) {
       if (!sbClient || !evento) return false;
-      const lojaId = evento.lojaId || db.idEstabelecimento || "quiosque-beira-mar";
-      const p = evento.payload || {};
-      const idEvento = evento.id;
-
       try {
-        if (evento.tipo === "pedido_qr" || evento.tipo === "lancamento_fisico") {
-          const l = db.dadosPorLoja?.[lojaId];
-          const itensMesa = (l?.comandas?.[p.mesa] || []).filter((x) => x.status !== "cancelado");
-          const rows = itensMesa.map((it, idx) => ({
-            id_evento: `${idEvento}_${idx}`,
-            loja_id: lojaId,
-            mesa: p.mesa,
-            item_nome: it.nome,
-            categoria_nome: it.categoria || "Geral",
-            preco_unitario: Number(it.preco || 0),
-            qtd: Number(it.qtd || 1),
-            responsavel: it.responsavel || (evento.tipo === "pedido_qr" ? "Cliente QR" : "Equipe"),
-            pago_na_hora: Boolean(it.pagoNaHora),
-            status: "ativo"
-          }));
-          if (rows.length) {
-            const { error } = await sbClient
-              .from("comandas_itens")
-              .upsert(rows, { onConflict: "id_evento" });
-            if (error) throw error;
-          }
-          return true;
-        }
-
-        if (evento.tipo === "fechar_comanda") {
-          const { error } = await sbClient
-            .from("comandas_fechadas")
-            .upsert([{
-              id_evento: idEvento,
-              loja_id: lojaId,
-              mesa: p.mesa,
-              hora_fechamento: p.horaFechamento || new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-              resumo_itens: p.resumoItens || "",
-              total: Number(p.total || 0)
-            }], { onConflict: "id_evento" });
-          if (error) throw error;
-          return true;
-        }
-
-        if (evento.tipo === "despesa_nova") {
-          const { error } = await sbClient
-            .from("despesas")
-            .upsert([{
-              id_evento: idEvento,
-              loja_id: lojaId,
-              descricao: p.descricao,
-              valor: Number(p.valor || 0),
-              hora_registro: p.hora || ""
-            }], { onConflict: "id_evento" });
-          if (error) throw error;
-          return true;
-        }
-
-        if (evento.tipo === "encerrar_expediente") {
-          const { error } = await sbClient
-            .from("fechamentos_expediente")
-            .upsert([{
-              id_evento: idEvento,
-              loja_id: lojaId,
-              data_hora_texto: p.dataHora,
-              faturamento_bruto: Number(p.bruto || 0),
-              total_despesas: Number(p.despesas || 0),
-              saldo_liquido: Number(p.saldo || 0)
-            }], { onConflict: "id_evento" });
-          if (error) throw error;
-          return true;
-        }
-
-        if (evento.tipo === "item_cardapio") {
-          const { error } = await sbClient
-            .from("itens_cardapio")
-            .upsert([{
-              loja_id: lojaId,
-              categoria_nome: p.categoria || "Geral",
-              nome: p.nome,
-              preco: Number(p.preco || 0),
-              ativo: true,
-              atualizado_em: new Date().toISOString()
-            }], { onConflict: "id" });
-          if (error) throw error;
-          return true;
-        }
-
-        if (evento.tipo === "config_estabelecimento" || evento.tipo === "novo_estabelecimento") {
-          const targetId = p.idLoja || lojaId;
-          const l = db.dadosPorLoja?.[targetId];
-          const { error } = await sbClient
-            .from("estabelecimentos")
-            .upsert([{
-              id: targetId,
-              nome: l?.nomeEstabelecimento || p.nome || targetId,
-              subtitulo: l?.subtitulo || "Cardápio digital e comanda compartilhada da mesa",
-              qtd_mesas: l ? obterTotalMesasLoja(l) : MESAS_BASE_PLANO,
-              plano: db.planoAdmin || "Profissional (100 mesas + extras)",
-              status_assinatura: db.statusAssinatura || "ativo",
-              atualizado_em: new Date().toISOString()
-            }], { onConflict: "id" });
-          if (error) throw error;
-          return true;
-        }
-
-        return true;
+        return await sincronizarEventoSupabase(evento, db);
       } catch {
         return false;
       }
@@ -1932,33 +1828,24 @@
     async function carregarDadosLojaDoSupabase(lojaId) {
       if (!sbClient || !lojaId || !navigator.onLine) return false;
       try {
-        const [estRes, itensRes, fechadasRes, despRes, fechExpRes] = await Promise.all([
-          sbClient.from("estabelecimentos").select("*").eq("id", lojaId).maybeSingle(),
-          sbClient.from("itens_cardapio").select("*").eq("loja_id", lojaId).eq("ativo", true),
-          sbClient.from("comandas_fechadas").select("*").eq("loja_id", lojaId).order("fechado_em", { ascending: true }),
-          sbClient.from("despesas").select("*").eq("loja_id", lojaId).order("criado_em", { ascending: true }),
-          sbClient.from("fechamentos_expediente").select("*").eq("loja_id", lojaId).order("criado_em", { ascending: true })
-        ]);
-
-        if (estRes.error || itensRes.error || fechadasRes.error || despRes.error || fechExpRes.error) {
-          throw new Error("Erro ao consultar Supabase");
-        }
-
+        const dados = await carregarLojaSupabase(lojaId);
         const l = loja();
-        if (estRes.data) {
-          l.nomeEstabelecimento = estRes.data.nome || l.nomeEstabelecimento;
-          l.subtitulo = estRes.data.subtitulo || l.subtitulo;
-          const totalDb = Number(estRes.data.qtd_mesas);
+
+        if (dados.estabelecimento) {
+          l.nomeEstabelecimento = dados.estabelecimento.nome || l.nomeEstabelecimento;
+          l.subtitulo = dados.estabelecimento.subtitulo || l.subtitulo;
+          const totalDb = Number(dados.estabelecimento.qtd_mesas);
           if (totalDb > 0) {
             l.qtdMesas = Math.min(MESAS_BASE_PLANO, totalDb);
             l.mesasExtras = Math.max(0, totalDb - l.qtdMesas);
           }
-          if (estRes.data.plano) db.planoAdmin = estRes.data.plano;
-          if (estRes.data.status_assinatura) db.statusAssinatura = estRes.data.status_assinatura;
+          if (dados.estabelecimento.plano) db.planoAdmin = dados.estabelecimento.plano;
+          if (dados.estabelecimento.status_assinatura) db.statusAssinatura = dados.estabelecimento.status_assinatura;
+          if (dados.estabelecimento.data_renovacao) db.dataRenovacao = dados.estabelecimento.data_renovacao;
         }
 
-        if (Array.isArray(itensRes.data) && itensRes.data.length) {
-          l.cardapio = itensRes.data.map((it, idx) => ({
+        if (Array.isArray(dados.itensCardapio) && dados.itensCardapio.length) {
+          l.cardapio = dados.itensCardapio.map((it, idx) => ({
             id: it.id || `sb-${idx}`,
             nome: it.nome,
             categoria: it.categoria_nome || "Geral",
@@ -1968,8 +1855,8 @@
           l.categorias = [...new Set([...l.categorias, ...l.cardapio.map((x) => x.categoria)])];
         }
 
-        if (Array.isArray(fechadasRes.data)) {
-          l.comandasFechadasExpediente = fechadasRes.data.map((r, i) => ({
+        if (Array.isArray(dados.comandasFechadas)) {
+          l.comandasFechadasExpediente = dados.comandasFechadas.map((r, i) => ({
             id: r.id || Date.now() + i,
             mesa: r.mesa,
             horaFechamento: r.hora_fechamento || "--:--",
@@ -1978,16 +1865,16 @@
           }));
         }
 
-        if (Array.isArray(despRes.data)) {
-          l.despesas = despRes.data.map((d) => ({
+        if (Array.isArray(dados.despesas)) {
+          l.despesas = dados.despesas.map((d) => ({
             descricao: d.descricao,
             valor: Number(d.valor || 0),
             hora: d.hora_registro || ""
           }));
         }
 
-        if (Array.isArray(fechExpRes.data)) {
-          l.fechamentos = fechExpRes.data.map((f) => ({
+        if (Array.isArray(dados.fechamentosExpediente)) {
+          l.fechamentos = dados.fechamentosExpediente.map((f) => ({
             dataHora: f.data_hora_texto,
             bruto: Number(f.faturamento_bruto || 0),
             despesas: Number(f.total_despesas || 0),
@@ -2003,6 +1890,21 @@
         atualizarStatusNuvem("Cache local ativo");
         return false;
       }
+    }
+
+    async function sincronizarEstadoAdminSupabase() {
+      aplicarVisibilidadeAdminDOM(false);
+      const acesso = await verificarAcessoAdminSupabase(sbClient, db.idEstabelecimento);
+      db.sessaoAdminValida = Boolean(acesso.autorizado);
+      if (!db.sessaoAdminValida) {
+        db.admGeralLiberado = false;
+        if (db.modoPainel === "admin") {
+          db.modoPainel = "cliente";
+        }
+      }
+      aplicarVisibilidadeAdminDOM(db.sessaoAdminValida);
+      renderTudo();
+      return db.sessaoAdminValida;
     }
 
     function solicitarPin(titulo, descricao, callback) {
@@ -2030,6 +1932,8 @@
       if (cb) cb(pin);
     }
 
+    window.confirmarPinModal = confirmarPinModal;
+
     function exigirAcessoAdmQuiosque(callback) {
       if (db.admQuiosqueLiberado) {
         callback();
@@ -2039,8 +1943,9 @@
       solicitarPin(
         "Acesso Restrito • ADM do Quiosque",
         `Digite o PIN do ADM do Quiosque (padrão: ${pinCorreto}) para liberar esta área.`,
-        (digitado) => {
-          if (digitado === pinCorreto || digitado === PIN_ADMIN_GERAL) {
+        async (digitado) => {
+          const acesso = await verificarAcessoAdminSupabase(sbClient, db.idEstabelecimento);
+          if (digitado === pinCorreto || (digitado === PIN_ADMIN_GERAL && acesso.autorizado)) {
             db.admQuiosqueLiberado = true;
             salvarLocal();
             callback();
@@ -2051,14 +1956,27 @@
       );
     }
 
-    function exigirAcessoAdmGeral(callback) {
+    async function exigirAcessoAdmGeral(callback) {
+      const acesso = await verificarAcessoAdminSupabase(sbClient, db.idEstabelecimento);
+      db.sessaoAdminValida = Boolean(acesso.autorizado);
+      aplicarVisibilidadeAdminDOM(db.sessaoAdminValida);
+
+      if (!acesso.autorizado) {
+        db.admGeralLiberado = false;
+        if (db.modoPainel === "admin") db.modoPainel = "cliente";
+        renderTudo();
+        mostrarToast("Acesso administrativo restrito a sessão autenticada autorizada.");
+        return;
+      }
+
       if (db.admGeralLiberado) {
         callback();
         return;
       }
+
       solicitarPin(
         "Acesso Restrito • Admin Geral",
-        `Digite o PIN do Admin Geral (padrão: ${PIN_ADMIN_GERAL}) para acessar o painel multi-quiosque.`,
+        "Digite o PIN do Admin Geral para confirmar a abertura do painel multi-quiosque.",
         (digitado) => {
           if (digitado === PIN_ADMIN_GERAL) {
             db.admGeralLiberado = true;
@@ -2079,6 +1997,8 @@
       }
       salvar();
     }
+
+    window.definirMesa = definirMesa;
 
     function selecionarModoPainel(modo) {
       if (modo === "admin") {
@@ -2121,10 +2041,14 @@
       mostrarToast(`${item.nome} adicionado ao pedido.`);
     }
 
+    window.adicionarAoCarrinho = adicionarAoCarrinho;
+
     function removerDoCarrinho(idx) {
       carrinhoCliente.splice(idx, 1);
       renderCarrinhoCliente();
     }
+
+    window.removerDoCarrinho = removerDoCarrinho;
 
     function enviarPedidoCliente() {
       if (!carrinhoCliente.length) {
@@ -2197,6 +2121,8 @@
       l.ultimaAtividadeMesa[mesa] = Date.now();
       salvar("lancamento_fisico", { mesa });
     }
+
+    window.alternarCancelamentoItem = alternarCancelamentoItem;
 
     function fecharComandaMesa() {
       const l = loja();
@@ -2336,6 +2262,8 @@
       mostrarToast("Funcionário removido.");
     }
 
+    window.removerFuncionario = removerFuncionario;
+
     function salvarDadosQuiosque() {
       const l = loja();
       const nome = (document.getElementById("input-nome-quiosque").value || "").trim();
@@ -2363,7 +2291,11 @@
       salvar("config_estabelecimento", { idLoja: db.idEstabelecimento, nome: l.nomeEstabelecimento });
     }
 
-    function salvarAssinaturaAdmin() {
+    async function salvarAssinaturaAdmin() {
+      if (!db.sessaoAdminValida) {
+        mostrarToast("Sessão administrativa não autorizada.");
+        return;
+      }
       const idEstab = document.getElementById("select-estabelecimento-admin").value || db.idEstabelecimento;
       const plano = document.getElementById("select-plano-admin").value;
       const status = document.getElementById("select-status-assinatura").value;
@@ -2389,6 +2321,10 @@
     }
 
     function criarNovoEstabelecimento() {
+      if (!db.sessaoAdminValida) {
+        mostrarToast("Sessão administrativa não autorizada.");
+        return;
+      }
       const idEl = document.getElementById("input-novo-estab-id");
       const nomeEl = document.getElementById("input-novo-estab-nome");
       const mesasEl = document.getElementById("input-novo-estab-mesas");
@@ -2494,7 +2430,10 @@
       const mesaAtual = formatarMesa(db.mesaAtiva);
       const totalMesas = obterTotalMesasLoja(l);
       const cobrancaExtra = obterCobrancaMesasExtras(l);
-      const bloqueado = db.statusAssinatura === "bloqueado";
+      const avaliacao = avaliarAssinatura(db.statusAssinatura, db.dataRenovacao);
+      const bloqueado = !avaliacao.permitida;
+
+      aplicarVisibilidadeAdminDOM(Boolean(db.sessaoAdminValida));
 
       document.getElementById("nome-quiosque-titulo").textContent = l.nomeEstabelecimento;
       document.getElementById("subtitulo-quiosque").textContent = l.subtitulo;
@@ -2512,24 +2451,36 @@
       document.getElementById("label-qr-mesa").textContent = mesaAtual;
 
       const bannerBloq = document.getElementById("banner-servico-bloqueado");
-      if (bannerBloq) bannerBloq.classList.toggle("painel-oculto", !bloqueado);
+      if (bannerBloq) {
+        bannerBloq.textContent =
+          avaliacao.mensagem ||
+          "Serviço temporariamente bloqueado/suspenso por pendência de pagamento do ciclo mensal.";
+        bannerBloq.classList.toggle("painel-oculto", !bloqueado);
+      }
 
-      const modo = db.modoPainel || "cliente";
+      const modo = db.modoPainel === "admin" && !db.sessaoAdminValida ? "cliente" : (db.modoPainel || "cliente");
       document.getElementById("visao-cliente").className = modo === "cliente" ? "painel-ativo" : "painel-oculto";
       document.getElementById("visao-quiosque").className = modo === "quiosque" ? "painel-ativo" : "painel-oculto";
-      document.getElementById("visao-admin-geral").className = modo === "admin" ? "painel-ativo" : "painel-oculto";
+      document.getElementById("visao-admin-geral").className =
+        modo === "admin" && db.sessaoAdminValida ? "painel-ativo" : "painel-oculto oculto-adm";
       document.getElementById("btn-alternar-modo").textContent = modo === "cliente" ? "Painel do Quiosque" : "Voltar ao Cardápio";
 
-      // Categorias
       const cats = ["Todas", ...l.categorias];
       document.getElementById("barra-categorias").innerHTML = cats.map((c) => `
-        <button type="button" class="chip-cat ${db.categoriaAtiva === c ? "ativo" : ""}" onclick="db.categoriaAtiva='${c.replace(/'/g, "\\'")}'; salvarLocal(); renderTudo();">${c}</button>
+        <button type="button" class="chip-cat ${db.categoriaAtiva === c ? "ativo" : ""}" data-cat-chip="${c.replace(/"/g, "&quot;")}">${c}</button>
       `).join("");
+
+      document.querySelectorAll("[data-cat-chip]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          db.categoriaAtiva = btn.getAttribute("data-cat-chip") || "Todas";
+          salvarLocal();
+          renderTudo();
+        });
+      });
 
       const selCatItem = document.getElementById("select-categoria-item");
       selCatItem.innerHTML = l.categorias.map((c) => `<option value="${c}">${c}</option>`).join("");
 
-      // Cardápio cliente
       const itensFiltrados = db.categoriaAtiva === "Todas"
         ? l.cardapio
         : l.cardapio.filter((x) => x.categoria === db.categoriaAtiva);
@@ -2550,7 +2501,6 @@
         </div>
       `).join("");
 
-      // Cardápio ADM
       document.getElementById("lista-cardapio-admin").innerHTML = l.cardapio.map((it) => `
         <div class="linha-lista">
           <span><strong>${it.nome}</strong> <span class="dica-transparencia">(${it.categoria})</span></span>
@@ -2558,12 +2508,10 @@
         </div>
       `).join("");
 
-      // Select de lançamento manual
       document.getElementById("select-item-lancamento").innerHTML = l.cardapio
         .map((it) => `<option value="${it.id}">${it.nome} — ${formatarMoeda(it.preco)}</option>`)
         .join("");
 
-      // Mapa de mesas e seletores
       const buscaMesa = (document.getElementById("input-busca-mesa-mapa").value || "").trim().replace(/\D+/g, "");
       const seletorMesa = document.getElementById("seletor-mesa");
       const selectLivre = document.getElementById("select-mesa-cliente-livre");
@@ -2617,7 +2565,6 @@
       }
       document.getElementById("grade-mapa-mesas").innerHTML = htmlMapa;
 
-      // Comanda ativa da mesa
       const itensComanda = l.comandas[mesaAtual] || [];
       let pagoHora = 0;
       let pendente = 0;
@@ -2674,7 +2621,6 @@
         <span>Cobrança extra mensal: <strong>${formatarMoeda(cobrancaExtra)}</strong></span>
       `;
 
-      // Despesas e fechamentos
       const bruto = l.comandasFechadasExpediente.reduce((s, c) => s + Number(c.total || 0), 0);
       const despesas = l.despesas.reduce((s, d) => s + Number(d.valor || 0), 0);
       const saldo = bruto - despesas;
@@ -2712,7 +2658,6 @@
           `).join("")
         : `<p class="dica-transparencia" style="margin:0;">Nenhum fechamento de expediente salvo.</p>`;
 
-      // Funcionários
       document.getElementById("lista-funcionarios-quiosque").innerHTML = l.funcionarios.length
         ? l.funcionarios.map((f) => `
             <div class="linha-lista">
@@ -2722,7 +2667,6 @@
           `).join("")
         : `<p class="dica-transparencia" style="margin:0;">Nenhum funcionário cadastrado.</p>`;
 
-      // QR Code
       const linkQr = montarUrlQrMesa(mesaAtual);
       document.getElementById("texto-link-qr").textContent = linkQr;
       document.getElementById("img-qr-code-mesa").src =
@@ -2740,7 +2684,6 @@
       }
       document.getElementById("grade-qr-mesas").innerHTML = gradeQrHtml;
 
-      // Config ADM Quiosque
       document.getElementById("input-nome-quiosque").value = l.nomeEstabelecimento;
       document.getElementById("input-subtitulo-quiosque").value = l.subtitulo;
       document.getElementById("input-qtd-mesas").value = l.qtdMesas;
@@ -2748,7 +2691,7 @@
       document.getElementById("input-pin-adm-quiosque").value = l.pinAdmQuiosque || PIN_ADM_QUIOSQUE_PADRAO;
       document.getElementById("textarea-rascunho-quiosque").value = l.rascunhoQuiosque || "";
       document.getElementById("info-controle-mesas-quiosque").textContent = db.acrescimoMesasLiberadoAdmin
-        ? `Acréscimo liberado pelo Admin Geral: ${l.mesasExtras} mesa(s) extra(s) a ${formatarMoeda(l.valorMesaExtra)}/mesa (${formatarMoeda(cobrancaExtra)}/mês).`
+        ? `Acréscimo liberado pelo Admin Geral: ${l.mesasExtras} mesa(s) extra(s) a ${formatarMoeda(l.valorMesaExtra)}/mesa (${formatarMoeda(cobrancaExtra)}/mês). Carência mínima: ${CARENCIA_MINIMA_MESES} meses • Tolerância: ${TOLERANCIA_ASSINATURA_DIAS} dias.`
         : "Acréscimo de mesas extras atualmente bloqueado pelo Admin Geral.";
 
       const somTxt = `Som: ${l.somAlertaAtivo !== false ? "Ligado" : "Desligado"}`;
@@ -2758,7 +2701,6 @@
         sel.value = l.intensidadeSom || "normal";
       });
 
-      // Config Admin Geral
       const selEstab = document.getElementById("select-estabelecimento-admin");
       selEstab.innerHTML = Object.keys(db.dadosPorLoja).map((idKey) => `
         <option value="${idKey}" ${idKey === db.idEstabelecimento ? "selected" : ""}>
@@ -2774,7 +2716,7 @@
 
       document.getElementById("resumo-cobranca-mesas-admin").innerHTML = `
         <span>Controle de Capacidade — ${l.nomeEstabelecimento}</span>
-        <strong>${totalMesas} mesas ativas (${Number(l.qtdMesas || MESAS_BASE_PLANO)} base + ${Math.max(0, totalMesas - Number(l.qtdMesas || MESAS_BASE_PLANO))} extra) • Cobrança extra: ${formatarMoeda(cobrancaExtra)}</strong>
+        <strong>${totalMesas} mesas ativas (${Number(l.qtdMesas || MESAS_BASE_PLANO)} base + ${Math.max(0, totalMesas - Number(l.qtdMesas || MESAS_BASE_PLANO))} extra) • Cobrança extra: ${formatarMoeda(cobrancaExtra)} • Carência: ${CARENCIA_MINIMA_MESES}m / Tolerância: ${TOLERANCIA_ASSINATURA_DIAS}d</strong>
       `;
 
       renderCarrinhoCliente();
@@ -2796,7 +2738,6 @@
       timerInatividade = setTimeout(bloquearSessaoPorInatividade, TEMPO_BLOQUEIO_INATIVIDADE_MS);
     }
 
-    // Eventos da interface
     document.getElementById("btn-alternar-modo").addEventListener("click", () => {
       if (db.modoPainel === "cliente") selecionarModoPainel("quiosque");
       else selecionarModoPainel("cliente");
@@ -2849,8 +2790,9 @@
     document.getElementById("btn-salvar-assinatura").addEventListener("click", salvarAssinaturaAdmin);
     document.getElementById("btn-criar-estabelecimento").addEventListener("click", criarNovoEstabelecimento);
 
-    document.getElementById("select-estabelecimento-admin").addEventListener("change", (e) => {
+    document.getElementById("select-estabelecimento-admin").addEventListener("change", async (e) => {
       db.idEstabelecimento = e.target.value;
+      await sincronizarEstadoAdminSupabase();
       salvar();
       carregarDadosLojaDoSupabase(db.idEstabelecimento);
     });
@@ -2957,12 +2899,18 @@
       deferredPromptPwa = e;
     });
     document.getElementById("btn-instalar-app").addEventListener("click", async () => {
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        mostrarToast("O aplicativo já está instalado neste dispositivo.");
+        return;
+      }
       if (deferredPromptPwa) {
         deferredPromptPwa.prompt();
-        await deferredPromptPwa.userChoice;
+        await deferredPromptPwa.userChoice.catch(() => null);
         deferredPromptPwa = null;
       } else {
-        mostrarToast("Use o menu do navegador (Instalar / Adicionar à tela inicial).");
+        mostrarToast("No navegador: use o menu do aparelho em 'Instalar aplicativo' ou 'Adicionar à tela inicial'.");
       }
     });
 
@@ -2980,7 +2928,10 @@
     });
     window.addEventListener("online", processarFilaSincronizacao);
 
-    // Parâmetros iniciais da URL
+    sbClient?.auth?.onAuthStateChange(async () => {
+      await sincronizarEstadoAdminSupabase();
+    });
+
     (function lerParametrosUrl() {
       const params = new URLSearchParams(window.location.search);
       const lojaParam = params.get("loja");
@@ -2996,8 +2947,10 @@
       }
     })();
 
+    aplicarVisibilidadeAdminDOM(false);
     renderTudo();
     resetarInatividade();
+    sincronizarEstadoAdminSupabase();
     if (sbClient && navigator.onLine) {
       carregarDadosLojaDoSupabase(db.idEstabelecimento).then(() => processarFilaSincronizacao());
     } else {
