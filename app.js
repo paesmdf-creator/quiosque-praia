@@ -15,6 +15,25 @@ const TEMPO_BLOQUEIO_INATIVIDADE_MS = 10 * 60 * 1000;
 const MAX_TAMANHO_FOTO_BYTES = 1.5 * 1024 * 1024;
 const TIPOS_FOTO_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"];
 
+window.__deferredInstallPrompt = window.__deferredInstallPrompt || null;
+window.__pwaPromptPronto = Boolean(window.__deferredInstallPrompt);
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  window.__deferredInstallPrompt = e;
+  window.__pwaPromptPronto = true;
+  const btnInstalar = document.getElementById("btn-instalar-app");
+  if (btnInstalar) btnInstalar.dataset.installReady = "1";
+});
+
+window.addEventListener("appinstalled", () => {
+  window.__deferredInstallPrompt = null;
+  window.__pwaPromptPronto = false;
+  const btnInstalar = document.getElementById("btn-instalar-app");
+  if (btnInstalar) btnInstalar.dataset.installReady = "0";
+  mostrarToast("Aplicativo instalado com sucesso.");
+});
+
 const PLANOS_TABELA = {
   Essencial: {
     nome: "Essencial (Até 50 mesas)",
@@ -582,10 +601,6 @@ function tocarAlertaSonoro(intensidade = "normal") {
     osc.stop(ctx.currentTime + 0.36);
   } catch {}
 }
-
-// ============================================================================
-// SINCRONIZAÇÃO COMPLETA + IDEMPOTENTE + REALTIME
-// ============================================================================
 
 async function sincronizarEventoNoSupabase(evento) {
   if (!sb || !evento) return false;
@@ -2217,21 +2232,21 @@ function bindEventos() {
   document.getElementById("btn-salvar-assinatura").addEventListener("click", salvarAssinaturaAdmin);
   document.getElementById("btn-criar-estabelecimento").addEventListener("click", criarNovoEstabelecimento);
 
-  let deferredPrompt = null;
   const btnInstalar = document.getElementById("btn-instalar-app");
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-  });
-  btnInstalar.addEventListener("click", async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-    } else {
-      mostrarToast("Para instalar, use o menu do navegador e escolha 'Adicionar à tela inicial'.");
-    }
-  });
+  if (btnInstalar) {
+    btnInstalar.addEventListener("click", async () => {
+      const promptEvento = window.__deferredInstallPrompt;
+      if (promptEvento) {
+        promptEvento.prompt();
+        await promptEvento.userChoice;
+        window.__deferredInstallPrompt = null;
+        window.__pwaPromptPronto = false;
+        btnInstalar.dataset.installReady = "0";
+      } else {
+        mostrarToast("Para instalar, use o menu do navegador e escolha 'Adicionar à tela inicial'.");
+      }
+    });
+  }
 
   window.addEventListener("online", async () => {
     await processarFilaSincronizacao();
