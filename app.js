@@ -602,6 +602,20 @@ function tocarAlertaSonoro(intensidade = "normal") {
   } catch {}
 }
 
+function mapearErroRpcPedido(err) {
+  const msg = String(err?.message || "").toLowerCase();
+  if (msg.includes("assinatura_bloqueada") || msg.includes("assinatura_vencida")) {
+    return "Pedido não aceito: assinatura do estabelecimento bloqueada ou vencida.";
+  }
+  if (msg.includes("estabelecimento_nao_encontrado")) {
+    return "Estabelecimento não encontrado no sistema.";
+  }
+  if (msg.includes("nenhum_item_valido")) {
+    return "Nenhum item válido encontrado no cardápio para este pedido.";
+  }
+  return null;
+}
+
 async function sincronizarEventoNoSupabase(evento) {
   if (!sb || !evento) return false;
   const lojaId = sanitizarIdLoja(evento.lojaId || db.idEstabelecimento);
@@ -610,13 +624,33 @@ async function sincronizarEventoNoSupabase(evento) {
 
   try {
     if (evento.tipo === "pedido_qr") {
-      const { error } = await sb.rpc("registrar_pedido_cliente", {
+      const itensMinimos = (Array.isArray(payload.itens) ? payload.itens : [])
+        .filter((it) => it && it.id)
+        .map((it) => ({
+          id: String(it.id),
+          qtd: Math.max(1, Math.min(50, parseInt(it.qtd || "1", 10)))
+        }));
+
+      const { data, error } = await sb.rpc("registrar_pedido_cliente", {
         p_loja_id: lojaId,
-        p_mesa: payload.mesa || db.mesaAtiva,
-        p_itens: Array.isArray(payload.itens) ? payload.itens : [],
+        p_mesa: formatarMesa(payload.mesa || db.mesaAtiva),
+        p_itens: itensMinimos,
         p_id_evento: evento.id
       });
-      return !error;
+
+      if (error) {
+        const avisoNegocio = mapearErroRpcPedido(error);
+        if (avisoNegocio) {
+          mostrarToast(avisoNegocio);
+          return true; // Descarga da fila de retentativa pois é regra de negócio rejeitada pelo banco
+        }
+        return false;
+      }
+
+      if (data && data.ok === false) {
+        return false;
+      }
+      return true;
     }
 
     if (evento.tipo === "novo_estabelecimento" || evento.tipo === "config_estabelecimento") {
@@ -1170,7 +1204,7 @@ function enviarPedidoCliente() {
     nome: it.nome,
     categoria: it.categoria,
     preco: Number(it.preco),
-    qtd: Number(it.qtd || 1),
+    qtd: Math.max(1, Math.min(50, Number(it.qtd || 1))),
     vaiParaCozinha: itemVaiParaCozinha(l, it)
   }));
 
@@ -1193,7 +1227,12 @@ function enviarPedidoCliente() {
   tocarAlertaSonoro(l.intensidadeSom || "normal");
 
   const idEvento = gerarIdEvento("pedido_qr");
-  salvar("pedido_qr", { idEvento, lojaId: db.idEstabelecimento, mesa, itens: itensEnviados });
+  salvar("pedido_qr", {
+    idEvento,
+    lojaId: db.idEstabelecimento,
+    mesa,
+    itens: itensEnviados.map((it) => ({ id: it.id, qtd: it.qtd }))
+  });
   mostrarToast(`Pedido enviado para a ${mesa}.`);
 }
 
