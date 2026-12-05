@@ -8,7 +8,7 @@ const sb =
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
     : createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const STORAGE_KEY = "quiosque_pwa_db_v12";
+const STORAGE_KEY = "quiosque_pwa_db_v13";
 const TOLERANCIA_ASSINATURA_DIAS = 5;
 const MESAS_BASE_PLANO = 100;
 const TEMPO_BLOQUEIO_INATIVIDADE_MS = 10 * 60 * 1000;
@@ -247,7 +247,7 @@ function criarLojaPadrao(id = "quiosque-beira-mar", nome = "Quiosque Beira Mar")
 
 function carregarDbInicial() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("quiosque_pwa_db_v12");
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.dadosPorLoja && typeof parsed.dadosPorLoja === "object") {
@@ -584,7 +584,7 @@ function tocarAlertaSonoro(intensidade = "normal") {
 }
 
 // ============================================================================
-// SINCRONIZAÇÃO RELACIONAL IDEMPOTENTE + REALTIME MULTI-DISPOSITIVO
+// SINCRONIZAÇÃO COMPLETA + IDEMPOTENTE + REALTIME
 // ============================================================================
 
 async function sincronizarEventoNoSupabase(evento) {
@@ -605,15 +605,18 @@ async function sincronizarEventoNoSupabase(evento) {
     }
 
     if (evento.tipo === "novo_estabelecimento" || evento.tipo === "config_estabelecimento") {
-      if (!db.adminMasterAutorizado) return true;
+      if (!db.adminMasterAutorizado) return false;
       const { error } = await sb.from("estabelecimentos").upsert(
         {
           id: lojaId,
           nome: l.nomeEstabelecimento,
           subtitulo: l.subtitulo,
-          qtd_mesas: obterTotalMesasLoja(l),
-          plano: db.planoAdmin,
-          status_assinatura: db.statusAssinatura,
+          qtd_mesas: Math.max(1, Math.min(200, Number(l.qtdMesas || MESAS_BASE_PLANO))),
+          mesas_extras: Math.max(0, Math.min(100, Number(l.mesasExtras || 0))),
+          valor_mesa_extra: Math.max(0, Number(l.valorMesaExtra ?? db.valorMesaExtraPadrao ?? 2.5)),
+          acrescimo_mesas_liberado: Boolean(l.acrescimoMesasLiberado && db.acrescimoMesasLiberadoAdmin),
+          plano: db.planoAdmin || "Profissional",
+          status_assinatura: db.statusAssinatura || "ativo",
           data_renovacao: db.dataRenovacao || null,
           atualizado_em: new Date().toISOString()
         },
@@ -631,11 +634,37 @@ async function sincronizarEventoNoSupabase(evento) {
           nome: it.nome,
           categoria_nome: it.categoria || "Geral",
           preco: Number(it.preco || 0),
+          vai_para_cozinha: typeof it.vaiParaCozinha === "boolean" ? it.vaiParaCozinha : true,
           ativo: true,
           atualizado_em: new Date().toISOString()
         },
         { onConflict: "id" }
       );
+      if (error) return false;
+    }
+
+    if (evento.tipo === "funcionario_add" && payload.funcionario) {
+      const f = payload.funcionario;
+      const { error } = await sb.from("funcionarios_loja").upsert(
+        {
+          id: f.id,
+          loja_id: lojaId,
+          nome: f.nome,
+          cargo: f.cargo || "Atendente",
+          codigo: f.codigo || "",
+          ativo: true
+        },
+        { onConflict: "id" }
+      );
+      if (error) return false;
+    }
+
+    if (evento.tipo === "funcionario_remove" && payload.idFuncionario) {
+      const { error } = await sb
+        .from("funcionarios_loja")
+        .delete()
+        .eq("id", payload.idFuncionario)
+        .eq("loja_id", lojaId);
       if (error) return false;
     }
 
@@ -645,6 +674,7 @@ async function sincronizarEventoNoSupabase(evento) {
         {
           loja_id: lojaId,
           mesa: formatarMesa(payload.mesa || db.mesaAtiva),
+          item_cardapio_id: it.id || null,
           nome: it.nome,
           categoria: it.categoria || "Geral",
           preco: Number(it.preco || 0),
@@ -652,6 +682,7 @@ async function sincronizarEventoNoSupabase(evento) {
           responsavel: it.responsavel || "Equipe",
           pago_na_hora: Boolean(it.pagoNaHora),
           status: it.status || "ativo",
+          status_cozinha: it.statusCozinha || "na_fila",
           id_evento: evento.id,
           atualizado_em: new Date().toISOString()
         },
@@ -664,6 +695,15 @@ async function sincronizarEventoNoSupabase(evento) {
       const { error } = await sb
         .from("comandas_itens")
         .update({ status: payload.novoStatus, atualizado_em: new Date().toISOString() })
+        .eq("id", payload.itemIdDb)
+        .eq("loja_id", lojaId);
+      if (error) return false;
+    }
+
+    if (evento.tipo === "status_cozinha_item" && payload.itemIdDb) {
+      const { error } = await sb
+        .from("comandas_itens")
+        .update({ status_cozinha: payload.novoStatusCozinha, atualizado_em: new Date().toISOString() })
         .eq("id", payload.itemIdDb)
         .eq("loja_id", lojaId);
       if (error) return false;
@@ -778,7 +818,7 @@ async function carregarEstabelecimentosMasterSupabase() {
   try {
     const { data, error } = await sb
       .from("estabelecimentos")
-      .select("id, nome, subtitulo, qtd_mesas, plano, status_assinatura, data_renovacao")
+      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_renovacao")
       .order("nome", { ascending: true });
 
     if (error || !Array.isArray(data)) return;
@@ -792,11 +832,10 @@ async function carregarEstabelecimentosMasterSupabase() {
       const alvo = db.dadosPorLoja[idLimpo];
       if (row.nome) alvo.nomeEstabelecimento = row.nome;
       if (row.subtitulo) alvo.subtitulo = row.subtitulo;
-      const totalDb = Number(row.qtd_mesas);
-      if (totalDb > 0) {
-        alvo.qtdMesas = Math.min(MESAS_BASE_PLANO, totalDb);
-        alvo.mesasExtras = Math.max(0, totalDb - alvo.qtdMesas);
-      }
+      if (typeof row.qtd_mesas === "number" && row.qtd_mesas > 0) alvo.qtdMesas = row.qtd_mesas;
+      if (typeof row.mesas_extras === "number") alvo.mesasExtras = row.mesas_extras;
+      if (typeof row.valor_mesa_extra === "number") alvo.valorMesaExtra = Number(row.valor_mesa_extra);
+      if (typeof row.acrescimo_mesas_liberado === "boolean") alvo.acrescimoMesasLiberado = row.acrescimo_mesas_liberado;
     });
     salvarLocal();
     renderTudo();
@@ -812,7 +851,7 @@ async function carregarDadosLojaDoSupabase(lojaId) {
   try {
     const { data: estab } = await sb
       .from("estabelecimentos")
-      .select("id, nome, subtitulo, qtd_mesas, plano, status_assinatura, data_renovacao")
+      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_renovacao")
       .eq("id", idLimpo)
       .maybeSingle();
 
@@ -820,19 +859,18 @@ async function carregarDadosLojaDoSupabase(lojaId) {
     if (estab) {
       l.nomeEstabelecimento = estab.nome || l.nomeEstabelecimento;
       l.subtitulo = estab.subtitulo || l.subtitulo;
-      const totalDb = Number(estab.qtd_mesas);
-      if (totalDb > 0) {
-        l.qtdMesas = Math.min(MESAS_BASE_PLANO, totalDb);
-        l.mesasExtras = Math.max(0, totalDb - l.qtdMesas);
-      }
+      if (typeof estab.qtd_mesas === "number" && estab.qtd_mesas > 0) l.qtdMesas = estab.qtd_mesas;
+      if (typeof estab.mesas_extras === "number") l.mesasExtras = estab.mesas_extras;
+      if (typeof estab.valor_mesa_extra === "number") l.valorMesaExtra = Number(estab.valor_mesa_extra);
+      if (typeof estab.acrescimo_mesas_liberado === "boolean") l.acrescimoMesasLiberado = estab.acrescimo_mesas_liberado;
       if (estab.plano) db.planoAdmin = estab.plano;
       if (estab.status_assinatura) db.statusAssinatura = estab.status_assinatura;
-      if (estab.data_renovacao) db.dataRenovacao = estab.data_renovacao;
+      if (estab.data_renovacao !== undefined) db.dataRenovacao = estab.data_renovacao || "";
     }
 
     const { data: itensCardapio } = await sb
       .from("cardapio")
-      .select("id, nome, categoria_nome, preco, ativo")
+      .select("id, nome, categoria_nome, preco, vai_para_cozinha, ativo")
       .eq("loja_id", idLimpo)
       .eq("ativo", true);
 
@@ -847,8 +885,8 @@ async function carregarDadosLojaDoSupabase(lojaId) {
           categoria: catNome,
           preco: Number(it.preco || 0),
           foto: anterior?.foto || "",
-          vaiParaCozinha: typeof anterior?.vaiParaCozinha === "boolean"
-            ? anterior.vaiParaCozinha
+          vaiParaCozinha: typeof it.vai_para_cozinha === "boolean"
+            ? it.vai_para_cozinha
             : !String(catNome).toLowerCase().includes("bebida")
         };
       });
@@ -856,16 +894,25 @@ async function carregarDadosLojaDoSupabase(lojaId) {
     }
 
     if (db.usuarioAutenticadoId && usuarioTemAcessoLoja(idLimpo)) {
-      const prevComandasPorDbId = new Map();
-      Object.values(l.comandas || {}).forEach((arr) => {
-        (arr || []).forEach((it) => {
-          if (it?.idDb) prevComandasPorDbId.set(String(it.idDb), it);
-        });
-      });
+      const { data: funcsDb } = await sb
+        .from("funcionarios_loja")
+        .select("id, nome, cargo, codigo, ativo")
+        .eq("loja_id", idLimpo)
+        .eq("ativo", true)
+        .order("criado_em", { ascending: true });
+
+      if (Array.isArray(funcsDb)) {
+        l.funcionarios = funcsDb.map((f) => ({
+          id: f.id,
+          nome: f.nome,
+          cargo: f.cargo || "Atendente",
+          codigo: f.codigo || ""
+        }));
+      }
 
       const { data: itensComandaDb } = await sb
         .from("comandas_itens")
-        .select("id, mesa, nome, categoria, preco, qtd, responsavel, pago_na_hora, status, criado_em")
+        .select("id, mesa, item_cardapio_id, nome, categoria, preco, qtd, responsavel, pago_na_hora, status, status_cozinha, criado_em")
         .eq("loja_id", idLimpo)
         .order("criado_em", { ascending: true });
 
@@ -874,9 +921,9 @@ async function carregarDadosLojaDoSupabase(lojaId) {
         const tempos = {};
         itensComandaDb.forEach((row) => {
           const m = formatarMesa(row.mesa);
-          const anterior = prevComandasPorDbId.get(String(row.id));
           if (!agrupado[m]) agrupado[m] = [];
           agrupado[m].push({
+            id: row.item_cardapio_id || row.id,
             idDb: row.id,
             nome: row.nome,
             categoria: row.categoria || "Geral",
@@ -885,7 +932,7 @@ async function carregarDadosLojaDoSupabase(lojaId) {
             responsavel: row.responsavel || "Equipe",
             pagoNaHora: Boolean(row.pago_na_hora),
             status: row.status || "ativo",
-            statusCozinha: anterior?.statusCozinha || "na_fila",
+            statusCozinha: row.status_cozinha || "na_fila",
             criadoEm: row.criado_em ? Date.parse(row.criado_em) : Date.now()
           });
           const ts = row.criado_em ? Date.parse(row.criado_em) : Date.now();
@@ -982,31 +1029,28 @@ function assinarRealtimeLoja(lojaId) {
     )
     .on(
       "postgres_changes",
+      { event: "*", schema: "public", table: "funcionarios_loja", filter: `loja_id=eq.${idLimpo}` },
+      async () => carregarDadosLojaDoSupabase(idLimpo)
+    )
+    .on(
+      "postgres_changes",
       { event: "*", schema: "public", table: "despesas", filter: `loja_id=eq.${idLimpo}` },
-      async () => {
-        await carregarDadosLojaDoSupabase(idLimpo);
-      }
+      async () => carregarDadosLojaDoSupabase(idLimpo)
     )
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "comandas_fechadas", filter: `loja_id=eq.${idLimpo}` },
-      async () => {
-        await carregarDadosLojaDoSupabase(idLimpo);
-      }
+      async () => carregarDadosLojaDoSupabase(idLimpo)
     )
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "cardapio", filter: `loja_id=eq.${idLimpo}` },
-      async () => {
-        await carregarDadosLojaDoSupabase(idLimpo);
-      }
+      async () => carregarDadosLojaDoSupabase(idLimpo)
     )
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "estabelecimentos", filter: `id=eq.${idLimpo}` },
-      async () => {
-        await carregarDadosLojaDoSupabase(idLimpo);
-      }
+      async () => carregarDadosLojaDoSupabase(idLimpo)
     )
     .subscribe();
 }
@@ -1048,9 +1092,15 @@ function atualizarStatusCozinha(mesa, idx, novoStatus) {
   const l = loja();
   const lista = l.comandas[mesa];
   if (!lista || !lista[idx]) return;
-  lista[idx].statusCozinha = novoStatus;
-  salvarLocal();
-  renderTudo();
+  const alvo = lista[idx];
+  alvo.statusCozinha = novoStatus;
+  salvar("status_cozinha_item", {
+    idEvento: gerarIdEvento("coz"),
+    lojaId: db.idEstabelecimento,
+    mesa,
+    itemIdDb: alvo.idDb || null,
+    novoStatusCozinha: novoStatus
+  });
   mostrarToast(`Pedido da ${mesa} marcado como ${novoStatus === "pronto" ? "Pronto" : "Em preparo"}.`);
 }
 
@@ -1326,24 +1376,31 @@ function adicionarFuncionario() {
     return;
   }
 
-  loja().funcionarios.push({
-    id: `func-${Date.now()}`,
+  const funcionario = {
+    id: `func-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
     nome,
     cargo,
     codigo
-  });
+  };
+  loja().funcionarios.push(funcionario);
   nomeEl.value = "";
   codEl.value = "";
-  salvarLocal();
-  renderTudo();
+  salvar("funcionario_add", {
+    idEvento: gerarIdEvento("func_add"),
+    lojaId: db.idEstabelecimento,
+    funcionario
+  });
   mostrarToast(`${ICONE_CARGO[cargo] || ""} ${nome} (${cargo}) cadastrado.`);
 }
 
 function removerFuncionario(idFunc) {
   const l = loja();
   l.funcionarios = l.funcionarios.filter((f) => f.id !== idFunc);
-  salvarLocal();
-  renderTudo();
+  salvar("funcionario_remove", {
+    idEvento: gerarIdEvento("func_rem"),
+    lojaId: db.idEstabelecimento,
+    idFuncionario: idFunc
+  });
   mostrarToast("Funcionário removido.");
 }
 
@@ -1368,7 +1425,7 @@ function salvarDadosQuiosque() {
     mostrarToast("Dados do quiosque salvos.");
   }
 
-  salvar("config_estabelecimento", { idEvento: gerarIdEvento("cfg_loja"), idLoja: db.idEstabelecimento, nome: l.nomeEstabelecimento });
+  salvar("config_estabelecimento", { idEvento: gerarIdEvento("cfg_loja"), lojaId: db.idEstabelecimento, nome: l.nomeEstabelecimento });
 }
 
 async function salvarAssinaturaAdmin() {
@@ -1399,7 +1456,7 @@ async function salvarAssinaturaAdmin() {
   l.valorMesaExtra = valorExtra;
   l.acrescimoMesasLiberado = permitirAcrescimo;
 
-  salvar("config_estabelecimento", { idEvento: gerarIdEvento("cfg_master"), idLoja: idEstab, nome: l.nomeEstabelecimento });
+  salvar("config_estabelecimento", { idEvento: gerarIdEvento("cfg_master"), lojaId: idEstab, nome: l.nomeEstabelecimento });
   mostrarToast("Assinatura e controle de mesas extras atualizados.");
 }
 
@@ -1431,7 +1488,7 @@ async function criarNovoEstabelecimento() {
   nomeEl.value = "";
   mesasEl.value = "100";
 
-  salvar("novo_estabelecimento", { idEvento: gerarIdEvento("novo_loja"), idLoja: id, nome });
+  salvar("novo_estabelecimento", { idEvento: gerarIdEvento("novo_loja"), lojaId: id, nome });
   await carregarDadosLojaDoSupabase(id);
   mostrarToast(`Estabelecimento "${nome}" criado pelo ADM Master.`);
 }
