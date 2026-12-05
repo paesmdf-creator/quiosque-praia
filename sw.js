@@ -1,16 +1,25 @@
-const CACHE_NAME = "quiosque-pwa-supabase-v10";
+const CACHE_NAME = "quiosque-pwa-supabase-v11";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
-  "./js/comanda.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      for (const asset of CORE_ASSETS) {
+        try {
+          await cache.add(asset);
+        } catch {
+          // Ignora apenas assets opcionais ausentes sem abortar a instalação do SW
+        }
+      }
+    })
   );
   self.skipWaiting();
 });
@@ -24,6 +33,15 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+function ehAssetBase(pathname) {
+  if (pathname.endsWith("/")) return true;
+  return CORE_ASSETS.some((asset) => {
+    if (asset === "./") return false;
+    const limpo = asset.replace(/^\.\//, "");
+    return pathname === `/${limpo}` || pathname.endsWith(`/${limpo}`);
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
@@ -33,11 +51,7 @@ self.addEventListener("fetch", (event) => {
   // Não intercepta rotas de autenticação ou APIs dinâmicas
   if (url.pathname.includes("/auth/") || url.pathname.includes("/rest/")) return;
 
-  const isCoreAsset = CORE_ASSETS.some((asset) =>
-    url.pathname.endsWith(asset.replace("./", "")) || (asset === "./" && url.pathname.endsWith("/"))
-  );
-
-  if (!isCoreAsset) return;
+  if (!ehAssetBase(url.pathname)) return;
 
   event.respondWith(
     fetch(event.request)
@@ -48,6 +62,13 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === "navigate") {
+          return caches.match("./index.html", { ignoreSearch: true });
+        }
+        return Response.error();
+      })
   );
 });
