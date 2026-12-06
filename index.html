@@ -3,134 +3,592 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HoraCerta Gestão</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <meta id="meta-theme-color" name="theme-color" content="#0f4c5c" />
-  <link id="link-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f4c5c'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='%23fff' font-size='28' font-family='sans-serif' font-weight='bold'%3EHC%3C/text%3E%3C/svg%3E" />
-  <style>
-    :root {
-      --cor-primaria: #0f4c5c;
-      --cor-destaque: #15803d;
-      --borda-suave: #cbd5e1;
-      --texto-principal: #0f172a;
-      --texto-suave: #475569;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #f8fafc;
-      color: var(--texto-principal);
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 14px 18px;
-      background: #ffffff;
-      border-bottom: 1px solid var(--borda-suave);
-    }
-    header > div {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    #logo-unidade {
-      border-radius: 10px;
-      object-fit: cover;
-    }
-    #nome-unidade {
-      margin: 0;
-      font-size: 20px;
-      flex: 1;
-    }
-    #app-root {
-      max-width: 1080px;
-      margin: 18px auto;
-      padding: 0 14px 32px;
-    }
-    .card {
-      background: #ffffff;
-      border: 1px solid var(--borda-suave);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 12px;
-    }
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-    input, select {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1px solid var(--borda-suave);
-      border-radius: 8px;
-      font-size: 14px;
-      background: #ffffff;
-    }
-    input[type="color"] {
-      padding: 3px;
-      height: 40px;
-    }
-    .btn {
-      background: var(--cor-primaria);
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .btn-secundario {
-      background: #e2e8f0;
-      color: #0f172a;
-    }
-    .oculto {
-      display: none !important;
-    }
-  </style>
+  <title>Quiosque Praia — Cardápio Digital e Comanda</title>
+  <meta name="theme-color" content="#0c3b52" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
-  <header>
-    <img id="logo-unidade" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f4c5c'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='%23fff' font-size='28' font-family='sans-serif' font-weight='bold'%3EHC%3C/text%3E%3C/svg%3E" alt="Logo da unidade" width="44" height="44" />
-    <h1 id="nome-unidade">HoraCerta Gestão</h1>
-    <div>
-      <button type="button" id="btn-instalar-app" class="btn btn-secundario oculto">Instalar App</button>
-      <button type="button" id="btn-alternar-visao" class="btn">Acesso Equipe / ADM</button>
+<body class="bg-praia">
+  <div class="overlay-praia">
+    <header class="topo-quiosque">
+      <div class="marca-quiosque">
+        <div id="logo-quiosque-box" class="logo-box">
+          <span id="sigla-quiosque">QP</span>
+        </div>
+        <div>
+          <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
+          <p id="subtitulo-quiosque">Cardápio digital e comanda compartilhada da mesa</p>
+        </div>
+      </div>
+
+      <div class="controles-topo">
+        <div id="selo-nuvem-status" class="selo-nuvem-status">
+          <span id="texto-nuvem-status">Nuvem: Aguardando</span>
+        </div>
+
+        <div id="selo-sessao-status" class="selo-sessao-status">
+          <span id="texto-sessao-status">Sessão: Visitante</span>
+        </div>
+
+        <div id="selo-mesa-cliente" class="selo-mesa-cliente">
+          <span id="label-mesa-topo">Mesa 01</span>
+        </div>
+
+        <button type="button" id="btn-instalar-app" class="btn btn-principal">
+          Instalar Aplicativo
+        </button>
+
+        <button type="button" id="btn-abrir-cozinha-topo" class="btn btn-destaque">
+          🍳 Cozinha (<span id="badge-fila-cozinha-topo">0</span>)
+        </button>
+
+        <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
+          Painel do Quiosque
+        </button>
+
+        <button type="button" id="btn-sair-sessao-topo" class="btn btn-sm btn-perigo painel-oculto">
+          Sair
+        </button>
+
+        <button type="button" id="btn-admin-topo" class="btn btn-principal oculto-adm" data-admin-only>
+          ADM Master
+        </button>
+      </div>
+    </header>
+
+    <div id="banner-servico-bloqueado" class="banner-bloqueio painel-oculto" role="alert">
+      Serviço temporariamente bloqueado/suspenso por pendência de pagamento do ciclo mensal.
     </div>
-  </header>
 
-  <main id="app-root"></main>
+    <div id="banner-tolerancia-assinatura" class="banner-tolerancia painel-oculto" role="status">
+      Assinatura em período de tolerância de 5 dias após vencimento.
+    </div>
 
-  <script type="module">
-    if (window.location.pathname.endsWith("manifest.webmanifest")) {
-      const qs = window.location.search || "?unidade=demo-divulgacao";
-      window.location.replace(`./index.html${qs}`);
-    } else {
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
-        for (const reg of regs) {
-          if (!reg.scriptURL.includes("sw.js")) {
-            await reg.unregister().catch(() => {});
-          }
-        }
-      }
-      await import(`./src/app.js?v=${Date.now()}`);
-    }
-  </script>
+    <div id="banner-novo-pedido-quiosque" class="banner-alerta-pedido painel-oculto" role="status">
+      <span id="texto-novo-pedido-quiosque">Novo pedido recebido!</span>
+      <div class="form-linha">
+        <select class="select-intensidade-som" aria-label="Intensidade do som de alerta" style="height: 32px;">
+          <option value="normal">Som: Normal</option>
+          <option value="alto">Som: Alto</option>
+          <option value="maximo">Som: Máximo</option>
+        </select>
+        <button type="button" id="btn-toggle-som-alerta" class="btn btn-sm">Som: Ligado</button>
+        <button type="button" id="btn-limpar-alerta-pedido" class="btn btn-sm">Dispensar</button>
+      </div>
+    </div>
+
+    <main class="container-principal">
+      <section id="visao-cliente" class="painel-ativo">
+        <div id="box-escolha-mesa-sem-qr" class="cartao-bloco painel-oculto">
+          <h2>Confirmar Mesa de Atendimento</h2>
+          <p class="dica-transparencia" style="margin: 0 0 10px;">
+            Este link não veio com mesa fixa na URL. Selecione a mesa em que você está para enviar pedidos à comanda correta:
+          </p>
+          <div class="form-linha">
+            <select id="select-mesa-cliente-livre"></select>
+            <button type="button" id="btn-confirmar-mesa-cliente" class="btn btn-principal btn-sm">Confirmar Mesa</button>
+          </div>
+        </div>
+
+        <div class="cartao-bloco">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div>
+              <h2 style="margin: 0 0 4px;">QR Code Direto da Mesa — <span id="label-qr-cardapio-mesa">Mesa 01</span></h2>
+              <p class="dica-transparencia" style="margin: 0;">
+                Compartilhe ou escaneie para abrir o cardápio já vinculado à mesa escolhida neste quiosque.
+              </p>
+            </div>
+            <div class="form-linha">
+              <select id="select-mesa-qr-cardapio" style="height: 34px;"></select>
+              <button type="button" id="btn-copiar-qr-cardapio" class="btn btn-sm btn-destaque">Copiar Link</button>
+              <a id="link-abrir-mesa-cardapio" href="#" class="btn btn-sm btn-principal">Abrir Mesa</a>
+            </div>
+          </div>
+          <div class="qr-visual-box" style="margin-top: 12px;">
+            <div class="qr-quadro" style="position: relative; min-width: 132px; min-height: 132px; display: flex; align-items: center; justify-content: center;">
+              <img id="img-qr-cardapio-mesa" alt="QR Code da mesa no cardápio" style="width: 124px; height: 124px; display: block;" />
+              <canvas id="canvas-qr-cardapio-fallback" width="124" height="124" style="display: none;"></canvas>
+            </div>
+            <div style="flex: 1; min-width: 220px;">
+              <code id="texto-link-qr-cardapio" style="display: block; word-break: break-all; font-size: 12px; color: var(--azul-mar); margin-bottom: 6px;"></code>
+              <span class="dica-transparencia">
+                Cada mesa possui link direto com parâmetros <code>loja</code> e <code>mesa</code> para pedidos idempotentes na comanda.
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Categorias</h2>
+          <div id="barra-categorias" class="barra-categorias"></div>
+        </div>
+
+        <div class="grade-conteudo">
+          <div class="coluna-cardapio">
+            <h2>Cardápio — <span id="label-mesa-cardapio">Mesa 01</span></h2>
+            <div id="lista-cardapio" class="lista-itens"></div>
+          </div>
+
+          <div class="coluna-comanda">
+            <div class="cartao-bloco">
+              <h2>Meu Pedido Atual</h2>
+              <div id="carrinho-cliente" class="lista-simples"></div>
+              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio" style="margin-top: 10px;">
+                Enviar Pedido para a Comanda da Mesa
+              </button>
+            </div>
+
+            <div class="cartao-bloco">
+              <h2>Comanda Compartilhada da Mesa</h2>
+              <div id="comanda-cliente-lista" class="lista-simples"></div>
+              <div class="resumo-comanda-valores">
+                <div class="box-valor-comanda">
+                  <span>Já pago na hora</span>
+                  <strong id="comanda-cliente-pago-hora" style="color: var(--verde-acao);">R$ 0,00</strong>
+                </div>
+                <div class="box-valor-comanda">
+                  <span>Pendente na comanda</span>
+                  <strong id="comanda-cliente-pendente">R$ 0,00</strong>
+                </div>
+                <div class="box-valor-comanda">
+                  <span>Total consumido</span>
+                  <strong id="comanda-cliente-total">R$ 0,00</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="visao-cozinha" class="painel-oculto">
+        <div class="cartao-bloco">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <h2 style="margin: 0;">🍳 Tela Exclusiva do Setor Cozinha</h2>
+              <p class="dica-transparencia" style="margin: 4px 0 0;">
+                Exibe apenas os pedidos enviados para preparo na cozinha desta loja em tempo real.
+              </p>
+            </div>
+            <div class="form-linha">
+              <button type="button" id="btn-voltar-quiosque-cozinha" class="btn btn-sm btn-destaque">Painel do Quiosque</button>
+              <button type="button" id="btn-voltar-cliente-cozinha" class="btn btn-sm">Voltar ao Cardápio</button>
+            </div>
+          </div>
+
+          <div class="resumo-financeiro-grid" style="margin-top: 14px;">
+            <div class="card-resumo">
+              <span>Na Fila</span>
+              <strong id="cozinha-qtd-fila">0</strong>
+            </div>
+            <div class="card-resumo">
+              <span>Em Preparo</span>
+              <strong id="cozinha-qtd-preparo">0</strong>
+            </div>
+            <div class="card-resumo">
+              <span>Prontos</span>
+              <strong id="cozinha-qtd-prontos">0</strong>
+            </div>
+          </div>
+
+          <div id="lista-pedidos-cozinha" class="lista-simples" style="margin-top: 14px;"></div>
+        </div>
+      </section>
+
+      <section id="visao-quiosque" class="painel-oculto">
+        <div class="cartao-bloco">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <h2 style="margin: 0;">Mapa de Mesas e Comanda (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
+            <div class="form-linha">
+              <input type="text" id="input-busca-mesa-mapa" placeholder="Buscar mesa (ex.: 12)" style="width: 155px; height: 32px;" />
+              <select id="seletor-mesa" style="height: 32px;"></select>
+              <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 90px; height: 32px;" />
+              <select class="select-intensidade-som" aria-label="Intensidade do som no painel" style="height: 32px;">
+                <option value="normal">Som: Normal</option>
+                <option value="alto">Som: Alto</option>
+                <option value="maximo">Som: Máximo</option>
+              </select>
+              <button type="button" id="btn-som-quiosque-painel" class="btn btn-sm">Som: Ligado</button>
+              <button type="button" id="btn-ir-cozinha-painel" class="btn btn-sm btn-destaque">🍳 Abrir Cozinha</button>
+              <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
+              <button type="button" id="btn-fechar-comanda-mesa" class="btn btn-perigo btn-sm">Fechar / Arquivar Comanda</button>
+            </div>
+          </div>
+
+          <div class="legenda-mapa-mesas">
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #1a8f54;"></span> Verde: Mesa vaga</span>
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #ffd43b;"></span> Amarelo: Recém-cadastrada (até 30 min)</span>
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #f76707;"></span> Laranja: Ativa</span>
+            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #d91e2a;"></span> Vermelho (piscando): Sem consumo há mais de 1h</span>
+          </div>
+
+          <div id="grade-mapa-mesas" class="grade-mapa-mesas"></div>
+
+          <div id="resumo-mesa-selecionada" class="resumo-mesa-selecionada"></div>
+
+          <div id="comanda-quiosque-lista" class="lista-simples" style="margin-top: 12px;"></div>
+
+          <div class="resumo-comanda-valores">
+            <div class="box-valor-comanda">
+              <span>Já pago na hora</span>
+              <strong id="comanda-quiosque-pago-hora" style="color: var(--verde-acao);">R$ 0,00</strong>
+            </div>
+            <div class="box-valor-comanda">
+              <span>Pendente na comanda</span>
+              <strong id="comanda-quiosque-pendente">R$ 0,00</strong>
+            </div>
+            <div class="box-valor-comanda">
+              <span>Total consumido</span>
+              <strong id="comanda-quiosque-total">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="barra-divisao-conta">
+            <div class="form-linha">
+              <label for="input-qtd-pessoas-conta"><strong>Dividir conta por:</strong></label>
+              <input type="number" id="input-qtd-pessoas-conta" min="1" max="50" value="2" style="width: 72px; height: 32px;" />
+              <span>pessoa(s)</span>
+            </div>
+            <div id="resultado-divisao-conta">
+              <strong>Pendente por pessoa: R$ 0,00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Lançamento Manual / Direto na Comanda</h2>
+          <div class="form-grid">
+            <select id="select-item-lancamento">
+              <option value="">Carregando itens...</option>
+            </select>
+            <input type="number" id="input-qtd-lancamento" min="1" value="1" placeholder="Qtd" />
+            <input type="text" id="input-responsavel-lancamento" placeholder="Responsável (ex.: João / Garçom)" />
+            <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;">
+              <input type="checkbox" id="check-pago-na-hora-lancamento" />
+              Pago na hora (não soma no pendente)
+            </label>
+            <button type="button" id="btn-lancar-item-comanda" class="btn btn-principal">Lançar na Comanda</button>
+          </div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Financeiro do Expediente e Caixa</h2>
+          <div class="resumo-financeiro-grid">
+            <div class="card-resumo">
+              <span>Faturamento Bruto</span>
+              <strong id="fin-faturamento-bruto">R$ 0,00</strong>
+            </div>
+            <div class="card-resumo">
+              <span>Total de Despesas</span>
+              <strong id="fin-total-despesas">R$ 0,00</strong>
+            </div>
+            <div class="card-resumo">
+              <span>Saldo Líquido</span>
+              <strong id="fin-saldo-liquido">R$ 0,00</strong>
+            </div>
+            <div class="card-resumo">
+              <span>Comandas Fechadas</span>
+              <strong id="fin-qtd-comandas">0</strong>
+            </div>
+          </div>
+
+          <div class="box-balanco-circular">
+            <div class="balanco-topo">
+              <h3 style="margin: 0;">Balanço Circular do Expediente</h3>
+              <span id="fin-balanco-resumo-perc" class="dica-transparencia">Liquidez: 100% • Despesas: 0%</span>
+            </div>
+            <div class="balanco-corpo">
+              <div class="rosca-wrap">
+                <svg id="grafico-rosca-financeiro" width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="Gráfico circular do balanço financeiro">
+                  <circle cx="110" cy="110" r="82" fill="none" stroke="rgba(14, 107, 136, 0.16)" stroke-width="26"></circle>
+                  <circle id="rosca-liquido" cx="110" cy="110" r="82" fill="none" stroke="#198754" stroke-width="26" stroke-dasharray="0 515.22" stroke-dashoffset="0" transform="rotate(-90 110 110)"></circle>
+                  <circle id="rosca-despesas" cx="110" cy="110" r="82" fill="none" stroke="#e39b18" stroke-width="26" stroke-dasharray="0 515.22" stroke-dashoffset="0" transform="rotate(-90 110 110)"></circle>
+                </svg>
+                <div class="rosca-centro">
+                  <strong id="rosca-valor-central">R$ 0,00</strong>
+                  <span id="rosca-legenda-central">Saldo Líquido</span>
+                </div>
+              </div>
+
+              <div class="legenda-rosca-lista">
+                <div class="legenda-rosca-item">
+                  <span class="cor-legenda" style="background: #198754;"></span>
+                  <span id="legenda-rosca-liquido">Saldo Líquido: R$ 0,00 (100%)</span>
+                </div>
+                <div class="legenda-rosca-item">
+                  <span class="cor-legenda" style="background: #e39b18;"></span>
+                  <span id="legenda-rosca-despesas">Despesas do Expediente: R$ 0,00 (0%)</span>
+                </div>
+                <div class="legenda-rosca-item">
+                  <span class="cor-legenda" style="background: #0e6b88;"></span>
+                  <span id="legenda-rosca-bruto">Faturamento Bruto: R$ 0,00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-linha" style="margin-bottom: 12px;">
+            <input type="text" id="input-descricao-despesa" placeholder="Descrição da despesa (ex.: Gelo / Carvão / Limpeza)" style="flex: 2; min-width: 220px;" />
+            <input type="number" id="input-valor-despesa" step="0.01" min="0.01" placeholder="Valor (R$)" style="width: 140px;" />
+            <button type="button" id="btn-registrar-despesa" class="btn btn-destaque">Registrar Despesa</button>
+            <button type="button" id="btn-encerrar-expediente" class="btn btn-principal">Encerrar Expediente e Salvar</button>
+          </div>
+
+          <h3>Despesas do Expediente Atual</h3>
+          <div id="lista-despesas-expediente" class="lista-simples"></div>
+
+          <h3>Comandas Fechadas no Expediente Atual</h3>
+          <div id="lista-comandas-fechadas" class="lista-simples"></div>
+
+          <h3>Histórico de Fechamentos Salvos</h3>
+          <div id="lista-fechamentos-salvos" class="lista-simples"></div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Gestão de Cardápio (Categorias e Itens)</h2>
+          <div class="form-linha" style="margin-bottom: 12px;">
+            <input type="text" id="input-nova-categoria" placeholder="Nova categoria (ex.: Caldos / Drinks)" />
+            <button type="button" id="btn-adicionar-categoria" class="btn btn-sm btn-destaque">Adicionar Categoria</button>
+          </div>
+
+          <div class="form-grid">
+            <input type="text" id="input-nome-item" placeholder="Nome do item (ex.: Camarão Alho e Óleo)" />
+            <select id="select-categoria-item">
+              <option value="">Categoria</option>
+            </select>
+            <input type="number" id="input-preco-item" step="0.01" min="0.01" placeholder="Preço (R$)" />
+            <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;">
+              <input type="checkbox" id="check-vai-cozinha-item" checked />
+              🍳 Vai para a cozinha
+            </label>
+            <button type="button" id="btn-salvar-item-cardapio" class="btn btn-principal">Salvar no Cardápio</button>
+          </div>
+
+          <div class="box-foto-cardapio">
+            <div id="preview-foto-item-box" class="foto-preview-box">
+              <span>Sem foto selecionada</span>
+            </div>
+            <div style="flex: 1; min-width: 220px;">
+              <strong style="display: block; margin-bottom: 6px; font-size: 14px;">Foto do Item no Cardápio (Opcional)</strong>
+              <p class="dica-transparencia" style="margin: 0 0 8px;">
+                Escolha uma imagem (JPG, PNG ou WebP até 1,5 MB) para exibir no cardápio.
+              </p>
+              <div class="form-linha">
+                <input type="file" id="input-foto-item-cardapio" accept="image/jpeg,image/png,image/webp" style="height: auto; padding: 6px; max-width: 260px;" />
+                <button type="button" id="btn-limpar-foto-item" class="btn btn-sm">Limpar Foto</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="lista-cardapio-admin" class="lista-simples" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Cadastro de Funcionários / Equipe e Setor Cozinha</h2>
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <input type="text" id="input-nome-funcionario" placeholder="Nome do funcionário / setor" />
+            <select id="select-cargo-funcionario">
+              <option value="Cozinha">🍳 Cozinha</option>
+              <option value="Garçom">🍽️ Garçom</option>
+              <option value="Atendente">🏖️ Atendente</option>
+              <option value="Caixa">💳 Caixa</option>
+              <option value="Gerente">📋 Gerente</option>
+            </select>
+            <input type="text" id="input-identificador-funcionario" placeholder="Matrícula / Código (ex.: CZ-01)" />
+            <button type="button" id="btn-adicionar-funcionario" class="btn btn-principal">Cadastrar Funcionário</button>
+          </div>
+          <div id="lista-funcionarios-quiosque" class="lista-simples"></div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>QR Code por Mesa para o Cliente</h2>
+          <div class="box-qr">
+            <div class="qr-visual-box">
+              <div class="qr-quadro">
+                <img id="img-qr-code-mesa" alt="QR Code da mesa selecionada" />
+              </div>
+              <div>
+                <p style="margin: 0 0 6px; font-weight: 800;">Link direto da <span id="label-qr-mesa">Mesa 01</span>:</p>
+                <code id="texto-link-qr" style="display: block; word-break: break-all; font-size: 12px; color: var(--azul-mar); margin-bottom: 8px;"></code>
+                <span class="dica-transparencia">
+                  Aponte a câmera do celular para o QR Code ou copie o link para abrir o cardápio direto na mesa.
+                </span>
+              </div>
+            </div>
+            <div class="form-linha">
+              <button type="button" id="btn-copiar-link-qr" class="btn btn-sm btn-destaque">Copiar Link da Mesa</button>
+              <button type="button" id="btn-baixar-qr-mesa" class="btn btn-sm">Baixar QR Code</button>
+            </div>
+          </div>
+
+          <div id="grade-qr-mesas" class="grade-qr-mesas"></div>
+        </div>
+
+        <div class="cartao-bloco">
+          <h2>Configurações do Quiosque</h2>
+          <div class="form-grid" style="margin-bottom: 10px;">
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Nome do quiosque</label>
+              <input type="text" id="input-nome-quiosque" placeholder="Nome do quiosque" class="btn-cheio" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Subtítulo</label>
+              <input type="text" id="input-subtitulo-quiosque" placeholder="Subtítulo" class="btn-cheio" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Mesas base do plano</label>
+              <input type="number" id="input-qtd-mesas" min="1" max="100" placeholder="100" class="btn-cheio" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Acréscimo de mesas extras (+)</label>
+              <input type="number" id="input-mesas-extras-quiosque" min="0" max="100" placeholder="0" class="btn-cheio" />
+            </div>
+          </div>
+          <div id="info-controle-mesas-quiosque" class="dica-transparencia" style="margin-bottom: 10px;"></div>
+          <div class="form-linha">
+            <button type="button" id="btn-salvar-config-quiosque" class="btn btn-principal">Salvar Dados do Quiosque</button>
+            <button type="button" id="btn-bloquear-sessao-quiosque" class="btn btn-sm">Bloquear / Sair do Painel</button>
+          </div>
+
+          <div class="box-rascunho-quiosque">
+            <h3 style="margin: 0 0 6px;">Rascunho Livre do Quiosque</h3>
+            <p class="dica-transparencia" style="margin: 0 0 8px;">
+              Anote aqui promoções, escalas da equipe, recados de turno ou ideias do quiosque.
+            </p>
+            <textarea id="textarea-rascunho-quiosque" placeholder="Escreva aqui o rascunho do quiosque..."></textarea>
+            <div class="form-linha" style="margin-top: 8px;">
+              <button type="button" id="btn-salvar-rascunho-quiosque" class="btn btn-sm btn-destaque">Salvar Rascunho do Quiosque</button>
+              <button type="button" id="btn-limpar-rascunho-quiosque" class="btn btn-sm">Limpar Rascunho</button>
+            </div>
+          </div>
+
+          <div class="box-apresentacao-vendas">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div>
+                <h3 style="margin: 0;">Tabela de Planos, Mesas, Cargos e Valores</h3>
+                <p class="dica-transparencia" style="margin: 2px 0 0;">
+                  Tolerância de 5 dias no vencimento • Módulo de mesas adicionais flexível.
+                </p>
+              </div>
+              <div class="form-linha">
+                <button type="button" id="btn-slide-anterior" class="btn btn-sm">Anterior</button>
+                <span id="indicador-slide-vendas" style="font-size: 13px; font-weight: 800; color: var(--texto-escuro);">Slide 1 / 6</span>
+                <button type="button" id="btn-slide-proximo" class="btn btn-sm btn-destaque">Próximo</button>
+                <button type="button" id="btn-auto-apresentacao" class="btn btn-sm btn-principal">Auto-Apresentar: Desligado</button>
+              </div>
+            </div>
+
+            <div id="card-slide-apresentacao" class="slide-vitrine-card"></div>
+
+            <div class="lista-planos-detalhe">
+              <div class="card-plano-desc">
+                <strong>Essencial — R$ 149,90 / mês</strong>
+                <p><strong>Mesas:</strong> Até 50 mesas.<br /><strong>Acessos:</strong> 7 acessos (1 ADM titular + 1 caixa + 5 equipe/cozinha).</p>
+              </div>
+              <div class="card-plano-desc">
+                <strong>Profissional — R$ 249,90 / mês</strong>
+                <p><strong>Mesas:</strong> Até 100 mesas.<br /><strong>Acessos:</strong> 12 acessos (1 ADM titular + 1 caixa + até 10 equipe/cozinha).</p>
+              </div>
+              <div class="card-plano-desc">
+                <strong>Rede / Multi-Quiosque — R$ 399,90 / mês (base até 2 unidades)</strong>
+                <p><strong>Unidades:</strong> Mais de 1 estabelecimento (configurável por unidade).<br /><strong>Acessos:</strong> Por unidade conforme pacote contratado.</p>
+              </div>
+              <div class="card-plano-desc">
+                <strong>Módulo Mesas Adicionais — R$ 2,50 / mesa extra (ou 10 mesas por R$ 20,00)</strong>
+                <p><strong>Mesas:</strong> Pacote avulso de mesas extras.<br /><strong>Acessos:</strong> Sem alteração de acessos base.</p>
+              </div>
+            </div>
+
+            <div class="form-linha">
+              <button type="button" id="btn-copiar-roteiro-vendas" class="btn btn-sm btn-principal">Copiar Tabela e Roteiro de Planos</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="visao-admin-geral" class="painel-oculto oculto-adm" data-admin-only>
+        <div class="cartao-bloco">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <h2 style="margin: 0;">Painel ADM Master (Inclusão e Gestão de Estabelecimentos)</h2>
+            <div class="form-linha">
+              <button type="button" id="btn-sair-sessao-supabase" class="btn btn-sm btn-perigo">Encerrar Sessão</button>
+              <button type="button" id="btn-sair-admin-geral" class="btn btn-sm">Voltar ao Quiosque</button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Estabelecimento ativo</label>
+              <select id="select-estabelecimento-admin" class="btn-cheio"></select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Plano da loja</label>
+              <select id="select-plano-admin" class="btn-cheio">
+                <option value="Essencial">Essencial (até 50 mesas • 7 acessos • R$ 149,90/mês)</option>
+                <option value="Profissional">Profissional (até 100 mesas • 12 acessos • R$ 249,90/mês)</option>
+                <option value="Rede / Multi-Quiosque">Rede / Multi-Quiosque (base até 2 unid. • R$ 399,90/mês)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Status da assinatura</label>
+              <select id="select-status-assinatura" class="btn-cheio">
+                <option value="ativo">Ativo (liberado)</option>
+                <option value="bloqueado">Bloqueado / Suspenso</option>
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Mesas extras liberadas (+)</label>
+              <input type="number" id="input-mesas-extras-admin" min="0" max="100" value="0" class="btn-cheio" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Valor por mesa extra (R$)</label>
+              <input type="number" id="input-valor-mesa-extra-admin" step="0.01" min="0" value="2.50" class="btn-cheio" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Próxima renovação (tolerância 5 dias)</label>
+              <input type="date" id="input-data-renovacao" class="btn-cheio" />
+            </div>
+          </div>
+
+          <div class="form-linha" style="margin-bottom: 12px;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;">
+              <input type="checkbox" id="check-liberar-acrescimo-mesas-admin" checked />
+              Permitir uso/cobrança de mesas extras neste estabelecimento (pacote de 10 mesas = R$ 20,00)
+            </label>
+            <button type="button" id="btn-salvar-assinatura" class="btn btn-principal">Salvar Assinatura e Mesas Extras</button>
+          </div>
+
+          <div id="resumo-cobranca-mesas-admin" class="card-resumo" style="margin-bottom: 14px;"></div>
+
+          <h3>Cadastrar Novo Quiosque / Estabelecimento (ADM Master)</h3>
+          <div class="form-grid">
+            <input type="text" id="input-novo-estab-id" placeholder="ID / loja_id (ex.: quiosque-sol)" />
+            <input type="text" id="input-novo-estab-nome" placeholder="Nome (ex.: Quiosque Sol)" />
+            <input type="number" id="input-novo-estab-mesas" min="1" max="200" value="100" placeholder="Mesas (100)" />
+            <button type="button" id="btn-criar-estabelecimento" class="btn btn-destaque">Criar Estabelecimento</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-login-operador" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-box">
+      <h3 style="margin: 0;">Acesso ao Painel Operacional / ADM Master</h3>
+      <p class="dica-transparencia">
+        Entre com sua conta autenticada do Supabase para acessar o painel administrativo da loja ou gerenciar estabelecimentos.
+      </p>
+      <input type="email" id="input-login-email" placeholder="E-mail da conta" autocomplete="username" />
+      <input type="password" id="input-login-senha" placeholder="Senha" autocomplete="current-password" />
+      <div class="form-linha" style="justify-content: flex-end; margin-top: 4px;">
+        <button type="button" id="btn-cancelar-login" class="btn btn-sm">Cancelar</button>
+        <button type="button" id="btn-confirmar-login" class="btn btn-sm btn-principal">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aviso-toast" class="aviso-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
