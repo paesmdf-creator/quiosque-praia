@@ -8,7 +8,7 @@ const sb =
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
     : createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const STORAGE_KEY = "quiosque_pwa_cache_v14";
+const STORAGE_KEY = "quiosque_pwa_cache_v15";
 const LOJA_DEMO_ID = "quiosque-beira-mar";
 const TOLERANCIA_ASSINATURA_DIAS = 5;
 const MESAS_BASE_PLANO = 100;
@@ -289,10 +289,10 @@ function criarLojaPadrao(id = LOJA_DEMO_ID, nome = "Quiosque Beira Mar (Demo)") 
 }
 
 function carregarDbInicial() {
-  // Remove chaves legadas que armazenavam regras sensíveis localmente
   try {
     localStorage.removeItem("quiosque_pwa_db_v12");
     localStorage.removeItem("quiosque_pwa_db_v13");
+    localStorage.removeItem("quiosque_pwa_cache_v14");
   } catch {}
 
   try {
@@ -347,6 +347,8 @@ let timerAutoSlide = null;
 let timerInatividade = null;
 let canalRealtimeLoja = null;
 let realtimeLojaAssinada = "";
+let verificandoSessaoPromise = null;
+let ultimoUserIdChecado = null;
 
 function loja(idAlvo = null) {
   const id = sanitizarIdLoja(idAlvo || db.idEstabelecimento) || LOJA_DEMO_ID;
@@ -410,7 +412,6 @@ function obterCobrancaMesasExtras(l) {
 
 function salvarCacheOffline() {
   try {
-    // Salva apenas preferências de navegação, rascunhos locais e fila offline pendente
     const cachePorLoja = {};
     Object.entries(db.dadosPorLoja).forEach(([id, item]) => {
       cachePorLoja[id] = {
@@ -466,64 +467,82 @@ function aplicarVisibilidadeAdminDOM(autorizado) {
   });
 }
 
-async function verificarSessaoEAdminMaster() {
+async function verificarSessaoEAdminMaster(forcar = false) {
   if (!sb) {
     db.usuarioAutenticadoId = "";
     db.usuarioAutenticadoEmail = "";
     db.adminMasterAutorizado = false;
     db.lojasMembroAutorizadas = [];
+    ultimoUserIdChecado = null;
     aplicarVisibilidadeAdminDOM(false);
     return { autenticado: false, isAdminMaster: false };
   }
 
-  try {
-    const { data: { session }, error } = await sb.auth.getSession();
-    if (error || !session || !session.user) {
-      db.usuarioAutenticadoId = "";
-      db.usuarioAutenticadoEmail = "";
-      db.adminMasterAutorizado = false;
-      db.lojasMembroAutorizadas = [];
-      if (db.modoPainel !== "cliente") db.modoPainel = "cliente";
-      aplicarVisibilidadeAdminDOM(false);
+  if (verificandoSessaoPromise && !forcar) {
+    return verificandoSessaoPromise;
+  }
+
+  verificandoSessaoPromise = (async () => {
+    try {
+      const { data: { session }, error } = await sb.auth.getSession();
+      if (error || !session || !session.user) {
+        ultimoUserIdChecado = null;
+        db.usuarioAutenticadoId = "";
+        db.usuarioAutenticadoEmail = "";
+        db.adminMasterAutorizado = false;
+        db.lojasMembroAutorizadas = [];
+        if (db.modoPainel !== "cliente") db.modoPainel = "cliente";
+        aplicarVisibilidadeAdminDOM(false);
+        renderTudo();
+        return { autenticado: false, isAdminMaster: false };
+      }
+
+      const uid = session.user.id;
+      if (!forcar && ultimoUserIdChecado === uid) {
+        return { autenticado: true, isAdminMaster: Boolean(db.adminMasterAutorizado) };
+      }
+
+      ultimoUserIdChecado = uid;
+      db.usuarioAutenticadoId = uid;
+      db.usuarioAutenticadoEmail = session.user.email || uid;
+
+      const { data: perfil, error: errPerfil } = await sb
+        .from("perfis_acesso")
+        .select("role, ativo")
+        .eq("user_id", uid)
+        .maybeSingle();
+
+      const isMaster = Boolean(!errPerfil && perfil && perfil.ativo && perfil.role === "admin_master");
+      db.adminMasterAutorizado = isMaster;
+
+      const { data: vinculos, error: errVinc } = await sb
+        .from("membros_loja")
+        .select("loja_id")
+        .eq("user_id", uid)
+        .eq("ativo", true);
+
+      db.lojasMembroAutorizadas = !errVinc && Array.isArray(vinculos)
+        ? vinculos.map((v) => sanitizarIdLoja(v.loja_id)).filter(Boolean)
+        : [];
+
+      if (!isMaster && db.modoPainel === "admin") {
+        db.modoPainel = "quiosque";
+      }
+
+      aplicarVisibilidadeAdminDOM(isMaster);
       renderTudo();
+      return { autenticado: true, isAdminMaster: isMaster };
+    } catch (err) {
+      console.warn("Erro ao verificar sessão:", err);
+      db.adminMasterAutorizado = false;
+      aplicarVisibilidadeAdminDOM(false);
       return { autenticado: false, isAdminMaster: false };
+    } finally {
+      verificandoSessaoPromise = null;
     }
+  })();
 
-    db.usuarioAutenticadoId = session.user.id;
-    db.usuarioAutenticadoEmail = session.user.email || session.user.id;
-
-    const { data: perfil } = await sb
-      .from("perfis_acesso")
-      .select("role, ativo")
-      .eq("user_id", session.user.id)
-      .maybeSingle();
-
-    const isMaster = Boolean(perfil && perfil.ativo && perfil.role === "admin_master");
-    db.adminMasterAutorizado = isMaster;
-
-    const { data: vinculos } = await sb
-      .from("membros_loja")
-      .select("loja_id")
-      .eq("user_id", session.user.id)
-      .eq("ativo", true);
-
-    db.lojasMembroAutorizadas = Array.isArray(vinculos)
-      ? vinculos.map((v) => sanitizarIdLoja(v.loja_id)).filter(Boolean)
-      : [];
-
-    if (!isMaster && db.modoPainel === "admin") {
-      db.modoPainel = "quiosque";
-    }
-
-    aplicarVisibilidadeAdminDOM(isMaster);
-    renderTudo();
-    return { autenticado: true, isAdminMaster: isMaster };
-  } catch (err) {
-    console.warn("Erro ao verificar sessão:", err);
-    db.adminMasterAutorizado = false;
-    aplicarVisibilidadeAdminDOM(false);
-    return { autenticado: false, isAdminMaster: false };
-  }
+  return verificandoSessaoPromise;
 }
 
 function abrirModalLogin(callback) {
@@ -558,7 +577,7 @@ async function realizarLoginOperador() {
 
   const cb = pendenteAcaoPosLogin;
   fecharModalLogin();
-  const status = await verificarSessaoEAdminMaster();
+  const status = await verificarSessaoEAdminMaster(true);
   await carregarDadosLojaDoSupabase(db.idEstabelecimento);
   await processarFilaSincronizacao();
   mostrarToast("Sessão autenticada.");
@@ -569,6 +588,7 @@ async function encerrarSessaoOperador() {
   try {
     if (sb) await sb.auth.signOut();
   } catch {}
+  ultimoUserIdChecado = null;
   db.usuarioAutenticadoId = "";
   db.usuarioAutenticadoEmail = "";
   db.adminMasterAutorizado = false;
@@ -580,7 +600,7 @@ async function encerrarSessaoOperador() {
 }
 
 async function exigirSessaoOperacional(callback) {
-  const status = await verificarSessaoEAdminMaster();
+  const status = await verificarSessaoEAdminMaster(true);
   if (status.autenticado) {
     if (!usuarioTemAcessoLoja(db.idEstabelecimento)) {
       mostrarToast("Conta sem vínculo ativo com este estabelecimento.");
@@ -601,7 +621,7 @@ async function exigirSessaoOperacional(callback) {
 }
 
 async function exigirAdminMaster(callback) {
-  const status = await verificarSessaoEAdminMaster();
+  const status = await verificarSessaoEAdminMaster(true);
   if (status.autenticado && status.isAdminMaster) {
     callback();
     return;
@@ -663,11 +683,14 @@ async function sincronizarEventoNoSupabase(evento) {
   try {
     if (evento.tipo === "pedido_qr") {
       const itensMinimos = (Array.isArray(payload.itens) ? payload.itens : [])
-        .filter((it) => it && it.id)
+        .filter((it) => it && (it.id || it.nome))
         .map((it) => ({
-          id: String(it.id),
+          id: it.id ? String(it.id) : "",
+          nome: it.nome ? String(it.nome) : "",
           qtd: Math.max(1, Math.min(50, parseInt(it.qtd || "1", 10)))
         }));
+
+      if (!itensMinimos.length) return true;
 
       const { data, error } = await sb.rpc("registrar_pedido_cliente", {
         p_loja_id: lojaId,
@@ -678,15 +701,16 @@ async function sincronizarEventoNoSupabase(evento) {
 
       if (error) {
         const avisoNegocio = mapearErroRpcPedido(error);
-        if (avisoNegocio) {
-          mostrarToast(avisoNegocio);
-          return true;
-        }
-        return false;
+        if (avisoNegocio) mostrarToast(avisoNegocio);
+        // Descarta evento inválido (400/422) para não travar a fila em loop
+        return error.code === "PGRST202" || Number(error.status) >= 400;
       }
 
       if (data && data.ok === false) {
-        return false;
+        if (data.erro === "assinatura_bloqueada") {
+          mostrarToast("Assinatura do estabelecimento bloqueada ou vencida.");
+        }
+        return true;
       }
       return true;
     }
@@ -999,8 +1023,7 @@ async function carregarDadosLojaDoSupabase(lojaId) {
         .from("funcionarios_loja")
         .select("id, nome, cargo, codigo, ativo")
         .eq("loja_id", idLimpo)
-        .eq("ativo", true)
-        .order("criado_em", { ascending: true });
+        .eq("ativo", true);
 
       if (Array.isArray(funcsDb)) {
         l.funcionarios = funcsDb.map((f) => ({
@@ -1059,7 +1082,6 @@ async function carregarDadosLojaDoSupabase(lojaId) {
     }
 
     salvarCacheOffline();
-    assinarRealtimeLoja(idLimpo);
     renderTudo();
     atualizarStatusNuvem("Sincronizado");
     return true;
@@ -1243,7 +1265,7 @@ function enviarPedidoCliente() {
     idEvento,
     lojaId: db.idEstabelecimento,
     mesa,
-    itens: itensEnviados.map((it) => ({ id: it.id, qtd: it.qtd }))
+    itens: itensEnviados.map((it) => ({ id: it.id, nome: it.nome, qtd: it.qtd }))
   });
   mostrarToast(`Pedido enviado para a ${mesa}.`);
 }
@@ -1577,7 +1599,7 @@ async function criarNovoEstabelecimento() {
   emailEl.value = "";
 
   db.idEstabelecimento = id;
-  await verificarSessaoEAdminMaster();
+  await verificarSessaoEAdminMaster(true);
   await carregarEstabelecimentosMasterSupabase();
   await carregarDadosLojaDoSupabase(id);
   mostrarToast(`Estabelecimento "${nome}" cadastrado no Supabase.`);
@@ -2415,12 +2437,14 @@ async function iniciarApp() {
   }
 
   if (sb) {
-    sb.auth.onAuthStateChange(async () => {
-      await verificarSessaoEAdminMaster();
+    sb.auth.onAuthStateChange(async (event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        await verificarSessaoEAdminMaster(true);
+      }
     });
   }
 
-  await verificarSessaoEAdminMaster();
+  await verificarSessaoEAdminMaster(true);
   await carregarDadosLojaDoSupabase(db.idEstabelecimento);
   await processarFilaSincronizacao();
   assinarRealtimeLoja(db.idEstabelecimento);
