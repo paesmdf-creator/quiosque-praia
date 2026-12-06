@@ -1,4 +1,4 @@
-const CACHE_NAME = "quiosque-pwa-supabase-v15";
+const CACHE_NAME = "quiosque-pwa-supabase-v16";
 const CORE_ASSETS = [
   "./",
   "./index.html",
