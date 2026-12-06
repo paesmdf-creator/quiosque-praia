@@ -5,7 +5,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_q2ZR47lLDti-QxcCLsfCtw_guDx1Bsy
 
 const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const STORAGE_KEY = "quiosque_pwa_cache_v15";
+const STORAGE_KEY = "quiosque_pwa_cache_v16";
 const LOJA_DEMO_ID = "quiosque-beira-mar";
 const TOLERANCIA_ASSINATURA_DIAS = 5;
 const MESAS_BASE_PLANO = 100;
@@ -287,7 +287,7 @@ function criarLojaPadrao(id = LOJA_DEMO_ID, nome = "Quiosque Beira Mar (Demo)") 
 
 function carregarDbInicial() {
   try {
-    ["quiosque_pwa_db_v12", "quiosque_pwa_db_v13", "quiosque_pwa_cache_v14"].forEach((k) =>
+    ["quiosque_pwa_db_v12", "quiosque_pwa_db_v13", "quiosque_pwa_cache_v14", "quiosque_pwa_cache_v15"].forEach((k) =>
       localStorage.removeItem(k)
     );
   } catch {}
@@ -344,6 +344,21 @@ let canalRealtimeLoja = null;
 let realtimeLojaAssinada = "";
 let verificandoSessaoPromise = null;
 let ultimoUserIdChecado = null;
+let audioCtxGlobal = null;
+
+function desbloquearAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioCtxGlobal) audioCtxGlobal = new AudioCtx();
+    if (audioCtxGlobal.state === "suspended") {
+      audioCtxGlobal.resume().catch(() => {});
+    }
+    return audioCtxGlobal;
+  } catch {
+    return null;
+  }
+}
 
 function loja(idAlvo = null) {
   const id = sanitizarIdLoja(idAlvo || db.idEstabelecimento) || LOJA_DEMO_ID;
@@ -540,6 +555,7 @@ function fecharModalLogin() {
 }
 
 async function realizarLoginOperador() {
+  desbloquearAudio();
   const email = (document.getElementById("input-login-email").value || "").trim();
   const password = document.getElementById("input-login-senha").value || "";
   if (!email || !password) {
@@ -577,64 +593,94 @@ async function encerrarSessaoOperador() {
   mostrarToast("Sessão encerrada.");
 }
 
-async function exigirSessaoOperacional(callback) {
-  const status = await verificarSessaoEAdminMaster(true);
-  if (status.autenticado) {
+async function selecionarModoPainel(modo) {
+  desbloquearAudio();
+
+  if (modo === "cliente") {
+    db.modoPainel = "cliente";
+    renderTudo();
+    return;
+  }
+
+  if (db.usuarioAutenticadoId) {
+    if (modo === "admin") {
+      if (!db.adminMasterAutorizado) {
+        mostrarToast("Acesso restrito ao perfil ADM Master.");
+        return;
+      }
+      db.modoPainel = "admin";
+      renderTudo();
+      carregarEstabelecimentosMasterSupabase();
+      return;
+    }
+
     if (!usuarioTemAcessoLoja(db.idEstabelecimento)) {
       mostrarToast("Conta sem vínculo ativo com este estabelecimento.");
       return;
     }
-    callback(status);
+
+    db.modoPainel = modo;
+    renderTudo();
+    carregarDadosLojaDoSupabase(db.idEstabelecimento);
     return;
   }
-  abrirModalLogin((novoStatus) => {
-    if (novoStatus.autenticado) {
-      if (!usuarioTemAcessoLoja(db.idEstabelecimento)) {
+
+  const status = await verificarSessaoEAdminMaster(true);
+  if (!status.autenticado) {
+    abrirModalLogin((novoStatus) => {
+      if (!novoStatus.autenticado) return;
+      if (modo === "admin" && !novoStatus.isAdminMaster) {
+        mostrarToast("Acesso restrito ao perfil ADM Master.");
+        return;
+      }
+      if (modo !== "admin" && !usuarioTemAcessoLoja(db.idEstabelecimento)) {
         mostrarToast("Conta sem vínculo ativo com este estabelecimento.");
         return;
       }
-      callback(novoStatus);
-    }
-  });
-}
-
-async function exigirAdminMaster(callback) {
-  const status = await verificarSessaoEAdminMaster(true);
-  if (status.autenticado && status.isAdminMaster) {
-    callback();
-    return;
-  }
-  if (!status.autenticado) {
-    abrirModalLogin((novoStatus) => {
-      if (novoStatus.autenticado && novoStatus.isAdminMaster) {
-        callback();
-      } else {
-        mostrarToast("Acesso restrito ao perfil ADM Master.");
-      }
+      db.modoPainel = modo;
+      renderTudo();
+      if (modo === "admin") carregarEstabelecimentosMasterSupabase();
+      else carregarDadosLojaDoSupabase(db.idEstabelecimento);
     });
     return;
   }
-  mostrarToast("Sua conta não possui permissão de ADM Master.");
+
+  if (modo === "admin" && !status.isAdminMaster) {
+    mostrarToast("Acesso restrito ao perfil ADM Master.");
+    return;
+  }
+  if (modo !== "admin" && !usuarioTemAcessoLoja(db.idEstabelecimento)) {
+    mostrarToast("Conta sem vínculo ativo com este estabelecimento.");
+    return;
+  }
+
+  db.modoPainel = modo;
+  renderTudo();
+  if (modo === "admin") carregarEstabelecimentosMasterSupabase();
+  else carregarDadosLojaDoSupabase(db.idEstabelecimento);
 }
 
 function tocarAlertaSonoro(intensidade = "normal") {
   const l = loja();
   if (l.somAlertaAtivo === false) return;
+  const ctx = desbloquearAudio();
+  if (!ctx) return;
+
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const mult = intensidade === "maximo" ? 0.35 : intensidade === "alto" ? 0.22 : 0.12;
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(intensidade === "maximo" ? 920 : 760, ctx.currentTime);
-    gain.gain.setValueAtTime(mult, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.36);
+    const agora = ctx.currentTime;
+    const mult = intensidade === "maximo" ? 0.5 : intensidade === "alto" ? 0.32 : 0.18;
+    [0, 0.18].forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(idx === 0 ? 780 : 980, agora + offset);
+      gain.gain.setValueAtTime(mult, agora + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, agora + offset + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(agora + offset);
+      osc.stop(agora + offset + 0.17);
+    });
   } catch {}
 }
 
@@ -1062,8 +1108,8 @@ function assinarRealtimeLoja(lojaId) {
       "postgres_changes",
       { event: "*", schema: "public", table: "comandas_itens", filter: `loja_id=eq.${idLimpo}` },
       async (payload) => {
-        if (payload.eventType === "INSERT" && payload.new?.responsavel === "Cliente") {
-          const mesaPedido = formatarMesa(payload.new.mesa);
+        if (payload.eventType === "INSERT") {
+          const mesaPedido = formatarMesa(payload.new?.mesa || db.mesaAtiva);
           const banner = document.getElementById("banner-novo-pedido-quiosque");
           document.getElementById("texto-novo-pedido-quiosque").textContent = `Novo pedido na ${mesaPedido}!`;
           if (banner) banner.classList.remove("painel-oculto");
@@ -1095,27 +1141,6 @@ function definirMesa(mesa) {
   renderTudo();
 }
 
-function selecionarModoPainel(modo) {
-  if (modo === "admin") {
-    exigirAdminMaster(() => {
-      db.modoPainel = "admin";
-      carregarEstabelecimentosMasterSupabase();
-      renderTudo();
-    });
-    return;
-  }
-  if (modo === "quiosque" || modo === "cozinha") {
-    exigirSessaoOperacional(async () => {
-      db.modoPainel = modo;
-      await carregarDadosLojaDoSupabase(db.idEstabelecimento);
-      renderTudo();
-    });
-    return;
-  }
-  db.modoPainel = "cliente";
-  renderTudo();
-}
-
 function atualizarStatusCozinha(mesa, idx, novoStatus) {
   const l = loja();
   const lista = l.comandas[mesa];
@@ -1133,6 +1158,7 @@ function atualizarStatusCozinha(mesa, idx, novoStatus) {
 }
 
 function adicionarAoCarrinho(itemId) {
+  desbloquearAudio();
   const item = loja().cardapio.find((x) => String(x.id) === String(itemId));
   if (!item) return;
   const existente = carrinhoCliente.find((x) => String(x.id) === String(item.id));
@@ -1158,6 +1184,7 @@ function removerDoCarrinho(idx) {
 }
 
 function enviarPedidoCliente() {
+  desbloquearAudio();
   if (!carrinhoCliente.length) {
     mostrarToast("Adicione pelo menos um item ao pedido.");
     return;
@@ -1544,6 +1571,73 @@ async function criarNovoEstabelecimento() {
   mostrarToast(`Estabelecimento "${nome}" cadastrado no Supabase.`);
 }
 
+async function selecionarModoPainel(modo) {
+  desbloquearAudio();
+
+  if (modo === "cliente") {
+    db.modoPainel = "cliente";
+    renderTudo();
+    return;
+  }
+
+  if (db.usuarioAutenticadoId) {
+    if (modo === "admin") {
+      if (!db.adminMasterAutorizado) {
+        mostrarToast("Acesso restrito ao perfil ADM Master.");
+        return;
+      }
+      db.modoPainel = "admin";
+      renderTudo();
+      carregarEstabelecimentosMasterSupabase();
+      return;
+    }
+
+    if (!usuarioTemAcessoLoja(db.idEstabelecimento)) {
+      mostrarToast("Conta sem vínculo ativo com este estabelecimento.");
+      return;
+    }
+
+    db.modoPainel = modo;
+    renderTudo();
+    carregarDadosLojaDoSupabase(db.idEstabelecimento);
+    return;
+  }
+
+  const status = await verificarSessaoEAdminMaster(true);
+  if (!status.autenticado) {
+    abrirModalLogin((novoStatus) => {
+      if (!novoStatus.autenticado) return;
+      if (modo === "admin" && !novoStatus.isAdminMaster) {
+        mostrarToast("Acesso restrito ao perfil ADM Master.");
+        return;
+      }
+      if (modo !== "admin" && !usuarioTemAcessoLoja(db.idEstabelecimento)) {
+        mostrarToast("Conta sem vínculo ativo com este estabelecimento.");
+        return;
+      }
+      db.modoPainel = modo;
+      renderTudo();
+      if (modo === "admin") carregarEstabelecimentosMasterSupabase();
+      else carregarDadosLojaDoSupabase(db.idEstabelecimento);
+    });
+    return;
+  }
+
+  if (modo === "admin" && !status.isAdminMaster) {
+    mostrarToast("Acesso restrito ao perfil ADM Master.");
+    return;
+  }
+  if (modo !== "admin" && !usuarioTemAcessoLoja(db.idEstabelecimento)) {
+    mostrarToast("Conta sem vínculo ativo com este estabelecimento.");
+    return;
+  }
+
+  db.modoPainel = modo;
+  renderTudo();
+  if (modo === "admin") carregarEstabelecimentosMasterSupabase();
+  else carregarDadosLojaDoSupabase(db.idEstabelecimento);
+}
+
 function montarUrlQrMesa(mesa) {
   const url = new URL(window.location.href);
   url.searchParams.set("loja", db.idEstabelecimento);
@@ -1776,6 +1870,8 @@ function renderTudo() {
   document.getElementById("label-mesa-cardapio").textContent = mesaAtual;
   document.getElementById("label-qr-cardapio-mesa").textContent = mesaAtual;
   document.getElementById("label-mesa-quiosque").textContent = mesaAtual;
+  const labelMesaComandaQuiosque = document.getElementById("label-mesa-comanda-quiosque");
+  if (labelMesaComandaQuiosque) labelMesaComandaQuiosque.textContent = mesaAtual;
   document.getElementById("label-qr-mesa").textContent = mesaAtual;
 
   const bannerBloq = document.getElementById("banner-servico-bloqueado");
@@ -1865,7 +1961,7 @@ function renderTudo() {
 
     const itensMesa = (l.comandas[nomeMesa] || []).filter((x) => x.status !== "cancelado");
     const ultimaRef = l.ultimaAtividadeMesa[nomeMesa] || (itensMesa[0]?.criadoEm) || agora;
-    const minsSemConsumo = Math.floor((agora - ultimaRef) / 60000);
+    const minsSemConsumo = Math.max(0, Math.floor((agora - ultimaRef) / 60000));
 
     let corClasse = "mesa-cor-verde";
     let statusTxt = "Vaga";
@@ -1878,8 +1974,8 @@ function renderTudo() {
         tempoTxt = `${minsSemConsumo}m`;
       } else if (minsSemConsumo <= 30) {
         corClasse = "mesa-cor-amarelo";
-        statusTxt = "Recente";
-        tempoTxt = `${Math.max(1, minsSemConsumo)}m`;
+        statusTxt = "Pedido";
+        tempoTxt = `${itensMesa.length} it`;
       } else {
         corClasse = "mesa-cor-laranja";
         statusTxt = "Ativa";
@@ -2089,6 +2185,7 @@ function registrarAtividadeUsuario() {
 
 function bindEventos() {
   document.addEventListener("click", (e) => {
+    desbloquearAudio();
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
     const acao = btn.getAttribute("data-action");
@@ -2302,12 +2399,14 @@ function bindEventos() {
   });
 
   const alternarSom = () => {
+    desbloquearAudio();
     const l = loja();
     l.somAlertaAtivo = l.somAlertaAtivo === false ? true : false;
     const rotulo = `Som: ${l.somAlertaAtivo ? "Ligado" : "Desligado"}`;
     document.getElementById("btn-toggle-som-alerta").textContent = rotulo;
     document.getElementById("btn-som-quiosque-painel").textContent = rotulo;
     salvarCacheOffline();
+    if (l.somAlertaAtivo) tocarAlertaSonoro(l.intensidadeSom || "normal");
   };
   document.getElementById("btn-toggle-som-alerta").addEventListener("click", alternarSom);
   document.getElementById("btn-som-quiosque-painel").addEventListener("click", alternarSom);
@@ -2386,6 +2485,12 @@ async function iniciarApp() {
   await processarFilaSincronizacao();
   assinarRealtimeLoja(db.idEstabelecimento);
   registrarAtividadeUsuario();
+
+  setInterval(() => {
+    if (navigator.onLine && (db.modoPainel === "quiosque" || db.modoPainel === "cozinha")) {
+      carregarDadosLojaDoSupabase(db.idEstabelecimento);
+    }
+  }, 15000);
 }
 
 iniciarApp();
