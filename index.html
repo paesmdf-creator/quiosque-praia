@@ -79,6 +79,7 @@
     </div>
 
     <main class="container-principal">
+      <!-- VISÃO DO CLIENTE -->
       <section id="visao-cliente" class="painel-ativo">
         <div id="box-escolha-mesa-sem-qr" class="cartao-bloco painel-oculto">
           <h2>Confirmar Mesa de Atendimento</h2>
@@ -161,6 +162,7 @@
         </div>
       </section>
 
+      <!-- VISÃO EXCLUSIVA DA COZINHA -->
       <section id="visao-cozinha" class="painel-oculto">
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -195,6 +197,7 @@
         </div>
       </section>
 
+      <!-- PAINEL DO QUIOSQUE -->
       <section id="visao-quiosque" class="painel-oculto">
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -506,13 +509,35 @@
         </div>
       </section>
 
+      <!-- PAINEL ADM MASTER -->
       <section id="visao-admin-geral" class="painel-oculto oculto-adm" data-admin-only>
         <div class="cartao-bloco">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 0;">Painel ADM Master (Inclusão e Gestão de Estabelecimentos)</h2>
+            <div>
+              <h2 style="margin: 0;">Painel ADM Master (Assinaturas, Planos e Conta Demo)</h2>
+              <p class="dica-transparencia" style="margin: 2px 0 0;">
+                Conta Demo integrada: <strong>quiosque-beira-mar</strong> • Tolerância automática de 5 dias após o vencimento.
+              </p>
+            </div>
             <div class="form-linha">
+              <button type="button" id="btn-abrir-conta-demo" class="btn btn-sm btn-destaque">Abrir Conta Demo</button>
               <button type="button" id="btn-sair-sessao-supabase" class="btn btn-sm btn-perigo">Encerrar Sessão</button>
               <button type="button" id="btn-sair-admin-geral" class="btn btn-sm">Voltar ao Quiosque</button>
+            </div>
+          </div>
+
+          <div class="lista-planos-detalhe" style="margin-top: 12px;">
+            <div class="card-plano-desc">
+              <strong>Plano 1 • Essencial (Até 50 mesas)</strong>
+              <p>R$ 149,90/mês • 7 acessos • Excedente opcional: R$ 2,50/mesa ou 10 por R$ 20,00.</p>
+            </div>
+            <div class="card-plano-desc">
+              <strong>Plano 2 • Profissional (Até 100 mesas)</strong>
+              <p>R$ 249,90/mês • 12 acessos • Excedente opcional: R$ 2,50/mesa ou 10 por R$ 20,00.</p>
+            </div>
+            <div class="card-plano-desc">
+              <strong>Plano 3 • Rede / Multi-Quiosque</strong>
+              <p>R$ 399,90/mês (base até 2 unidades) • Mesas excedentes opcionais por unidade.</p>
             </div>
           </div>
 
@@ -533,11 +558,13 @@
               <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Status da assinatura</label>
               <select id="select-status-assinatura" class="btn-cheio">
                 <option value="ativo">Ativo (liberado)</option>
+                <option value="cortesia">Cortesia / Demo</option>
+                <option value="pendente">Pendente (em tolerância)</option>
                 <option value="bloqueado">Bloqueado / Suspenso</option>
               </select>
             </div>
             <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Mesas extras liberadas (+)</label>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Mesas extras opcionais (+)</label>
               <input type="number" id="input-mesas-extras-admin" min="0" max="100" value="0" class="btn-cheio" />
             </div>
             <div>
@@ -545,27 +572,37 @@
               <input type="number" id="input-valor-mesa-extra-admin" step="0.01" min="0" value="2.50" class="btn-cheio" />
             </div>
             <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Próxima renovação (tolerância 5 dias)</label>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Prazo / Próxima renovação</label>
               <input type="date" id="input-data-renovacao" class="btn-cheio" />
             </div>
           </div>
 
           <div class="form-linha" style="margin-bottom: 12px;">
+            <button type="button" id="btn-renovar-30d" class="btn btn-sm">+30 dias</button>
+            <button type="button" id="btn-renovar-6m" class="btn btn-sm">+6 meses</button>
+            <button type="button" id="btn-renovar-1a" class="btn btn-sm">+1 ano</button>
             <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;">
               <input type="checkbox" id="check-liberar-acrescimo-mesas-admin" checked />
-              Permitir uso/cobrança de mesas extras neste estabelecimento (pacote de 10 mesas = R$ 20,00)
+              Permitir mesas extras opcionais (10 mesas = R$ 20,00 ou R$ 2,50/mesa)
             </label>
-            <button type="button" id="btn-salvar-assinatura" class="btn btn-principal">Salvar Assinatura e Mesas Extras</button>
+            <button type="button" id="btn-salvar-assinatura" class="btn btn-principal">Salvar Assinatura e Prazo</button>
           </div>
 
           <div id="resumo-cobranca-mesas-admin" class="card-resumo" style="margin-bottom: 14px;"></div>
 
-          <h3>Cadastrar Novo Quiosque / Estabelecimento (ADM Master)</h3>
+          <h3>Cadastrar Novo Quiosque / Estabelecimento Direto no App</h3>
           <div class="form-grid">
             <input type="text" id="input-novo-estab-id" placeholder="ID / loja_id (ex.: quiosque-sol)" />
             <input type="text" id="input-novo-estab-nome" placeholder="Nome (ex.: Quiosque Sol)" />
-            <input type="number" id="input-novo-estab-mesas" min="1" max="200" value="100" placeholder="Mesas (100)" />
-            <button type="button" id="btn-criar-estabelecimento" class="btn btn-destaque">Criar Estabelecimento</button>
+            <select id="select-novo-estab-plano">
+              <option value="Essencial">Essencial (até 50 mesas • R$ 149,90)</option>
+              <option value="Profissional" selected>Profissional (até 100 mesas • R$ 249,90)</option>
+              <option value="Rede / Multi-Quiosque">Rede / Multi-Quiosque (R$ 399,90)</option>
+            </select>
+            <input type="number" id="input-novo-estab-extras" min="0" max="100" value="0" placeholder="Mesas extras (+)" />
+            <input type="date" id="input-novo-estab-renovacao" />
+            <input type="email" id="input-novo-estab-titular-email" placeholder="E-mail do titular (opcional)" />
+            <button type="button" id="btn-criar-estabelecimento" class="btn btn-destaque">Cadastrar Estabelecimento</button>
           </div>
         </div>
       </section>
