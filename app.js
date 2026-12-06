@@ -162,12 +162,35 @@ function normalizarNumeroMesa(val) {
 
 function formatarMesa(val) {
   const n = normalizarNumeroMesa(val);
-  return `Mesa ${String(n).padStart(2, "0")}`; }  function formatarMoeda(v) { return Number(v \vert{}\vert{} 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }  function formatarDataISO(dateObj) { const d = dateObj instanceof Date ? dateObj : new Date(dateObj); if (Number.isNaN(d.getTime())) return ""; const ano = d.getFullYear(); const mes = String(d.getMonth() + 1).padStart(2, "0"); const dia = String(d.getDate()).padStart(2, "0"); return `${ano}-${mes}-${dia}`;
+  return `Mesa ${String(n).padStart(2, "0")}`;
+}
+
+function formatarMoeda(v) {
+  return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function formatarDataISO(dateObj) {
+  const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+  if (Number.isNaN(d.getTime())) return "";
+  const ano = d.getFullYear();
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
 }
 
 function somarDiasOuMesesISO(dataBaseISO, { dias = 0, meses = 0 } = {}) {
   const base = dataBaseISO && /^\d{4}-\d{2}-\d{2}$/.test(dataBaseISO)
-    ? new Date(`${dataBaseISO}T00:00:00`) : new Date(); const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const inicio = base < hoje ? hoje : base; const alvo = new Date(inicio.getFullYear(), inicio.getMonth() + meses, inicio.getDate() + dias); return formatarDataISO(alvo); }  function gerarIdEvento(prefixo = "evt") { return `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    ? new Date(`${dataBaseISO}T00:00:00`)
+    : new Date();
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const inicio = base < hoje ? hoje : base;
+  const alvo = new Date(inicio.getFullYear(), inicio.getMonth() + meses, inicio.getDate() + dias);
+  return formatarDataISO(alvo);
+}
+
+function gerarIdEvento(prefixo = "evt") {
+  return `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function mostrarToast(msg) {
@@ -181,7 +204,27 @@ function mostrarToast(msg) {
 
 function atualizarStatusNuvem(texto) {
   const el = document.getElementById("texto-nuvem-status");
-  if (el) el.textContent = `Nuvem: ${texto}`; }  function avaliarAssinatura(statusAssinatura, dataRenovacao) { const statusNorm = String(statusAssinatura \vert{}\vert{} "ativo").toLowerCase(); if (["bloqueado", "suspenso", "cancelado", "inativo", "vencido"].includes(statusNorm)) { return { permitida: false, emTolerancia: false, diasAtraso: 0, mensagem: "Serviço temporariamente bloqueado/suspenso por pendência de pagamento do ciclo mensal." }; }  if (!dataRenovacao \vert{}\vert{} !/^\d{4}-\d{2}-\d{2}$/.test(dataRenovacao)) { return { permitida: true, emTolerancia: false, diasAtraso: 0, mensagem: "" }; }  const hoje = new Date(); hoje.setHours(0, 0, 0, 0); const venc = new Date(`${dataRenovacao}T00:00:00`);
+  if (el) el.textContent = `Nuvem: ${texto}`;
+}
+
+function avaliarAssinatura(statusAssinatura, dataRenovacao) {
+  const statusNorm = String(statusAssinatura || "ativo").toLowerCase();
+  if (["bloqueado", "suspenso", "cancelado", "inativo", "vencido"].includes(statusNorm)) {
+    return {
+      permitida: false,
+      emTolerancia: false,
+      diasAtraso: 0,
+      mensagem: "Serviço temporariamente bloqueado/suspenso por pendência de pagamento do ciclo mensal."
+    };
+  }
+
+  if (!dataRenovacao || !/^\d{4}-\d{2}-\d{2}$/.test(dataRenovacao)) {
+    return { permitida: true, emTolerancia: false, diasAtraso: 0, mensagem: "" };
+  }
+
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const venc = new Date(`${dataRenovacao}T00:00:00`);
   const diffDias = Math.floor((hoje - venc) / (1000 * 60 * 60 * 24));
 
   if (diffDias <= 0) {
@@ -821,7 +864,70 @@ async function processarFilaSincronizacao() {
   }
   db.filaEventos = restantes;
   salvarCacheOffline();
-  atualizarStatusNuvem(restantes.length ? `${restantes.length} pendente(s)` : "Sincronizado"); }  function aplicarDadosEstabelecimentoNaLoja(row) { const idLimpo = sanitizarIdLoja(row?.id); if (!idLimpo) return; const alvo = loja(idLimpo); if (row.nome) alvo.nomeEstabelecimento = row.nome; if (row.subtitulo) alvo.subtitulo = row.subtitulo; if (row.plano && PLANOS_TABELA[row.plano]) alvo.plano = row.plano; if (row.status_assinatura) alvo.statusAssinatura = row.status_assinatura; const renov = row.data_renovacao \vert{}\vert{} row.data_vencimento \vert{}\vert{} ""; alvo.dataRenovacao = renov ? String(renov).slice(0, 10) : ""; if (typeof row.eh_demo === "boolean") alvo.ehDemo = row.eh_demo; if (typeof row.qtd_mesas === "number" && row.qtd_mesas > 0) alvo.qtdMesas = row.qtd_mesas; if (typeof row.mesas_extras === "number") alvo.mesasExtras = row.mesas_extras; if (typeof row.valor_mesa_extra === "number") alvo.valorMesaExtra = Number(row.valor_mesa_extra); if (typeof row.acrescimo_mesas_liberado === "boolean") alvo.acrescimoMesasLiberado = row.acrescimo_mesas_liberado; }  async function carregarEstabelecimentosMasterSupabase() { if (!navigator.onLine \vert{}\vert{} !db.adminMasterAutorizado) return; try { const { data, error } = await sb .from("estabelecimentos") .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_vencimento, data_renovacao, eh_demo") .order("nome", { ascending: true });  if (error \vert{}\vert{} !Array.isArray(data)) return; data.forEach((row) => aplicarDadosEstabelecimentoNaLoja(row)); salvarCacheOffline(); renderTudo(); } catch {} }  async function carregarDadosLojaDoSupabase(lojaId) { const idLimpo = sanitizarIdLoja(lojaId); if (!idLimpo \vert{}\vert{} !navigator.onLine) return false;  try { const { data: estab } = await sb .from("estabelecimentos") .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_vencimento, data_renovacao, eh_demo") .eq("id", idLimpo) .maybeSingle();  const l = loja(idLimpo); if (estab) { aplicarDadosEstabelecimentoNaLoja(estab); }  const { data: itensCardapio } = await sb .from("cardapio") .select("id, nome, categoria_nome, preco, vai_para_cozinha, ativo") .eq("loja_id", idLimpo) .eq("ativo", true);  if (Array.isArray(itensCardapio) && itensCardapio.length) { const anterioresPorId = new Map((l.cardapio \vert{}\vert{} []).map((x) => [String(x.id), x])); l.cardapio = itensCardapio.map((it, idx) => { const anterior = anterioresPorId.get(String(it.id)); const catNome = it.categoria_nome \vert{}\vert{} "Geral"; return { id: it.id \vert{}\vert{} `sb-${idx}`,
+  atualizarStatusNuvem(restantes.length ? `${restantes.length} pendente(s)` : "Sincronizado");
+}
+
+function aplicarDadosEstabelecimentoNaLoja(row) {
+  const idLimpo = sanitizarIdLoja(row?.id);
+  if (!idLimpo) return;
+  const alvo = loja(idLimpo);
+  if (row.nome) alvo.nomeEstabelecimento = row.nome;
+  if (row.subtitulo) alvo.subtitulo = row.subtitulo;
+  if (row.plano && PLANOS_TABELA[row.plano]) alvo.plano = row.plano;
+  if (row.status_assinatura) alvo.statusAssinatura = row.status_assinatura;
+  const renov = row.data_renovacao || row.data_vencimento || "";
+  alvo.dataRenovacao = renov ? String(renov).slice(0, 10) : "";
+  if (typeof row.eh_demo === "boolean") alvo.ehDemo = row.eh_demo;
+  if (typeof row.qtd_mesas === "number" && row.qtd_mesas > 0) alvo.qtdMesas = row.qtd_mesas;
+  if (typeof row.mesas_extras === "number") alvo.mesasExtras = row.mesas_extras;
+  if (typeof row.valor_mesa_extra === "number") alvo.valorMesaExtra = Number(row.valor_mesa_extra);
+  if (typeof row.acrescimo_mesas_liberado === "boolean") alvo.acrescimoMesasLiberado = row.acrescimo_mesas_liberado;
+}
+
+async function carregarEstabelecimentosMasterSupabase() {
+  if (!navigator.onLine || !db.adminMasterAutorizado) return;
+  try {
+    const { data, error } = await sb
+      .from("estabelecimentos")
+      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_vencimento, data_renovacao, eh_demo")
+      .order("nome", { ascending: true });
+
+    if (error || !Array.isArray(data)) return;
+    data.forEach((row) => aplicarDadosEstabelecimentoNaLoja(row));
+    salvarCacheOffline();
+    renderTudo();
+  } catch {}
+}
+
+async function carregarDadosLojaDoSupabase(lojaId) {
+  const idLimpo = sanitizarIdLoja(lojaId);
+  if (!idLimpo || !navigator.onLine) return false;
+
+  try {
+    const { data: estab } = await sb
+      .from("estabelecimentos")
+      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_vencimento, data_renovacao, eh_demo")
+      .eq("id", idLimpo)
+      .maybeSingle();
+
+    const l = loja(idLimpo);
+    if (estab) {
+      aplicarDadosEstabelecimentoNaLoja(estab);
+    }
+
+    const { data: itensCardapio } = await sb
+      .from("cardapio")
+      .select("id, nome, categoria_nome, preco, vai_para_cozinha, ativo")
+      .eq("loja_id", idLimpo)
+      .eq("ativo", true);
+
+    if (Array.isArray(itensCardapio) && itensCardapio.length) {
+      const anterioresPorId = new Map((l.cardapio || []).map((x) => [String(x.id), x]));
+      l.cardapio = itensCardapio.map((it, idx) => {
+        const anterior = anterioresPorId.get(String(it.id));
+        const catNome = it.categoria_nome || "Geral";
+        return {
+          id: it.id || `sb-${idx}`,
           nome: it.nome,
           categoria: catNome,
           preco: Number(it.preco || 0),
@@ -951,7 +1057,10 @@ function assinarRealtimeLoja(lojaId) {
 
   realtimeLojaAssinada = idLimpo;
   canalRealtimeLoja = sb
-    .channel(`quiosque-realtime-${idLimpo}`) .on( "postgres_changes", { event: "*", schema: "public", table: "comandas_itens", filter: `loja_id=eq.${idLimpo}` },
+    .channel(`quiosque-realtime-${idLimpo}`)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "comandas_itens", filter: `loja_id=eq.${idLimpo}` },
       async (payload) => {
         if (payload.eventType === "INSERT" && payload.new?.responsavel === "Cliente") {
           const mesaPedido = formatarMesa(payload.new.mesa);
@@ -965,7 +1074,12 @@ function assinarRealtimeLoja(lojaId) {
     )
     .on(
       "postgres_changes",
-      { event: "*", schema: "public", table: "cardapio", filter: `loja_id=eq.${idLimpo}` }, async () => carregarDadosLojaDoSupabase(idLimpo) ) .on( "postgres_changes", { event: "*", schema: "public", table: "estabelecimentos", filter: `id=eq.${idLimpo}` },
+      { event: "*", schema: "public", table: "cardapio", filter: `loja_id=eq.${idLimpo}` },
+      async () => carregarDadosLojaDoSupabase(idLimpo)
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "estabelecimentos", filter: `id=eq.${idLimpo}` },
       async () => carregarDadosLojaDoSupabase(idLimpo)
     )
     .subscribe();
@@ -1015,7 +1129,27 @@ function atualizarStatusCozinha(mesa, idx, novoStatus) {
     itemIdDb: alvo.idDb || null,
     novoStatusCozinha: novoStatus
   });
-  mostrarToast(`Pedido da ${mesa} marcado como ${novoStatus === "pronto" ? "Pronto" : "Em preparo"}.`); }  function adicionarAoCarrinho(itemId) { const item = loja().cardapio.find((x) => String(x.id) === String(itemId)); if (!item) return; const existente = carrinhoCliente.find((x) => String(x.id) === String(item.id)); if (existente) { existente.qtd += 1; } else { carrinhoCliente.push({ id: item.id, nome: item.nome, categoria: item.categoria, preco: Number(item.preco), qtd: 1, vaiParaCozinha: itemVaiParaCozinha(loja(), item) }); } renderCarrinhoCliente(); mostrarToast(`${item.nome} adicionado ao pedido.`);
+  mostrarToast(`Pedido da ${mesa} marcado como ${novoStatus === "pronto" ? "Pronto" : "Em preparo"}.`);
+}
+
+function adicionarAoCarrinho(itemId) {
+  const item = loja().cardapio.find((x) => String(x.id) === String(itemId));
+  if (!item) return;
+  const existente = carrinhoCliente.find((x) => String(x.id) === String(item.id));
+  if (existente) {
+    existente.qtd += 1;
+  } else {
+    carrinhoCliente.push({
+      id: item.id,
+      nome: item.nome,
+      categoria: item.categoria,
+      preco: Number(item.preco),
+      qtd: 1,
+      vaiParaCozinha: itemVaiParaCozinha(loja(), item)
+    });
+  }
+  renderCarrinhoCliente();
+  mostrarToast(`${item.nome} adicionado ao pedido.`);
 }
 
 function removerDoCarrinho(idx) {
@@ -1107,12 +1241,37 @@ function lancarItemManualComanda() {
 
   const idEvento = gerarIdEvento("lanc_item");
   salvar("lancamento_item_comanda", { idEvento, lojaId: db.idEstabelecimento, mesa, item: novoItem });
-  mostrarToast(`${qtd}x${item.nome} lançado na ${mesa}.`); }  function alternarCancelamentoItem(mesa, idx) { const l = loja(); const lista = l.comandas[mesa]; if (!lista \vert{}\vert{} !lista[idx]) return; const alvo = lista[idx]; const novoStatus = alvo.status === "cancelado" ? "ativo" : "cancelado"; alvo.status = novoStatus; l.ultimaAtividadeMesa[mesa] = Date.now(); salvar("toggle_cancelamento_item", { lojaId: db.idEstabelecimento, mesa, itemIdDb: alvo.idDb \vert{}\vert{} null, novoStatus }); }  function fecharComandaMesa() { const l = loja(); const mesa = formatarMesa(db.mesaAtiva); const todosItensMesa = l.comandas[mesa] \vert{}\vert{} []; const itensAtivos = todosItensMesa.filter((x) => x.status !== "cancelado"); if (!itensAtivos.length) { mostrarToast(`A ${mesa} não possui itens ativos para fechar.`);
+  mostrarToast(`${qtd}x ${item.nome} lançado na ${mesa}.`);
+}
+
+function alternarCancelamentoItem(mesa, idx) {
+  const l = loja();
+  const lista = l.comandas[mesa];
+  if (!lista || !lista[idx]) return;
+  const alvo = lista[idx];
+  const novoStatus = alvo.status === "cancelado" ? "ativo" : "cancelado";
+  alvo.status = novoStatus;
+  l.ultimaAtividadeMesa[mesa] = Date.now();
+  salvar("toggle_cancelamento_item", {
+    lojaId: db.idEstabelecimento,
+    mesa,
+    itemIdDb: alvo.idDb || null,
+    novoStatus
+  });
+}
+
+function fecharComandaMesa() {
+  const l = loja();
+  const mesa = formatarMesa(db.mesaAtiva);
+  const todosItensMesa = l.comandas[mesa] || [];
+  const itensAtivos = todosItensMesa.filter((x) => x.status !== "cancelado");
+  if (!itensAtivos.length) {
+    mostrarToast(`A ${mesa} não possui itens ativos para fechar.`);
     return;
   }
 
   const total = itensAtivos.reduce((acc, it) => acc + Number(it.preco || 0) * Number(it.qtd || 1), 0);
-  const resumoItens = itensAtivos.map((it) => `${it.qtd}x${it.nome}`).join(", ");
+  const resumoItens = itensAtivos.map((it) => `${it.qtd}x ${it.nome}`).join(", ");
   const horaFechamento = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const itensIdsDb = todosItensMesa.map((x) => x.idDb).filter(Boolean);
 
@@ -1186,7 +1345,47 @@ function adicionarCategoria() {
   inp.value = "";
   salvarCacheOffline();
   renderTudo();
-  mostrarToast(`Categoria "${nome}" adicionada.`); }  function salvarItemCardapio() { const nomeEl = document.getElementById("input-nome-item"); const catEl = document.getElementById("select-categoria-item"); const precoEl = document.getElementById("input-preco-item"); const cozinhaEl = document.getElementById("check-vai-cozinha-item");  const nome = (nomeEl.value \vert{}\vert{} "").trim().slice(0, 100); const categoria = (catEl.value \vert{}\vert{} "Geral").trim().slice(0, 50); const preco = parseFloat(precoEl.value \vert{}\vert{} "0"); const vaiParaCozinha = Boolean(cozinhaEl?.checked);  if (!nome \vert{}\vert{} !(preco > 0)) { mostrarToast("Preencha o nome e um preço válido."); return; }  const l = loja(); if (!l.categorias.includes(categoria)) l.categorias.push(categoria); const novoItem = { id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, nome, categoria, preco, foto: fotoItemRascunho \vert{}\vert{} "", vaiParaCozinha }; l.cardapio.push(novoItem);  nomeEl.value = ""; precoEl.value = ""; if (cozinhaEl) cozinhaEl.checked = true; fotoItemRascunho = ""; document.getElementById("input-foto-item-cardapio").value = ""; document.getElementById("preview-foto-item-box").innerHTML = "<span>Sem foto selecionada</span>";  const idEvento = gerarIdEvento("item_card"); salvar("item_cardapio", { idEvento, lojaId: db.idEstabelecimento, item: novoItem }); mostrarToast(`"${nome}" salvo no cardápio.`);
+  mostrarToast(`Categoria "${nome}" adicionada.`);
+}
+
+function salvarItemCardapio() {
+  const nomeEl = document.getElementById("input-nome-item");
+  const catEl = document.getElementById("select-categoria-item");
+  const precoEl = document.getElementById("input-preco-item");
+  const cozinhaEl = document.getElementById("check-vai-cozinha-item");
+
+  const nome = (nomeEl.value || "").trim().slice(0, 100);
+  const categoria = (catEl.value || "Geral").trim().slice(0, 50);
+  const preco = parseFloat(precoEl.value || "0");
+  const vaiParaCozinha = Boolean(cozinhaEl?.checked);
+
+  if (!nome || !(preco > 0)) {
+    mostrarToast("Preencha o nome e um preço válido.");
+    return;
+  }
+
+  const l = loja();
+  if (!l.categorias.includes(categoria)) l.categorias.push(categoria);
+  const novoItem = {
+    id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    nome,
+    categoria,
+    preco,
+    foto: fotoItemRascunho || "",
+    vaiParaCozinha
+  };
+  l.cardapio.push(novoItem);
+
+  nomeEl.value = "";
+  precoEl.value = "";
+  if (cozinhaEl) cozinhaEl.checked = true;
+  fotoItemRascunho = "";
+  document.getElementById("input-foto-item-cardapio").value = "";
+  document.getElementById("preview-foto-item-box").innerHTML = "<span>Sem foto selecionada</span>";
+
+  const idEvento = gerarIdEvento("item_card");
+  salvar("item_cardapio", { idEvento, lojaId: db.idEstabelecimento, item: novoItem });
+  mostrarToast(`"${nome}" salvo no cardápio.`);
 }
 
 function adicionarFuncionario() {
@@ -1203,7 +1402,20 @@ function adicionarFuncionario() {
   }
 
   const funcionario = {
-    id: `func-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, nome, cargo, codigo }; loja().funcionarios.push(funcionario); nomeEl.value = ""; codEl.value = ""; salvar("funcionario_add", { idEvento: gerarIdEvento("func_add"), lojaId: db.idEstabelecimento, funcionario }); mostrarToast(`${ICONE_CARGO[cargo] || ""} ${nome} (${cargo}) cadastrado.`);
+    id: `func-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    nome,
+    cargo,
+    codigo
+  };
+  loja().funcionarios.push(funcionario);
+  nomeEl.value = "";
+  codEl.value = "";
+  salvar("funcionario_add", {
+    idEvento: gerarIdEvento("func_add"),
+    lojaId: db.idEstabelecimento,
+    funcionario
+  });
+  mostrarToast(`${ICONE_CARGO[cargo] || ""} ${nome} (${cargo}) cadastrado.`);
 }
 
 function removerFuncionario(idFunc) {
@@ -1316,7 +1528,20 @@ async function criarNovoEstabelecimento() {
   });
 
   if (error) {
-    mostrarToast(`Falha ao cadastrar estabelecimento: ${error.message}`); return; }  idEl.value = ""; nomeEl.value = ""; extrasEl.value = "0"; emailEl.value = "";  db.idEstabelecimento = id; await verificarSessaoEAdminMaster(true); await carregarEstabelecimentosMasterSupabase(); await carregarDadosLojaDoSupabase(id); mostrarToast(`Estabelecimento "${nome}" cadastrado no Supabase.`);
+    mostrarToast(`Falha ao cadastrar estabelecimento: ${error.message}`);
+    return;
+  }
+
+  idEl.value = "";
+  nomeEl.value = "";
+  extrasEl.value = "0";
+  emailEl.value = "";
+
+  db.idEstabelecimento = id;
+  await verificarSessaoEAdminMaster(true);
+  await carregarEstabelecimentosMasterSupabase();
+  await carregarDadosLojaDoSupabase(id);
+  mostrarToast(`Estabelecimento "${nome}" cadastrado no Supabase.`);
 }
 
 function montarUrlQrMesa(mesa) {
@@ -1393,7 +1618,7 @@ function renderCarrinhoCliente() {
   }
   box.innerHTML = carrinhoCliente.map((it, idx) => `
     <div class="linha-lista">
-      <span><strong>${Number(it.qtd)}x</strong> ${escapeHtml(it.nome)}${itemVaiParaCozinha(loja(), it) ? `<span class="dica-transparencia">• 🍳 Cozinha</span>` : ""} <span class="dica-transparencia">(${escapeHtml(formatarMoeda(it.preco * it.qtd))})</span></span>
+      <span><strong>${Number(it.qtd)}x</strong> ${escapeHtml(it.nome)} ${itemVaiParaCozinha(loja(), it) ? `<span class="dica-transparencia">• 🍳 Cozinha</span>` : ""} <span class="dica-transparencia">(${escapeHtml(formatarMoeda(it.preco * it.qtd))})</span></span>
       <button type="button" class="btn btn-sm btn-perigo" data-action="remover-carrinho" data-idx="${idx}">Remover</button>
     </div>
   `).join("");
@@ -1444,7 +1669,7 @@ function renderCozinha(l) {
     return `
       <div class="linha-lista">
         <div>
-          <span><strong>🍳 ${escapeHtml(p.mesa)}</strong> — <strong>${p.qtd}x${escapeHtml(p.nome)}</strong></span>
+          <span><strong>🍳 ${escapeHtml(p.mesa)}</strong> — <strong>${p.qtd}x ${escapeHtml(p.nome)}</strong></span>
           <span class="dica-transparencia">(${escapeHtml(p.responsavel)} • Status: <strong>${labelStatus}</strong>)</span>
         </div>
         <div class="form-linha">
@@ -1466,7 +1691,12 @@ function renderRoscaFinanceiro(bruto, despesas, saldo) {
   const circleLiq = document.getElementById("rosca-liquido");
   const circleDesp = document.getElementById("rosca-despesas");
   if (circleLiq) {
-    circleLiq.setAttribute("stroke-dasharray", `${compLiq.toFixed(2)} ${circ.toFixed(2)}`); circleLiq.setAttribute("stroke-dashoffset", "0"); } if (circleDesp) { circleDesp.setAttribute("stroke-dasharray", `${compDesp.toFixed(2)} ${circ.toFixed(2)}`); circleDesp.setAttribute("stroke-dashoffset", `${(-compLiq).toFixed(2)}`);
+    circleLiq.setAttribute("stroke-dasharray", `${compLiq.toFixed(2)} ${circ.toFixed(2)}`);
+    circleLiq.setAttribute("stroke-dashoffset", "0");
+  }
+  if (circleDesp) {
+    circleDesp.setAttribute("stroke-dasharray", `${compDesp.toFixed(2)} ${circ.toFixed(2)}`);
+    circleDesp.setAttribute("stroke-dashoffset", `${(-compLiq).toFixed(2)}`);
   }
 
   const percLiq = bruto > 0 ? Math.round((liquidoPositivo / bruto) * 100) : 100;
@@ -1474,7 +1704,7 @@ function renderRoscaFinanceiro(bruto, despesas, saldo) {
 
   document.getElementById("rosca-valor-central").textContent = formatarMoeda(saldo);
   document.getElementById("rosca-legenda-central").textContent = "Saldo Líquido";
-  document.getElementById("fin-balanco-resumo-perc").textContent = `Liquidez: ${percLiq}\% • Despesas: ${percDesp}%`;
+  document.getElementById("fin-balanco-resumo-perc").textContent = `Liquidez: ${percLiq}% • Despesas: ${percDesp}%`;
   document.getElementById("legenda-rosca-liquido").textContent = `Saldo Líquido: ${formatarMoeda(saldo)} (${percLiq}%)`;
   document.getElementById("legenda-rosca-despesas").textContent = `Despesas do Expediente: ${formatarMoeda(despesas)} (${percDesp}%)`;
   document.getElementById("legenda-rosca-bruto").textContent = `Faturamento Bruto: ${formatarMoeda(bruto)}`;
@@ -1483,7 +1713,7 @@ function renderRoscaFinanceiro(bruto, despesas, saldo) {
 function renderApresentacaoVendas() {
   const idx = Math.max(0, Math.min(SLIDES_APRESENTACAO.length - 1, Number(db.slideAtual || 0)));
   const s = SLIDES_APRESENTACAO[idx];
-  document.getElementById("indicador-slide-vendas").textContent = `Slide ${idx + 1} /${SLIDES_APRESENTACAO.length}`;
+  document.getElementById("indicador-slide-vendas").textContent = `Slide ${idx + 1} / ${SLIDES_APRESENTACAO.length}`;
   document.getElementById("card-slide-apresentacao").innerHTML = `
     <div class="slide-vitrine-topo">
       <span class="selo-slide-etapa">${escapeHtml(s.etapa)}</span>
@@ -1591,7 +1821,7 @@ function renderTudo() {
           <div class="item-topo">
             <div>
               <div class="item-nome">${escapeHtml(it.nome)}</div>
-              <div class="item-cat">${escapeHtml(it.categoria)}${itemVaiParaCozinha(l, it) ? "• 🍳 Cozinha" : ""}</div>
+              <div class="item-cat">${escapeHtml(it.categoria)} ${itemVaiParaCozinha(l, it) ? "• 🍳 Cozinha" : ""}</div>
             </div>
             <div class="item-preco">${escapeHtml(formatarMoeda(it.preco))}</div>
           </div>
@@ -1603,18 +1833,57 @@ function renderTudo() {
 
   document.getElementById("lista-cardapio-admin").innerHTML = l.cardapio.map((it) => `
     <div class="linha-lista">
-      <span><strong>${escapeHtml(it.nome)}</strong> <span class="dica-transparencia">(${escapeHtml(it.categoria)} •${itemVaiParaCozinha(l, it) ? "🍳 Cozinha" : "Balcão"})</span></span>
+      <span><strong>${escapeHtml(it.nome)}</strong> <span class="dica-transparencia">(${escapeHtml(it.categoria)} • ${itemVaiParaCozinha(l, it) ? "🍳 Cozinha" : "Balcão"})</span></span>
       <strong>${escapeHtml(formatarMoeda(it.preco))}</strong>
     </div>
   `).join("");
 
   document.getElementById("select-item-lancamento").innerHTML = l.cardapio
-    .map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.nome)} — ${escapeHtml(formatarMoeda(it.preco))}</option>`) .join("");  const buscaMesa = (document.getElementById("input-busca-mesa-mapa").value \vert{}\vert{} "").trim().replace(/\D+/g, ""); const seletorMesa = document.getElementById("seletor-mesa"); const selectLivre = document.getElementById("select-mesa-cliente-livre"); const selectQrCardapio = document.getElementById("select-mesa-qr-cardapio"); seletorMesa.innerHTML = ""; selectLivre.innerHTML = ""; if (selectQrCardapio) selectQrCardapio.innerHTML = "";  const agora = Date.now(); let htmlMapa = ""; for (let i = 1; i <= totalMesas; i++) { const nomeMesa = `Mesa ${String(i).padStart(2, "0")}`;
-    const opt = `<option value="${nomeMesa}" ${nomeMesa === mesaAtual ? "selected" : ""}>${nomeMesa}</option>`; seletorMesa.insertAdjacentHTML("beforeend", opt); selectLivre.insertAdjacentHTML("beforeend", opt); if (selectQrCardapio) selectQrCardapio.insertAdjacentHTML("beforeend", opt);  if (buscaMesa && !String(i).includes(buscaMesa) && !nomeMesa.toLowerCase().includes(buscaMesa.toLowerCase())) { continue; }  const itensMesa = (l.comandas[nomeMesa] \vert{}\vert{} []).filter((x) => x.status !== "cancelado"); const ultimaRef = l.ultimaAtividadeMesa[nomeMesa] \vert{}\vert{} (itensMesa[0]?.criadoEm) \vert{}\vert{} agora; const minsSemConsumo = Math.floor((agora - ultimaRef) / 60000);  let corClasse = "mesa-cor-verde"; let statusTxt = "Vaga"; let tempoTxt = i > Number(l.qtdMesas \vert{}\vert{} planoInfo.maxMesasBase) ? "Extra" : "Livre";  if (itensMesa.length > 0) { if (minsSemConsumo >= 60) { corClasse = "mesa-cor-vermelho"; statusTxt = "Alerta 1h+"; tempoTxt = `${minsSemConsumo}m`;
+    .map((it) => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.nome)} — ${escapeHtml(formatarMoeda(it.preco))}</option>`)
+    .join("");
+
+  const buscaMesa = (document.getElementById("input-busca-mesa-mapa").value || "").trim().replace(/\D+/g, "");
+  const seletorMesa = document.getElementById("seletor-mesa");
+  const selectLivre = document.getElementById("select-mesa-cliente-livre");
+  const selectQrCardapio = document.getElementById("select-mesa-qr-cardapio");
+  seletorMesa.innerHTML = "";
+  selectLivre.innerHTML = "";
+  if (selectQrCardapio) selectQrCardapio.innerHTML = "";
+
+  const agora = Date.now();
+  let htmlMapa = "";
+  for (let i = 1; i <= totalMesas; i++) {
+    const nomeMesa = `Mesa ${String(i).padStart(2, "0")}`;
+    const opt = `<option value="${nomeMesa}" ${nomeMesa === mesaAtual ? "selected" : ""}>${nomeMesa}</option>`;
+    seletorMesa.insertAdjacentHTML("beforeend", opt);
+    selectLivre.insertAdjacentHTML("beforeend", opt);
+    if (selectQrCardapio) selectQrCardapio.insertAdjacentHTML("beforeend", opt);
+
+    if (buscaMesa && !String(i).includes(buscaMesa) && !nomeMesa.toLowerCase().includes(buscaMesa.toLowerCase())) {
+      continue;
+    }
+
+    const itensMesa = (l.comandas[nomeMesa] || []).filter((x) => x.status !== "cancelado");
+    const ultimaRef = l.ultimaAtividadeMesa[nomeMesa] || (itensMesa[0]?.criadoEm) || agora;
+    const minsSemConsumo = Math.floor((agora - ultimaRef) / 60000);
+
+    let corClasse = "mesa-cor-verde";
+    let statusTxt = "Vaga";
+    let tempoTxt = i > Number(l.qtdMesas || planoInfo.maxMesasBase) ? "Extra" : "Livre";
+
+    if (itensMesa.length > 0) {
+      if (minsSemConsumo >= 60) {
+        corClasse = "mesa-cor-vermelho";
+        statusTxt = "Alerta 1h+";
+        tempoTxt = `${minsSemConsumo}m`;
       } else if (minsSemConsumo <= 30) {
         corClasse = "mesa-cor-amarelo";
         statusTxt = "Recente";
-        tempoTxt = `${Math.max(1, minsSemConsumo)}m`; } else { corClasse = "mesa-cor-laranja"; statusTxt = "Ativa"; tempoTxt = `${minsSemConsumo}m`;
+        tempoTxt = `${Math.max(1, minsSemConsumo)}m`;
+      } else {
+        corClasse = "mesa-cor-laranja";
+        statusTxt = "Ativa";
+        tempoTxt = `${minsSemConsumo}m`;
       }
     }
 
@@ -1646,8 +1915,9 @@ function renderTudo() {
         return `
           <div class="linha-lista ${cancelado ? "linha-cancelada" : ""}">
             <div>
-              <span class="${cancelado ? "texto-cancelado" : ""}"><strong>${Number(it.qtd)}x</strong>${escapeHtml(it.nome)}</span>
-              <span class="dica-transparencia">(${escapeHtml(it.responsavel || "Equipe")} • ${escapeHtml(formatarMoeda(sub))})</span>${cancelado ? `<span class="selo-cancelado">Cancelado</span>` : ""}
+              <span class="${cancelado ? "texto-cancelado" : ""}"><strong>${Number(it.qtd)}x</strong> ${escapeHtml(it.nome)}</span>
+              <span class="dica-transparencia">(${escapeHtml(it.responsavel || "Equipe")} • ${escapeHtml(formatarMoeda(sub))})</span>
+              ${cancelado ? `<span class="selo-cancelado">Cancelado</span>` : ""}
               ${!cancelado && it.pagoNaHora ? `<span class="selo-pago-hora">Pago na hora</span>` : ""}
             </div>
             <button type="button" class="btn btn-sm" data-action="toggle-cancelamento" data-mesa="${escapeHtml(mesaAtual)}" data-idx="${idx}">
@@ -1661,7 +1931,7 @@ function renderTudo() {
   document.getElementById("comanda-cliente-lista").innerHTML = itensComanda.length
     ? itensComanda.filter((x) => x.status !== "cancelado").map((it) => `
         <div class="linha-lista">
-          <span><strong>${Number(it.qtd)}x</strong> ${escapeHtml(it.nome)}${it.pagoNaHora ? `<span class="selo-pago-hora">Pago na hora</span>` : ""}</span>
+          <span><strong>${Number(it.qtd)}x</strong> ${escapeHtml(it.nome)} ${it.pagoNaHora ? `<span class="selo-pago-hora">Pago na hora</span>` : ""}</span>
           <strong>${escapeHtml(formatarMoeda(Number(it.preco || 0) * Number(it.qtd || 1)))}</strong>
         </div>
       `).join("") || `<p class="dica-transparencia" style="margin:0;">Nenhum item ativo na ${escapeHtml(mesaAtual)}.</p>`
@@ -1677,7 +1947,7 @@ function renderTudo() {
 
   const qtdPessoas = Math.max(1, parseInt(document.getElementById("input-qtd-pessoas-conta").value || "1", 10));
   document.getElementById("resultado-divisao-conta").innerHTML =
-    `<strong>Pendente por pessoa (${qtdPessoas}):${escapeHtml(formatarMoeda(pendente / qtdPessoas))}</strong>`;
+    `<strong>Pendente por pessoa (${qtdPessoas}): ${escapeHtml(formatarMoeda(pendente / qtdPessoas))}</strong>`;
 
   const vencTexto = l.dataRenovacao ? l.dataRenovacao.split("-").reverse().join("/") : "Sem vencimento";
   document.getElementById("resumo-mesa-selecionada").innerHTML = `
@@ -1728,4 +1998,394 @@ function renderTudo() {
         return `
           <div class="linha-lista">
             <span>${icone} <strong>${escapeHtml(f.nome)}</strong> <span class="dica-transparencia">(${escapeHtml(f.cargo)}${f.codigo ? " • " + escapeHtml(f.codigo) : ""})</span></span>
-            <button type="button" class="btn btn-sm btn
+            <button type="button" class="btn btn-sm btn-perigo" data-action="remover-funcionario" data-func-id="${escapeHtml(f.id)}">Remover</button>
+          </div>
+        `;
+      }).join("")
+    : `<p class="dica-transparencia" style="margin:0;">Nenhum funcionário cadastrado.</p>`;
+
+  const linkQr = montarUrlQrMesa(mesaAtual);
+  document.getElementById("texto-link-qr").textContent = linkQr;
+  atualizarQrVisual(document.getElementById("img-qr-code-mesa"), null, linkQr);
+
+  const linkQrCardapioEl = document.getElementById("texto-link-qr-cardapio");
+  const linkAbrirMesaEl = document.getElementById("link-abrir-mesa-cardapio");
+  if (linkQrCardapioEl) linkQrCardapioEl.textContent = linkQr;
+  if (linkAbrirMesaEl) linkAbrirMesaEl.setAttribute("href", linkQr);
+  atualizarQrVisual(
+    document.getElementById("img-qr-cardapio-mesa"),
+    document.getElementById("canvas-qr-cardapio-fallback"),
+    linkQr
+  );
+
+  let htmlGradeQr = "";
+  for (let i = 1; i <= totalMesas; i++) {
+    const m = `Mesa ${String(i).padStart(2, "0")}`;
+    htmlGradeQr += `
+      <button type="button" class="btn btn-sm ${m === mesaAtual ? "btn-destaque" : ""}" data-action="selecionar-mesa" data-mesa="${m}">
+        ${m}
+      </button>
+    `;
+  }
+  document.getElementById("grade-qr-mesas").innerHTML = htmlGradeQr;
+
+  const inpQtdMesas = document.getElementById("input-qtd-mesas");
+  inpQtdMesas.max = String(planoInfo.maxMesasBase);
+  document.getElementById("input-nome-quiosque").value = l.nomeEstabelecimento;
+  document.getElementById("input-subtitulo-quiosque").value = l.subtitulo;
+  inpQtdMesas.value = String(Math.min(planoInfo.maxMesasBase, l.qtdMesas || planoInfo.maxMesasBase));
+  document.getElementById("input-mesas-extras-quiosque").value = String(l.mesasExtras || 0);
+  document.getElementById("textarea-rascunho-quiosque").value = l.rascunhoQuiosque || "";
+
+  document.getElementById("info-controle-mesas-quiosque").innerHTML = l.acrescimoMesasLiberado
+    ? `Plano <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)} • ${escapeHtml(planoInfo.acessos)}) • Mesas ativas: <strong>${totalMesas}</strong> (${Number(l.qtdMesas || planoInfo.maxMesasBase)} base + ${Number(l.mesasExtras || 0)} extra = <strong>${escapeHtml(formatarMoeda(cobrancaExtra))}</strong>).`
+    : `Plano <strong>${escapeHtml(planoInfo.nome)}</strong> • Acréscimo de mesas extras bloqueado pelo ADM Master. Mesas ativas: <strong>${totalMesas}</strong>.`;
+
+  if (db.adminMasterAutorizado) {
+    const selEstab = document.getElementById("select-estabelecimento-admin");
+    const idsLojas = Object.keys(db.dadosPorLoja);
+    selEstab.innerHTML = idsLojas
+      .map((id) => {
+        const item = db.dadosPorLoja[id];
+        const tagDemo = item.ehDemo || id === LOJA_DEMO_ID ? " [DEMO]" : "";
+        return `<option value="${escapeHtml(id)}" ${id === db.idEstabelecimento ? "selected" : ""}>${escapeHtml(item.nomeEstabelecimento || id)} (${escapeHtml(id)})${tagDemo}</option>`;
+      })
+      .join("");
+    document.getElementById("select-plano-admin").value = l.plano || "Profissional";
+    document.getElementById("select-status-assinatura").value = l.statusAssinatura || "ativo";
+    document.getElementById("input-mesas-extras-admin").value = String(l.mesasExtras || 0);
+    document.getElementById("input-valor-mesa-extra-admin").value = String(l.valorMesaExtra ?? 2.5);
+    document.getElementById("input-data-renovacao").value = l.dataRenovacao || "";
+    document.getElementById("check-liberar-acrescimo-mesas-admin").checked = Boolean(l.acrescimoMesasLiberado);
+
+    const mensalTotal = Number(planoInfo.valorMensal) + cobrancaExtra;
+    document.getElementById("resumo-cobranca-mesas-admin").innerHTML = `
+      <span>Plano: <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)}) + Mesas extras: <strong>+${Number(l.mesasExtras || 0)}</strong> (${escapeHtml(formatarMoeda(cobrancaExtra))}) • Vencimento: <strong>${escapeHtml(vencTexto)}</strong></span>
+      <strong>Total mensal estimado: ${escapeHtml(formatarMoeda(mensalTotal))}</strong>
+    `;
+
+    const inpNovoRenov = document.getElementById("input-novo-estab-renovacao");
+    if (inpNovoRenov && !inpNovoRenov.value) {
+      inpNovoRenov.value = somarDiasOuMesesISO("", { dias: 30 });
+    }
+  }
+
+  renderCarrinhoCliente();
+  renderCozinha(l);
+  renderApresentacaoVendas();
+}
+
+function registrarAtividadeUsuario() {
+  if (!db.usuarioAutenticadoId && db.modoPainel === "cliente") return;
+  clearTimeout(timerInatividade);
+  timerInatividade = setTimeout(() => {
+    if (db.modoPainel !== "cliente") {
+      db.modoPainel = "cliente";
+      renderTudo();
+      mostrarToast("Painel recolhido para a visão do cliente por inatividade.");
+    }
+  }, TEMPO_BLOQUEIO_INATIVIDADE_MS);
+}
+
+function bindEventos() {
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const acao = btn.getAttribute("data-action");
+    if (acao === "add-carrinho") {
+      adicionarAoCarrinho(btn.getAttribute("data-item-id"));
+    } else if (acao === "remover-carrinho") {
+      removerDoCarrinho(Number(btn.getAttribute("data-idx")));
+    } else if (acao === "selecionar-mesa") {
+      definirMesa(btn.getAttribute("data-mesa"));
+    } else if (acao === "toggle-cancelamento") {
+      alternarCancelamentoItem(btn.getAttribute("data-mesa"), Number(btn.getAttribute("data-idx")));
+    } else if (acao === "status-cozinha") {
+      atualizarStatusCozinha(
+        btn.getAttribute("data-mesa"),
+        Number(btn.getAttribute("data-idx")),
+        btn.getAttribute("data-status")
+      );
+    } else if (acao === "remover-funcionario") {
+      removerFuncionario(btn.getAttribute("data-func-id"));
+    }
+  });
+
+  document.getElementById("btn-alternar-modo").addEventListener("click", () => {
+    selecionarModoPainel(db.modoPainel === "cliente" ? "quiosque" : "cliente");
+  });
+  document.getElementById("btn-abrir-cozinha-topo").addEventListener("click", () => selecionarModoPainel("cozinha"));
+  document.getElementById("btn-ir-cozinha-painel").addEventListener("click", () => selecionarModoPainel("cozinha"));
+  document.getElementById("btn-voltar-quiosque-cozinha").addEventListener("click", () => selecionarModoPainel("quiosque"));
+  document.getElementById("btn-voltar-cliente-cozinha").addEventListener("click", () => selecionarModoPainel("cliente"));
+  document.getElementById("btn-voltar-cliente").addEventListener("click", () => selecionarModoPainel("cliente"));
+  document.getElementById("btn-admin-topo").addEventListener("click", () => selecionarModoPainel("admin"));
+  document.getElementById("btn-sair-admin-geral").addEventListener("click", () => selecionarModoPainel("quiosque"));
+
+  document.getElementById("btn-abrir-conta-demo").addEventListener("click", async () => {
+    db.idEstabelecimento = LOJA_DEMO_ID;
+    db.modoPainel = "quiosque";
+    salvarCacheOffline();
+    await carregarDadosLojaDoSupabase(LOJA_DEMO_ID);
+    mostrarToast("Conta Demo (Quiosque Beira Mar) aberta.");
+  });
+
+  document.getElementById("btn-renovar-30d").addEventListener("click", () => {
+    const inp = document.getElementById("input-data-renovacao");
+    inp.value = somarDiasOuMesesISO(inp.value, { dias: 30 });
+  });
+  document.getElementById("btn-renovar-6m").addEventListener("click", () => {
+    const inp = document.getElementById("input-data-renovacao");
+    inp.value = somarDiasOuMesesISO(inp.value, { meses: 6 });
+  });
+  document.getElementById("btn-renovar-1a").addEventListener("click", () => {
+    const inp = document.getElementById("input-data-renovacao");
+    inp.value = somarDiasOuMesesISO(inp.value, { meses: 12 });
+  });
+
+  document.getElementById("btn-sair-sessao-topo").addEventListener("click", encerrarSessaoOperador);
+  document.getElementById("btn-sair-sessao-supabase").addEventListener("click", encerrarSessaoOperador);
+  document.getElementById("btn-bloquear-sessao-quiosque").addEventListener("click", encerrarSessaoOperador);
+
+  document.getElementById("btn-cancelar-login").addEventListener("click", fecharModalLogin);
+  document.getElementById("btn-confirmar-login").addEventListener("click", realizarLoginOperador);
+  document.getElementById("input-login-senha").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") realizarLoginOperador();
+  });
+
+  document.getElementById("barra-categorias").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-cat-chip]");
+    if (!chip) return;
+    db.categoriaAtiva = chip.getAttribute("data-cat-chip") || "Todas";
+    salvarCacheOffline();
+    renderTudo();
+  });
+
+  document.getElementById("select-mesa-qr-cardapio").addEventListener("change", (e) => definirMesa(e.target.value));
+  document.getElementById("btn-copiar-qr-cardapio").addEventListener("click", async () => {
+    const link = montarUrlQrMesa(db.mesaAtiva);
+    try {
+      await navigator.clipboard.writeText(link);
+      mostrarToast("Link direto da mesa copiado.");
+    } catch {
+      mostrarToast(link);
+    }
+  });
+
+  document.getElementById("btn-confirmar-mesa-cliente").addEventListener("click", () => {
+    definirMesa(document.getElementById("select-mesa-cliente-livre").value);
+    document.getElementById("box-escolha-mesa-sem-qr").classList.add("painel-oculto");
+  });
+
+  document.getElementById("btn-enviar-pedido-qr").addEventListener("click", enviarPedidoCliente);
+  document.getElementById("seletor-mesa").addEventListener("change", (e) => definirMesa(e.target.value));
+  document.getElementById("input-busca-mesa-mapa").addEventListener("input", renderTudo);
+  document.getElementById("input-mesa-manual").addEventListener("change", (e) => {
+    if (e.target.value) definirMesa(e.target.value);
+  });
+  document.getElementById("input-qtd-pessoas-conta").addEventListener("input", renderTudo);
+  document.getElementById("btn-lancar-item-comanda").addEventListener("click", lancarItemManualComanda);
+  document.getElementById("btn-fechar-comanda-mesa").addEventListener("click", fecharComandaMesa);
+  document.getElementById("btn-registrar-despesa").addEventListener("click", registrarDespesa);
+  document.getElementById("btn-encerrar-expediente").addEventListener("click", encerrarExpediente);
+  document.getElementById("btn-adicionar-categoria").addEventListener("click", adicionarCategoria);
+  document.getElementById("btn-salvar-item-cardapio").addEventListener("click", salvarItemCardapio);
+  document.getElementById("btn-adicionar-funcionario").addEventListener("click", adicionarFuncionario);
+
+  document.getElementById("input-foto-item-cardapio").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!TIPOS_FOTO_PERMITIDOS.includes(file.type)) {
+      mostrarToast("Use imagem JPG, PNG ou WebP.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_TAMANHO_FOTO_BYTES) {
+      mostrarToast("A imagem deve ter no máximo 1,5 MB.");
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      fotoItemRascunho = String(reader.result || "");
+      document.getElementById("preview-foto-item-box").innerHTML =
+        `<img src="${fotoItemRascunho}" alt="Prévia do item" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" />`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btn-limpar-foto-item").addEventListener("click", () => {
+    fotoItemRascunho = "";
+    document.getElementById("input-foto-item-cardapio").value = "";
+    document.getElementById("preview-foto-item-box").innerHTML = "<span>Sem foto selecionada</span>";
+  });
+
+  document.getElementById("btn-copiar-link-qr").addEventListener("click", async () => {
+    const link = montarUrlQrMesa(db.mesaAtiva);
+    try {
+      await navigator.clipboard.writeText(link);
+      mostrarToast("Link da mesa copiado.");
+    } catch {
+      mostrarToast(link);
+    }
+  });
+
+  document.getElementById("btn-baixar-qr-mesa").addEventListener("click", () => {
+    const img = document.getElementById("img-qr-code-mesa");
+    if (!img || !img.src) return;
+    const a = document.createElement("a");
+    a.href = img.src;
+    a.download = `qr-${db.idEstabelecimento}-${db.mesaAtiva.toLowerCase().replace(/\s+/g, "-")}.png`;
+    a.click();
+  });
+
+  document.getElementById("btn-salvar-config-quiosque").addEventListener("click", salvarDadosQuiosque);
+  document.getElementById("btn-salvar-rascunho-quiosque").addEventListener("click", () => {
+    loja().rascunhoQuiosque = document.getElementById("textarea-rascunho-quiosque").value || "";
+    salvarCacheOffline();
+    mostrarToast("Rascunho do quiosque salvo.");
+  });
+  document.getElementById("btn-limpar-rascunho-quiosque").addEventListener("click", () => {
+    loja().rascunhoQuiosque = "";
+    document.getElementById("textarea-rascunho-quiosque").value = "";
+    salvarCacheOffline();
+    mostrarToast("Rascunho limpo.");
+  });
+
+  document.getElementById("btn-slide-anterior").addEventListener("click", () => {
+    db.slideAtual = (Number(db.slideAtual || 0) - 1 + SLIDES_APRESENTACAO.length) % SLIDES_APRESENTACAO.length;
+    salvarCacheOffline();
+    renderApresentacaoVendas();
+  });
+
+  document.getElementById("btn-slide-proximo").addEventListener("click", () => {
+    db.slideAtual = (Number(db.slideAtual || 0) + 1) % SLIDES_APRESENTACAO.length;
+    salvarCacheOffline();
+    renderApresentacaoVendas();
+  });
+
+  document.getElementById("btn-auto-apresentacao").addEventListener("click", () => {
+    db.autoApresentacao = !db.autoApresentacao;
+    document.getElementById("btn-auto-apresentacao").textContent =
+      `Auto-Apresentar: ${db.autoApresentacao ? "Ligado" : "Desligado"}`;
+    clearInterval(timerAutoSlide);
+    if (db.autoApresentacao) {
+      timerAutoSlide = setInterval(() => {
+        db.slideAtual = (Number(db.slideAtual || 0) + 1) % SLIDES_APRESENTACAO.length;
+        renderApresentacaoVendas();
+      }, 5000);
+    }
+  });
+
+  document.getElementById("btn-copiar-roteiro-vendas").addEventListener("click", async () => {
+    const texto = [
+      "TABELA DE PLANOS — QUIOSQUE PRAIA",
+      "• Essencial (Até 50 mesas): R$ 149,90 / mês | 7 acessos (1 ADM titular + 1 caixa + 5 equipe/cozinha)",
+      "• Profissional (Até 100 mesas): R$ 249,90 / mês | 12 acessos (1 ADM titular + 1 caixa + até 10 equipe/cozinha)",
+      "• Rede / Multi-Quiosque: R$ 399,90 / mês (base até 2 unidades) | Mais de 1 estabelecimento (configurável por unidade) | Acessos por unidade conforme pacote contratado",
+      "• Módulo Mesas Adicionais: R$ 2,50 / mesa extra (ou pacote de 10 mesas por R$ 20,00) | Sem alteração de acessos base",
+      "• Tolerância de 5 dias no vencimento"
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(texto);
+      mostrarToast("Tabela de planos copiada.");
+    } catch {
+      mostrarToast("Não foi possível copiar automaticamente.");
+    }
+  });
+
+  document.querySelectorAll(".select-intensidade-som").forEach((sel) => {
+    sel.addEventListener("change", (e) => {
+      loja().intensidadeSom = e.target.value;
+      salvarCacheOffline();
+    });
+  });
+
+  const alternarSom = () => {
+    const l = loja();
+    l.somAlertaAtivo = l.somAlertaAtivo === false ? true : false;
+    const rotulo = `Som: ${l.somAlertaAtivo ? "Ligado" : "Desligado"}`;
+    document.getElementById("btn-toggle-som-alerta").textContent = rotulo;
+    document.getElementById("btn-som-quiosque-painel").textContent = rotulo;
+    salvarCacheOffline();
+  };
+  document.getElementById("btn-toggle-som-alerta").addEventListener("click", alternarSom);
+  document.getElementById("btn-som-quiosque-painel").addEventListener("click", alternarSom);
+  document.getElementById("btn-limpar-alerta-pedido").addEventListener("click", () => {
+    document.getElementById("banner-novo-pedido-quiosque").classList.add("painel-oculto");
+  });
+
+  document.getElementById("select-estabelecimento-admin").addEventListener("change", async (e) => {
+    const novoId = sanitizarIdLoja(e.target.value);
+    if (!novoId) return;
+    db.idEstabelecimento = novoId;
+    salvarCacheOffline();
+    await carregarDadosLojaDoSupabase(novoId);
+  });
+
+  document.getElementById("btn-salvar-assinatura").addEventListener("click", salvarAssinaturaAdmin);
+  document.getElementById("btn-criar-estabelecimento").addEventListener("click", criarNovoEstabelecimento);
+
+  const btnInstalar = document.getElementById("btn-instalar-app");
+  if (btnInstalar) {
+    btnInstalar.addEventListener("click", async () => {
+      const promptEvento = window.__deferredInstallPrompt;
+      if (promptEvento) {
+        promptEvento.prompt();
+        await promptEvento.userChoice;
+        window.__deferredInstallPrompt = null;
+        window.__pwaPromptPronto = false;
+        btnInstalar.dataset.installReady = "0";
+      } else {
+        mostrarToast("Para instalar, use o menu do navegador e escolha 'Adicionar à tela inicial'.");
+      }
+    });
+  }
+
+  window.addEventListener("online", async () => {
+    await processarFilaSincronizacao();
+    await carregarDadosLojaDoSupabase(db.idEstabelecimento);
+  });
+  window.addEventListener("offline", () => atualizarStatusNuvem("Offline • Fila salva"));
+
+  ["click", "keydown", "pointerdown", "scroll"].forEach((evt) => {
+    window.addEventListener(evt, registrarAtividadeUsuario, { passive: true });
+  });
+}
+
+async function iniciarApp() {
+  const params = new URLSearchParams(window.location.search);
+  const lojaParam = sanitizarIdLoja(params.get("loja"));
+  const mesaParam = params.get("mesa");
+
+  if (lojaParam) {
+    db.idEstabelecimento = lojaParam;
+  }
+  if (mesaParam) {
+    db.mesaAtiva = formatarMesa(mesaParam);
+  } else if (!lojaParam) {
+    const boxLivre = document.getElementById("box-escolha-mesa-sem-qr");
+    if (boxLivre) boxLivre.classList.remove("painel-oculto");
+  }
+
+  bindEventos();
+  renderTudo();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  sb.auth.onAuthStateChange(async (event) => {
+    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+      await verificarSessaoEAdminMaster(true);
+    }
+  });
+
+  await verificarSessaoEAdminMaster(true);
+  await carregarDadosLojaDoSupabase(db.idEstabelecimento);
+  await processarFilaSincronizacao();
+  assinarRealtimeLoja(db.idEstabelecimento);
+  registrarAtividadeUsuario();
+}
+
+iniciarApp();
