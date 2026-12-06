@@ -8,7 +8,8 @@ const sb =
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
     : createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const STORAGE_KEY = "quiosque_pwa_db_v13";
+const STORAGE_KEY = "quiosque_pwa_cache_v14";
+const LOJA_DEMO_ID = "quiosque-beira-mar";
 const TOLERANCIA_ASSINATURA_DIAS = 5;
 const MESAS_BASE_PLANO = 100;
 const TEMPO_BLOQUEIO_INATIVIDADE_MS = 10 * 60 * 1000;
@@ -171,6 +172,26 @@ function formatarMoeda(v) {
   return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+function formatarDataISO(dateObj) {
+  const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+  if (Number.isNaN(d.getTime())) return "";
+  const ano = d.getFullYear();
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+function somarDiasOuMesesISO(dataBaseISO, { dias = 0, meses = 0 } = {}) {
+  const base = dataBaseISO && /^\d{4}-\d{2}-\d{2}$/.test(dataBaseISO)
+    ? new Date(`${dataBaseISO}T00:00:00`)
+    : new Date();
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const inicio = base < hoje ? hoje : base;
+  const alvo = new Date(inicio.getFullYear(), inicio.getMonth() + meses, inicio.getDate() + dias);
+  return formatarDataISO(alvo);
+}
+
 function gerarIdEvento(prefixo = "evt") {
   return `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -191,7 +212,7 @@ function atualizarStatusNuvem(texto) {
 
 function avaliarAssinatura(statusAssinatura, dataRenovacao) {
   const statusNorm = String(statusAssinatura || "ativo").toLowerCase();
-  if (statusNorm === "bloqueado" || statusNorm === "suspenso") {
+  if (["bloqueado", "suspenso", "cancelado", "inativo", "vencido"].includes(statusNorm)) {
     return {
       permitida: false,
       emTolerancia: false,
@@ -200,16 +221,15 @@ function avaliarAssinatura(statusAssinatura, dataRenovacao) {
     };
   }
 
-  if (!dataRenovacao) {
+  if (!dataRenovacao || !/^\d{4}-\d{2}-\d{2}$/.test(dataRenovacao)) {
     return { permitida: true, emTolerancia: false, diasAtraso: 0, mensagem: "" };
   }
 
-  const renovacaoMs = Date.parse(`${dataRenovacao}T23:59:59`);
-  if (Number.isNaN(renovacaoMs)) {
-    return { permitida: true, emTolerancia: false, diasAtraso: 0, mensagem: "" };
-  }
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const venc = new Date(`${dataRenovacao}T00:00:00`);
+  const diffDias = Math.floor((hoje - venc) / (1000 * 60 * 60 * 24));
 
-  const diffDias = Math.floor((Date.now() - renovacaoMs) / (1000 * 60 * 60 * 24));
   if (diffDias <= 0) {
     return { permitida: true, emTolerancia: false, diasAtraso: 0, mensagem: "" };
   }
@@ -231,12 +251,16 @@ function avaliarAssinatura(statusAssinatura, dataRenovacao) {
   };
 }
 
-function criarLojaPadrao(id = "quiosque-beira-mar", nome = "Quiosque Beira Mar") {
-  const idLimpo = sanitizarIdLoja(id) || "quiosque-beira-mar";
+function criarLojaPadrao(id = LOJA_DEMO_ID, nome = "Quiosque Beira Mar (Demo)") {
+  const idLimpo = sanitizarIdLoja(id) || LOJA_DEMO_ID;
   return {
     id: idLimpo,
     nomeEstabelecimento: String(nome || idLimpo).trim().slice(0, 100),
     subtitulo: "Cardápio digital e comanda compartilhada da mesa",
+    plano: "Profissional",
+    statusAssinatura: "ativo",
+    dataRenovacao: somarDiasOuMesesISO("", { dias: 30 }),
+    ehDemo: idLimpo === LOJA_DEMO_ID,
     qtdMesas: MESAS_BASE_PLANO,
     mesasExtras: 0,
     valorMesaExtra: 2.5,
@@ -265,22 +289,23 @@ function criarLojaPadrao(id = "quiosque-beira-mar", nome = "Quiosque Beira Mar")
 }
 
 function carregarDbInicial() {
+  // Remove chaves legadas que armazenavam regras sensíveis localmente
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("quiosque_pwa_db_v12");
+    localStorage.removeItem("quiosque_pwa_db_v12");
+    localStorage.removeItem("quiosque_pwa_db_v13");
+  } catch {}
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.dadosPorLoja && typeof parsed.dadosPorLoja === "object") {
-        const lojaId = sanitizarIdLoja(parsed.idEstabelecimento) || "quiosque-beira-mar";
+        const lojaId = sanitizarIdLoja(parsed.idEstabelecimento) || LOJA_DEMO_ID;
         return {
           idEstabelecimento: lojaId,
           mesaAtiva: formatarMesa(parsed.mesaAtiva || "Mesa 01"),
           categoriaAtiva: parsed.categoriaAtiva || "Todas",
           modoPainel: "cliente",
-          statusAssinatura: parsed.statusAssinatura || "ativo",
-          planoAdmin: parsed.planoAdmin || "Profissional",
-          valorMesaExtraPadrao: Number(parsed.valorMesaExtraPadrao ?? 2.5),
-          acrescimoMesasLiberadoAdmin: parsed.acrescimoMesasLiberadoAdmin !== false,
-          dataRenovacao: parsed.dataRenovacao || "",
           usuarioAutenticadoId: "",
           usuarioAutenticadoEmail: "",
           adminMasterAutorizado: false,
@@ -293,19 +318,14 @@ function carregarDbInicial() {
       }
     }
   } catch (err) {
-    console.warn("Falha ao carregar estado local:", err);
+    console.warn("Falha ao carregar cache local:", err);
   }
 
   return {
-    idEstabelecimento: "quiosque-beira-mar",
+    idEstabelecimento: LOJA_DEMO_ID,
     mesaAtiva: "Mesa 01",
     categoriaAtiva: "Todas",
     modoPainel: "cliente",
-    statusAssinatura: "ativo",
-    planoAdmin: "Profissional",
-    valorMesaExtraPadrao: 2.5,
-    acrescimoMesasLiberadoAdmin: true,
-    dataRenovacao: "",
     usuarioAutenticadoId: "",
     usuarioAutenticadoEmail: "",
     adminMasterAutorizado: false,
@@ -314,7 +334,7 @@ function carregarDbInicial() {
     autoApresentacao: false,
     filaEventos: [],
     dadosPorLoja: {
-      "quiosque-beira-mar": criarLojaPadrao("quiosque-beira-mar", "Quiosque Beira Mar")
+      [LOJA_DEMO_ID]: criarLojaPadrao(LOJA_DEMO_ID, "Quiosque Beira Mar (Demo)")
     }
   };
 }
@@ -328,16 +348,19 @@ let timerInatividade = null;
 let canalRealtimeLoja = null;
 let realtimeLojaAssinada = "";
 
-function loja() {
-  const id = sanitizarIdLoja(db.idEstabelecimento) || "quiosque-beira-mar";
-  db.idEstabelecimento = id;
+function loja(idAlvo = null) {
+  const id = sanitizarIdLoja(idAlvo || db.idEstabelecimento) || LOJA_DEMO_ID;
+  if (!idAlvo) db.idEstabelecimento = id;
   if (!db.dadosPorLoja[id]) {
-    db.dadosPorLoja[id] = criarLojaPadrao(id, id);
+    db.dadosPorLoja[id] = criarLojaPadrao(id, id === LOJA_DEMO_ID ? "Quiosque Beira Mar (Demo)" : id);
   }
   const l = db.dadosPorLoja[id];
-  if (!l.qtdMesas) l.qtdMesas = MESAS_BASE_PLANO;
+  const planoObj = PLANOS_TABELA[l.plano] || PLANOS_TABELA.Profissional;
+  if (!l.plano || !PLANOS_TABELA[l.plano]) l.plano = "Profissional";
+  if (!l.statusAssinatura) l.statusAssinatura = "ativo";
+  if (!l.qtdMesas) l.qtdMesas = planoObj.maxMesasBase;
   if (typeof l.mesasExtras !== "number") l.mesasExtras = 0;
-  if (typeof l.valorMesaExtra !== "number") l.valorMesaExtra = Number(db.valorMesaExtraPadrao ?? 2.5);
+  if (typeof l.valorMesaExtra !== "number") l.valorMesaExtra = 2.5;
   if (typeof l.acrescimoMesasLiberado !== "boolean") l.acrescimoMesasLiberado = true;
   if (!Array.isArray(l.funcionarios)) l.funcionarios = [];
   if (!l.ultimaAtividadeMesa) l.ultimaAtividadeMesa = {};
@@ -366,42 +389,57 @@ function usuarioTemAcessoLoja(lojaId) {
 }
 
 function obterTotalMesasLoja(l) {
-  const base = Math.max(1, Math.min(200, Number(l.qtdMesas || MESAS_BASE_PLANO)));
-  const extra = db.acrescimoMesasLiberadoAdmin && l.acrescimoMesasLiberado
+  const planoObj = PLANOS_TABELA[l.plano] || PLANOS_TABELA.Profissional;
+  const base = Math.max(1, Math.min(planoObj.maxMesasBase, Number(l.qtdMesas || planoObj.maxMesasBase)));
+  const extra = l.acrescimoMesasLiberado
     ? Math.max(0, Math.min(100, Number(l.mesasExtras || 0)))
     : 0;
   return Math.min(200, base + extra);
 }
 
 function obterCobrancaMesasExtras(l) {
-  const extra = db.acrescimoMesasLiberadoAdmin && l.acrescimoMesasLiberado
+  const extra = l.acrescimoMesasLiberado
     ? Math.max(0, Math.min(100, Number(l.mesasExtras || 0)))
     : 0;
-  const valorUnit = Math.max(0, Number(l.valorMesaExtra ?? db.valorMesaExtraPadrao ?? 2.5));
+  const valorUnit = Math.max(0, Number(l.valorMesaExtra ?? 2.5));
   const pacotesDeDez = Math.floor(extra / 10);
   const avulsas = extra % 10;
-  const valorPacoteDez = valorUnit === 2.5 ? 20.0 : pacotesDeDez * 10 * valorUnit;
+  const valorPacoteDez = valorUnit === 2.5 ? 20.0 : 10 * valorUnit;
   return pacotesDeDez * valorPacoteDez + avulsas * valorUnit;
 }
 
-function salvarLocal() {
+function salvarCacheOffline() {
   try {
-    const snapshot = {
-      idEstabelecimento: db.idEstabelecimento,
-      mesaAtiva: db.mesaAtiva,
-      categoriaAtiva: db.categoriaAtiva,
-      statusAssinatura: db.statusAssinatura,
-      planoAdmin: db.planoAdmin,
-      valorMesaExtraPadrao: db.valorMesaExtraPadrao,
-      acrescimoMesasLiberadoAdmin: db.acrescimoMesasLiberadoAdmin,
-      dataRenovacao: db.dataRenovacao,
-      slideAtual: db.slideAtual,
-      filaEventos: db.filaEventos,
-      dadosPorLoja: db.dadosPorLoja
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    // Salva apenas preferências de navegação, rascunhos locais e fila offline pendente
+    const cachePorLoja = {};
+    Object.entries(db.dadosPorLoja).forEach(([id, item]) => {
+      cachePorLoja[id] = {
+        id: item.id,
+        nomeEstabelecimento: item.nomeEstabelecimento,
+        subtitulo: item.subtitulo,
+        rascunhoQuiosque: item.rascunhoQuiosque || "",
+        somAlertaAtivo: item.somAlertaAtivo !== false,
+        intensidadeSom: item.intensidadeSom || "normal",
+        categorias: item.categorias || [],
+        cardapio: item.cardapio || [],
+        comandas: item.comandas || {},
+        ultimaAtividadeMesa: item.ultimaAtividadeMesa || {}
+      };
+    });
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        idEstabelecimento: db.idEstabelecimento,
+        mesaAtiva: db.mesaAtiva,
+        categoriaAtiva: db.categoriaAtiva,
+        slideAtual: db.slideAtual,
+        filaEventos: db.filaEventos,
+        dadosPorLoja: cachePorLoja
+      })
+    );
   } catch (err) {
-    console.warn("Falha ao salvar local:", err);
+    console.warn("Falha ao salvar cache offline:", err);
   }
 }
 
@@ -415,7 +453,7 @@ function salvar(tipoEvento = null, payload = null) {
       criadoEm: new Date().toISOString()
     });
   }
-  salvarLocal();
+  salvarCacheOffline();
   renderTudo();
   if (tipoEvento && sb && navigator.onLine) {
     processarFilaSincronizacao();
@@ -619,7 +657,7 @@ function mapearErroRpcPedido(err) {
 async function sincronizarEventoNoSupabase(evento) {
   if (!sb || !evento) return false;
   const lojaId = sanitizarIdLoja(evento.lojaId || db.idEstabelecimento);
-  const l = db.dadosPorLoja[lojaId] || loja();
+  const l = loja(lojaId);
   const payload = evento.payload || {};
 
   try {
@@ -642,7 +680,7 @@ async function sincronizarEventoNoSupabase(evento) {
         const avisoNegocio = mapearErroRpcPedido(error);
         if (avisoNegocio) {
           mostrarToast(avisoNegocio);
-          return true; // Descarga da fila de retentativa pois é regra de negócio rejeitada pelo banco
+          return true;
         }
         return false;
       }
@@ -653,24 +691,18 @@ async function sincronizarEventoNoSupabase(evento) {
       return true;
     }
 
-    if (evento.tipo === "novo_estabelecimento" || evento.tipo === "config_estabelecimento") {
-      if (!db.adminMasterAutorizado) return false;
-      const { error } = await sb.from("estabelecimentos").upsert(
-        {
-          id: lojaId,
+    if (evento.tipo === "config_estabelecimento") {
+      const planoObj = PLANOS_TABELA[l.plano] || PLANOS_TABELA.Profissional;
+      const { error } = await sb
+        .from("estabelecimentos")
+        .update({
           nome: l.nomeEstabelecimento,
           subtitulo: l.subtitulo,
-          qtd_mesas: Math.max(1, Math.min(200, Number(l.qtdMesas || MESAS_BASE_PLANO))),
-          mesas_extras: Math.max(0, Math.min(100, Number(l.mesasExtras || 0))),
-          valor_mesa_extra: Math.max(0, Number(l.valorMesaExtra ?? db.valorMesaExtraPadrao ?? 2.5)),
-          acrescimo_mesas_liberado: Boolean(l.acrescimoMesasLiberado && db.acrescimoMesasLiberadoAdmin),
-          plano: db.planoAdmin || "Profissional",
-          status_assinatura: db.statusAssinatura || "ativo",
-          data_renovacao: db.dataRenovacao || null,
+          qtd_mesas: Math.max(1, Math.min(planoObj.maxMesasBase, Number(l.qtdMesas || planoObj.maxMesasBase))),
+          mesas_extras: l.acrescimoMesasLiberado ? Math.max(0, Math.min(100, Number(l.mesasExtras || 0))) : 0,
           atualizado_em: new Date().toISOString()
-        },
-        { onConflict: "id" }
-      );
+        })
+        .eq("id", lojaId);
       if (error) return false;
     }
 
@@ -774,17 +806,9 @@ async function sincronizarEventoNoSupabase(evento) {
       if (errFechada) return false;
 
       if (Array.isArray(payload.itensIdsDb) && payload.itensIdsDb.length) {
-        await sb
-          .from("comandas_itens")
-          .delete()
-          .eq("loja_id", lojaId)
-          .in("id", payload.itensIdsDb);
+        await sb.from("comandas_itens").delete().eq("loja_id", lojaId).in("id", payload.itensIdsDb);
       } else {
-        await sb
-          .from("comandas_itens")
-          .delete()
-          .eq("loja_id", lojaId)
-          .eq("mesa", mesaAlvo);
+        await sb.from("comandas_itens").delete().eq("loja_id", lojaId).eq("mesa", mesaAlvo);
       }
     }
 
@@ -858,8 +882,25 @@ async function processarFilaSincronizacao() {
     if (!ok) restantes.push(evt);
   }
   db.filaEventos = restantes;
-  salvarLocal();
+  salvarCacheOffline();
   atualizarStatusNuvem(restantes.length ? `${restantes.length} pendente(s)` : "Sincronizado");
+}
+
+function aplicarDadosEstabelecimentoNaLoja(row) {
+  const idLimpo = sanitizarIdLoja(row?.id);
+  if (!idLimpo) return;
+  const alvo = loja(idLimpo);
+  if (row.nome) alvo.nomeEstabelecimento = row.nome;
+  if (row.subtitulo) alvo.subtitulo = row.subtitulo;
+  if (row.plano && PLANOS_TABELA[row.plano]) alvo.plano = row.plano;
+  if (row.status_assinatura) alvo.statusAssinatura = row.status_assinatura;
+  const renov = row.data_renovacao || row.data_vencimento || "";
+  alvo.dataRenovacao = renov ? String(renov).slice(0, 10) : "";
+  if (typeof row.eh_demo === "boolean") alvo.ehDemo = row.eh_demo;
+  if (typeof row.qtd_mesas === "number" && row.qtd_mesas > 0) alvo.qtdMesas = row.qtd_mesas;
+  if (typeof row.mesas_extras === "number") alvo.mesasExtras = row.mesas_extras;
+  if (typeof row.valor_mesa_extra === "number") alvo.valorMesaExtra = Number(row.valor_mesa_extra);
+  if (typeof row.acrescimo_mesas_liberado === "boolean") alvo.acrescimoMesasLiberado = row.acrescimo_mesas_liberado;
 }
 
 async function carregarEstabelecimentosMasterSupabase() {
@@ -867,26 +908,13 @@ async function carregarEstabelecimentosMasterSupabase() {
   try {
     const { data, error } = await sb
       .from("estabelecimentos")
-      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_renovacao")
+      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_vencimento, data_renovacao, eh_demo")
       .order("nome", { ascending: true });
 
     if (error || !Array.isArray(data)) return;
 
-    data.forEach((row) => {
-      const idLimpo = sanitizarIdLoja(row.id);
-      if (!idLimpo) return;
-      if (!db.dadosPorLoja[idLimpo]) {
-        db.dadosPorLoja[idLimpo] = criarLojaPadrao(idLimpo, row.nome || idLimpo);
-      }
-      const alvo = db.dadosPorLoja[idLimpo];
-      if (row.nome) alvo.nomeEstabelecimento = row.nome;
-      if (row.subtitulo) alvo.subtitulo = row.subtitulo;
-      if (typeof row.qtd_mesas === "number" && row.qtd_mesas > 0) alvo.qtdMesas = row.qtd_mesas;
-      if (typeof row.mesas_extras === "number") alvo.mesasExtras = row.mesas_extras;
-      if (typeof row.valor_mesa_extra === "number") alvo.valorMesaExtra = Number(row.valor_mesa_extra);
-      if (typeof row.acrescimo_mesas_liberado === "boolean") alvo.acrescimoMesasLiberado = row.acrescimo_mesas_liberado;
-    });
-    salvarLocal();
+    data.forEach((row) => aplicarDadosEstabelecimentoNaLoja(row));
+    salvarCacheOffline();
     renderTudo();
   } catch (err) {
     console.warn("Falha ao listar estabelecimentos no Master:", err);
@@ -900,21 +928,13 @@ async function carregarDadosLojaDoSupabase(lojaId) {
   try {
     const { data: estab } = await sb
       .from("estabelecimentos")
-      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_renovacao")
+      .select("id, nome, subtitulo, qtd_mesas, mesas_extras, valor_mesa_extra, acrescimo_mesas_liberado, plano, status_assinatura, data_vencimento, data_renovacao, eh_demo")
       .eq("id", idLimpo)
       .maybeSingle();
 
-    const l = loja();
+    const l = loja(idLimpo);
     if (estab) {
-      l.nomeEstabelecimento = estab.nome || l.nomeEstabelecimento;
-      l.subtitulo = estab.subtitulo || l.subtitulo;
-      if (typeof estab.qtd_mesas === "number" && estab.qtd_mesas > 0) l.qtdMesas = estab.qtd_mesas;
-      if (typeof estab.mesas_extras === "number") l.mesasExtras = estab.mesas_extras;
-      if (typeof estab.valor_mesa_extra === "number") l.valorMesaExtra = Number(estab.valor_mesa_extra);
-      if (typeof estab.acrescimo_mesas_liberado === "boolean") l.acrescimoMesasLiberado = estab.acrescimo_mesas_liberado;
-      if (estab.plano) db.planoAdmin = estab.plano;
-      if (estab.status_assinatura) db.statusAssinatura = estab.status_assinatura;
-      if (estab.data_renovacao !== undefined) db.dataRenovacao = estab.data_renovacao || "";
+      aplicarDadosEstabelecimentoNaLoja(estab);
     }
 
     const { data: itensCardapio } = await sb
@@ -942,6 +962,38 @@ async function carregarDadosLojaDoSupabase(lojaId) {
       l.categorias = [...new Set([...l.categorias, ...l.cardapio.map((x) => x.categoria)])];
     }
 
+    const { data: itensComandaDb } = await sb
+      .from("comandas_itens")
+      .select("id, mesa, item_cardapio_id, nome, categoria, preco, qtd, responsavel, pago_na_hora, status, status_cozinha, criado_em")
+      .eq("loja_id", idLimpo)
+      .order("criado_em", { ascending: true });
+
+    if (Array.isArray(itensComandaDb)) {
+      const agrupado = {};
+      const tempos = {};
+      itensComandaDb.forEach((row) => {
+        const m = formatarMesa(row.mesa);
+        if (!agrupado[m]) agrupado[m] = [];
+        agrupado[m].push({
+          id: row.item_cardapio_id || row.id,
+          idDb: row.id,
+          nome: row.nome,
+          categoria: row.categoria || "Geral",
+          preco: Number(row.preco || 0),
+          qtd: Number(row.qtd || 1),
+          responsavel: row.responsavel || "Equipe",
+          pagoNaHora: Boolean(row.pago_na_hora),
+          status: row.status || "ativo",
+          statusCozinha: row.status_cozinha || "na_fila",
+          criadoEm: row.criado_em ? Date.parse(row.criado_em) : Date.now()
+        });
+        const ts = row.criado_em ? Date.parse(row.criado_em) : Date.now();
+        if (!tempos[m] || ts > tempos[m]) tempos[m] = ts;
+      });
+      l.comandas = agrupado;
+      l.ultimaAtividadeMesa = tempos;
+    }
+
     if (db.usuarioAutenticadoId && usuarioTemAcessoLoja(idLimpo)) {
       const { data: funcsDb } = await sb
         .from("funcionarios_loja")
@@ -957,38 +1009,6 @@ async function carregarDadosLojaDoSupabase(lojaId) {
           cargo: f.cargo || "Atendente",
           codigo: f.codigo || ""
         }));
-      }
-
-      const { data: itensComandaDb } = await sb
-        .from("comandas_itens")
-        .select("id, mesa, item_cardapio_id, nome, categoria, preco, qtd, responsavel, pago_na_hora, status, status_cozinha, criado_em")
-        .eq("loja_id", idLimpo)
-        .order("criado_em", { ascending: true });
-
-      if (Array.isArray(itensComandaDb)) {
-        const agrupado = {};
-        const tempos = {};
-        itensComandaDb.forEach((row) => {
-          const m = formatarMesa(row.mesa);
-          if (!agrupado[m]) agrupado[m] = [];
-          agrupado[m].push({
-            id: row.item_cardapio_id || row.id,
-            idDb: row.id,
-            nome: row.nome,
-            categoria: row.categoria || "Geral",
-            preco: Number(row.preco || 0),
-            qtd: Number(row.qtd || 1),
-            responsavel: row.responsavel || "Equipe",
-            pagoNaHora: Boolean(row.pago_na_hora),
-            status: row.status || "ativo",
-            statusCozinha: row.status_cozinha || "na_fila",
-            criadoEm: row.criado_em ? Date.parse(row.criado_em) : Date.now()
-          });
-          const ts = row.criado_em ? Date.parse(row.criado_em) : Date.now();
-          if (!tempos[m] || ts > tempos[m]) tempos[m] = ts;
-        });
-        l.comandas = agrupado;
-        l.ultimaAtividadeMesa = tempos;
       }
 
       const { data: despesasDb } = await sb
@@ -1038,13 +1058,13 @@ async function carregarDadosLojaDoSupabase(lojaId) {
       }
     }
 
-    salvarLocal();
+    salvarCacheOffline();
     assinarRealtimeLoja(idLimpo);
     renderTudo();
     atualizarStatusNuvem("Sincronizado");
     return true;
   } catch {
-    atualizarStatusNuvem("Cache local ativo");
+    atualizarStatusNuvem("Cache offline ativo");
     return false;
   }
 }
@@ -1110,11 +1130,9 @@ function definirMesa(mesa) {
   if (!l.ultimaAtividadeMesa[db.mesaAtiva]) {
     l.ultimaAtividadeMesa[db.mesaAtiva] = Date.now();
   }
-  salvarLocal();
+  salvarCacheOffline();
   renderTudo();
 }
-
-window.definirMesa = definirMesa;
 
 function selecionarModoPainel(modo) {
   if (modo === "admin") {
@@ -1153,8 +1171,6 @@ function atualizarStatusCozinha(mesa, idx, novoStatus) {
   mostrarToast(`Pedido da ${mesa} marcado como ${novoStatus === "pronto" ? "Pronto" : "Em preparo"}.`);
 }
 
-window.atualizarStatusCozinha = atualizarStatusCozinha;
-
 function adicionarAoCarrinho(itemId) {
   const item = loja().cardapio.find((x) => String(x.id) === String(itemId));
   if (!item) return;
@@ -1175,27 +1191,23 @@ function adicionarAoCarrinho(itemId) {
   mostrarToast(`${item.nome} adicionado ao pedido.`);
 }
 
-window.adicionarAoCarrinho = adicionarAoCarrinho;
-
 function removerDoCarrinho(idx) {
   carrinhoCliente.splice(idx, 1);
   renderCarrinhoCliente();
 }
-
-window.removerDoCarrinho = removerDoCarrinho;
 
 function enviarPedidoCliente() {
   if (!carrinhoCliente.length) {
     mostrarToast("Adicione pelo menos um item ao pedido.");
     return;
   }
-  const avaliacao = avaliarAssinatura(db.statusAssinatura, db.dataRenovacao);
+  const l = loja();
+  const avaliacao = avaliarAssinatura(l.statusAssinatura, l.dataRenovacao);
   if (!avaliacao.permitida) {
-    mostrarToast("Estabelecimento com assinatura bloqueada no momento.");
+    mostrarToast("Estabelecimento com assinatura bloqueada ou vencida.");
     return;
   }
 
-  const l = loja();
   const mesa = formatarMesa(db.mesaAtiva);
   if (!l.comandas[mesa]) l.comandas[mesa] = [];
 
@@ -1287,8 +1299,6 @@ function alternarCancelamentoItem(mesa, idx) {
   });
 }
 
-window.alternarCancelamentoItem = alternarCancelamentoItem;
-
 function fecharComandaMesa() {
   const l = loja();
   const mesa = formatarMesa(db.mesaAtiva);
@@ -1372,7 +1382,7 @@ function adicionarCategoria() {
     l.categorias.push(nome);
   }
   inp.value = "";
-  salvarLocal();
+  salvarCacheOffline();
   renderTudo();
   mostrarToast(`Categoria "${nome}" adicionada.`);
 }
@@ -1458,20 +1468,19 @@ function removerFuncionario(idFunc) {
   mostrarToast("Funcionário removido.");
 }
 
-window.removerFuncionario = removerFuncionario;
-
 function salvarDadosQuiosque() {
   const l = loja();
+  const planoObj = PLANOS_TABELA[l.plano] || PLANOS_TABELA.Profissional;
   const nome = (document.getElementById("input-nome-quiosque").value || "").trim().slice(0, 100);
   const subtitulo = (document.getElementById("input-subtitulo-quiosque").value || "").trim().slice(0, 140);
-  const qtdMesas = Math.max(1, Math.min(MESAS_BASE_PLANO, parseInt(document.getElementById("input-qtd-mesas").value || "100", 10)));
+  const qtdMesas = Math.max(1, Math.min(planoObj.maxMesasBase, parseInt(document.getElementById("input-qtd-mesas").value || String(planoObj.maxMesasBase), 10)));
   const mesasExtrasSolicitadas = Math.max(0, Math.min(100, parseInt(document.getElementById("input-mesas-extras-quiosque").value || "0", 10)));
 
   if (nome) l.nomeEstabelecimento = nome;
   if (subtitulo) l.subtitulo = subtitulo;
   l.qtdMesas = qtdMesas;
 
-  if (!db.acrescimoMesasLiberadoAdmin && mesasExtrasSolicitadas > 0) {
+  if (!l.acrescimoMesasLiberado && mesasExtrasSolicitadas > 0) {
     l.mesasExtras = 0;
     mostrarToast("Acréscimo de mesas extras bloqueado pelo ADM Master. Mesas base salvas.");
   } else {
@@ -1492,26 +1501,31 @@ async function salvarAssinaturaAdmin() {
   const status = document.getElementById("select-status-assinatura").value;
   const extrasLiberadas = Math.max(0, Math.min(100, parseInt(document.getElementById("input-mesas-extras-admin").value || "0", 10)));
   const valorExtra = Math.max(0, parseFloat(document.getElementById("input-valor-mesa-extra-admin").value || "2.5"));
-  const renovacao = document.getElementById("input-data-renovacao").value;
+  const renovacao = document.getElementById("input-data-renovacao").value || somarDiasOuMesesISO("", { dias: 30 });
   const permitirAcrescimo = document.getElementById("check-liberar-acrescimo-mesas-admin").checked;
 
-  db.idEstabelecimento = idEstab;
-  db.planoAdmin = plano;
-  db.statusAssinatura = status;
-  db.valorMesaExtraPadrao = valorExtra;
-  db.acrescimoMesasLiberadoAdmin = permitirAcrescimo;
-  db.dataRenovacao = renovacao;
+  const { error } = await sb.rpc("admin_salvar_estabelecimento", {
+    p_loja_id: idEstab,
+    p_nome: null,
+    p_plano_codigo: plano,
+    p_status_assinatura: status,
+    p_data_renovacao: renovacao,
+    p_qtd_mesas: null,
+    p_mesas_extras: extrasLiberadas,
+    p_valor_mesa_extra: valorExtra,
+    p_acrescimo_liberado: permitirAcrescimo,
+    p_titular_email: null
+  });
 
-  const l = loja();
-  if (plano === "Essencial" && Number(l.qtdMesas) > 50) {
-    l.qtdMesas = 50;
+  if (error) {
+    mostrarToast(`Erro ao salvar no Supabase: ${error.message}`);
+    return;
   }
-  l.mesasExtras = permitirAcrescimo ? extrasLiberadas : 0;
-  l.valorMesaExtra = valorExtra;
-  l.acrescimoMesasLiberado = permitirAcrescimo;
 
-  salvar("config_estabelecimento", { idEvento: gerarIdEvento("cfg_master"), lojaId: idEstab, nome: l.nomeEstabelecimento });
-  mostrarToast("Assinatura e controle de mesas extras atualizados.");
+  db.idEstabelecimento = idEstab;
+  await carregarEstabelecimentosMasterSupabase();
+  await carregarDadosLojaDoSupabase(idEstab);
+  mostrarToast("Assinatura, prazo e mesas extras salvos no Supabase.");
 }
 
 async function criarNovoEstabelecimento() {
@@ -1521,30 +1535,52 @@ async function criarNovoEstabelecimento() {
   }
   const idEl = document.getElementById("input-novo-estab-id");
   const nomeEl = document.getElementById("input-novo-estab-nome");
-  const mesasEl = document.getElementById("input-novo-estab-mesas");
+  const planoEl = document.getElementById("select-novo-estab-plano");
+  const extrasEl = document.getElementById("input-novo-estab-extras");
+  const renovEl = document.getElementById("input-novo-estab-renovacao");
+  const emailEl = document.getElementById("input-novo-estab-titular-email");
 
   const id = sanitizarIdLoja(idEl.value);
   const nome = (nomeEl.value || "").trim().slice(0, 100);
-  const mesas = Math.max(1, Math.min(200, parseInt(mesasEl.value || "100", 10)));
+  const plano = planoEl.value || "Profissional";
+  const planoObj = PLANOS_TABELA[plano] || PLANOS_TABELA.Profissional;
+  const extras = Math.max(0, Math.min(100, parseInt(extrasEl.value || "0", 10)));
+  const renovacao = renovEl.value || somarDiasOuMesesISO("", { dias: 30 });
+  const titularEmail = (emailEl.value || "").trim();
 
   if (!id || !nome) {
     mostrarToast("Informe um ID válido e o nome do novo estabelecimento.");
     return;
   }
 
-  const nova = criarLojaPadrao(id, nome);
-  nova.qtdMesas = Math.min(MESAS_BASE_PLANO, mesas);
-  nova.mesasExtras = Math.max(0, mesas - MESAS_BASE_PLANO);
-  db.dadosPorLoja[id] = nova;
-  db.idEstabelecimento = id;
+  const { error } = await sb.rpc("admin_salvar_estabelecimento", {
+    p_loja_id: id,
+    p_nome: nome,
+    p_plano_codigo: plano,
+    p_status_assinatura: "ativo",
+    p_data_renovacao: renovacao,
+    p_qtd_mesas: planoObj.maxMesasBase,
+    p_mesas_extras: extras,
+    p_valor_mesa_extra: 2.5,
+    p_acrescimo_liberado: true,
+    p_titular_email: titularEmail || null
+  });
+
+  if (error) {
+    mostrarToast(`Falha ao cadastrar estabelecimento: ${error.message}`);
+    return;
+  }
 
   idEl.value = "";
   nomeEl.value = "";
-  mesasEl.value = "100";
+  extrasEl.value = "0";
+  emailEl.value = "";
 
-  salvar("novo_estabelecimento", { idEvento: gerarIdEvento("novo_loja"), lojaId: id, nome });
+  db.idEstabelecimento = id;
+  await verificarSessaoEAdminMaster();
+  await carregarEstabelecimentosMasterSupabase();
   await carregarDadosLojaDoSupabase(id);
-  mostrarToast(`Estabelecimento "${nome}" criado pelo ADM Master.`);
+  mostrarToast(`Estabelecimento "${nome}" cadastrado no Supabase.`);
 }
 
 function montarUrlQrMesa(mesa) {
@@ -1622,7 +1658,7 @@ function renderCarrinhoCliente() {
   box.innerHTML = carrinhoCliente.map((it, idx) => `
     <div class="linha-lista">
       <span><strong>${Number(it.qtd)}x</strong> ${escapeHtml(it.nome)} ${itemVaiParaCozinha(loja(), it) ? `<span class="dica-transparencia">• 🍳 Cozinha</span>` : ""} <span class="dica-transparencia">(${escapeHtml(formatarMoeda(it.preco * it.qtd))})</span></span>
-      <button type="button" class="btn btn-sm btn-perigo" onclick="removerDoCarrinho(${idx})">Remover</button>
+      <button type="button" class="btn btn-sm btn-perigo" data-action="remover-carrinho" data-idx="${idx}">Remover</button>
     </div>
   `).join("");
 }
@@ -1676,8 +1712,8 @@ function renderCozinha(l) {
           <span class="dica-transparencia">(${escapeHtml(p.responsavel)} • Status: <strong>${labelStatus}</strong>)</span>
         </div>
         <div class="form-linha">
-          <button type="button" class="btn btn-sm btn-destaque" onclick="atualizarStatusCozinha('${escapeHtml(p.mesa)}', ${p.idx}, 'em_preparo')">Em Preparo</button>
-          <button type="button" class="btn btn-sm btn-principal" onclick="atualizarStatusCozinha('${escapeHtml(p.mesa)}', ${p.idx}, 'pronto')">Pronto</button>
+          <button type="button" class="btn btn-sm btn-destaque" data-action="status-cozinha" data-mesa="${escapeHtml(p.mesa)}" data-idx="${p.idx}" data-status="em_preparo">Em Preparo</button>
+          <button type="button" class="btn btn-sm btn-principal" data-action="status-cozinha" data-mesa="${escapeHtml(p.mesa)}" data-idx="${p.idx}" data-status="pronto">Pronto</button>
         </div>
       </div>
     `;
@@ -1739,9 +1775,9 @@ function renderTudo() {
   const mesaAtual = formatarMesa(db.mesaAtiva);
   const totalMesas = obterTotalMesasLoja(l);
   const cobrancaExtra = obterCobrancaMesasExtras(l);
-  const avaliacao = avaliarAssinatura(db.statusAssinatura, db.dataRenovacao);
+  const avaliacao = avaliarAssinatura(l.statusAssinatura, l.dataRenovacao);
   const bloqueado = !avaliacao.permitida;
-  const planoInfo = PLANOS_TABELA[db.planoAdmin] || PLANOS_TABELA.Profissional;
+  const planoInfo = PLANOS_TABELA[l.plano] || PLANOS_TABELA.Profissional;
 
   aplicarVisibilidadeAdminDOM(Boolean(db.adminMasterAutorizado));
 
@@ -1829,7 +1865,7 @@ function renderTudo() {
             <div class="item-preco">${escapeHtml(formatarMoeda(it.preco))}</div>
           </div>
         </div>
-        <button type="button" class="btn btn-principal btn-sm btn-cheio" onclick="adicionarAoCarrinho('${escapeHtml(it.id)}')">Adicionar ao Pedido</button>
+        <button type="button" class="btn btn-principal btn-sm btn-cheio" data-action="add-carrinho" data-item-id="${escapeHtml(it.id)}">Adicionar ao Pedido</button>
       </div>
     `;
   }).join("");
@@ -1872,7 +1908,7 @@ function renderTudo() {
 
     let corClasse = "mesa-cor-verde";
     let statusTxt = "Vaga";
-    let tempoTxt = i > Number(l.qtdMesas || MESAS_BASE_PLANO) ? "Extra" : "Livre";
+    let tempoTxt = i > Number(l.qtdMesas || planoInfo.maxMesasBase) ? "Extra" : "Livre";
 
     if (itensMesa.length > 0) {
       if (minsSemConsumo >= 60) {
@@ -1891,7 +1927,7 @@ function renderTudo() {
     }
 
     htmlMapa += `
-      <button type="button" class="card-mesa-mapa ${corClasse} ${nomeMesa === mesaAtual ? "selecionada" : ""}" onclick="definirMesa('${nomeMesa}')">
+      <button type="button" class="card-mesa-mapa ${corClasse} ${nomeMesa === mesaAtual ? "selecionada" : ""}" data-action="selecionar-mesa" data-mesa="${nomeMesa}">
         <span class="canto-status"></span>
         <span class="num-mesa">${String(i).padStart(2, "0")}</span>
         <span class="status-mesa-txt">${statusTxt}</span>
@@ -1923,7 +1959,7 @@ function renderTudo() {
               ${cancelado ? `<span class="selo-cancelado">Cancelado</span>` : ""}
               ${!cancelado && it.pagoNaHora ? `<span class="selo-pago-hora">Pago na hora</span>` : ""}
             </div>
-            <button type="button" class="btn btn-sm" onclick="alternarCancelamentoItem('${mesaAtual}', ${idx})">
+            <button type="button" class="btn btn-sm" data-action="toggle-cancelamento" data-mesa="${escapeHtml(mesaAtual)}" data-idx="${idx}">
               ${cancelado ? "Reativar" : "Cancelar"}
             </button>
           </div>
@@ -1952,8 +1988,9 @@ function renderTudo() {
   document.getElementById("resultado-divisao-conta").innerHTML =
     `<strong>Pendente por pessoa (${qtdPessoas}): ${escapeHtml(formatarMoeda(pendente / qtdPessoas))}</strong>`;
 
+  const vencTexto = l.dataRenovacao ? l.dataRenovacao.split("-").reverse().join("/") : "Sem vencimento";
   document.getElementById("resumo-mesa-selecionada").innerHTML = `
-    <span><strong>${escapeHtml(mesaAtual)}</strong> • Plano: <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)}) • Capacidade: <strong>${totalMesas} mesas</strong></span>
+    <span><strong>${escapeHtml(mesaAtual)}</strong> • Plano: <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)}) • Renovação: <strong>${escapeHtml(vencTexto)}</strong> • Capacidade: <strong>${totalMesas} mesas</strong></span>
     <span>Cobrança mesas extras: <strong>${escapeHtml(formatarMoeda(cobrancaExtra))}</strong></span>
   `;
 
@@ -2000,7 +2037,7 @@ function renderTudo() {
         return `
           <div class="linha-lista">
             <span>${icone} <strong>${escapeHtml(f.nome)}</strong> <span class="dica-transparencia">(${escapeHtml(f.cargo)}${f.codigo ? " • " + escapeHtml(f.codigo) : ""})</span></span>
-            <button type="button" class="btn btn-sm btn-perigo" onclick="removerFuncionario('${escapeHtml(f.id)}')">Remover</button>
+            <button type="button" class="btn btn-sm btn-perigo" data-action="remover-funcionario" data-func-id="${escapeHtml(f.id)}">Remover</button>
           </div>
         `;
       }).join("")
@@ -2024,39 +2061,52 @@ function renderTudo() {
   for (let i = 1; i <= totalMesas; i++) {
     const m = `Mesa ${String(i).padStart(2, "0")}`;
     htmlGradeQr += `
-      <button type="button" class="btn-mini-qr ${m === mesaAtual ? "ativa" : ""}" onclick="definirMesa('${m}')">
+      <button type="button" class="btn btn-sm ${m === mesaAtual ? "btn-destaque" : ""}" data-action="selecionar-mesa" data-mesa="${m}">
         ${m}
       </button>
     `;
   }
   document.getElementById("grade-qr-mesas").innerHTML = htmlGradeQr;
 
+  const inpQtdMesas = document.getElementById("input-qtd-mesas");
+  inpQtdMesas.max = String(planoInfo.maxMesasBase);
   document.getElementById("input-nome-quiosque").value = l.nomeEstabelecimento;
   document.getElementById("input-subtitulo-quiosque").value = l.subtitulo;
-  document.getElementById("input-qtd-mesas").value = String(l.qtdMesas || MESAS_BASE_PLANO);
+  inpQtdMesas.value = String(Math.min(planoInfo.maxMesasBase, l.qtdMesas || planoInfo.maxMesasBase));
   document.getElementById("input-mesas-extras-quiosque").value = String(l.mesasExtras || 0);
   document.getElementById("textarea-rascunho-quiosque").value = l.rascunhoQuiosque || "";
 
-  document.getElementById("info-controle-mesas-quiosque").innerHTML = db.acrescimoMesasLiberadoAdmin
-    ? `Plano <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)} • ${escapeHtml(planoInfo.acessos)}) • Mesas ativas: <strong>${totalMesas}</strong> (${Number(l.qtdMesas || MESAS_BASE_PLANO)} base + ${Number(l.mesasExtras || 0)} extra = <strong>${escapeHtml(formatarMoeda(cobrancaExtra))}</strong>).`
+  document.getElementById("info-controle-mesas-quiosque").innerHTML = l.acrescimoMesasLiberado
+    ? `Plano <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)} • ${escapeHtml(planoInfo.acessos)}) • Mesas ativas: <strong>${totalMesas}</strong> (${Number(l.qtdMesas || planoInfo.maxMesasBase)} base + ${Number(l.mesasExtras || 0)} extra = <strong>${escapeHtml(formatarMoeda(cobrancaExtra))}</strong>).`
     : `Plano <strong>${escapeHtml(planoInfo.nome)}</strong> • Acréscimo de mesas extras bloqueado pelo ADM Master. Mesas ativas: <strong>${totalMesas}</strong>.`;
 
   if (db.adminMasterAutorizado) {
     const selEstab = document.getElementById("select-estabelecimento-admin");
     const idsLojas = Object.keys(db.dadosPorLoja);
     selEstab.innerHTML = idsLojas
-      .map((id) => `<option value="${escapeHtml(id)}" ${id === db.idEstabelecimento ? "selected" : ""}>${escapeHtml(db.dadosPorLoja[id].nomeEstabelecimento || id)} (${escapeHtml(id)})</option>`)
+      .map((id) => {
+        const item = db.dadosPorLoja[id];
+        const tagDemo = item.ehDemo || id === LOJA_DEMO_ID ? " [DEMO]" : "";
+        return `<option value="${escapeHtml(id)}" ${id === db.idEstabelecimento ? "selected" : ""}>${escapeHtml(item.nomeEstabelecimento || id)} (${escapeHtml(id)})${tagDemo}</option>`;
+      })
       .join("");
-    document.getElementById("select-plano-admin").value = db.planoAdmin || "Profissional";
-    document.getElementById("select-status-assinatura").value = db.statusAssinatura || "ativo";
+    document.getElementById("select-plano-admin").value = l.plano || "Profissional";
+    document.getElementById("select-status-assinatura").value = l.statusAssinatura || "ativo";
     document.getElementById("input-mesas-extras-admin").value = String(l.mesasExtras || 0);
-    document.getElementById("input-valor-mesa-extra-admin").value = String(l.valorMesaExtra ?? db.valorMesaExtraPadrao ?? 2.5);
-    document.getElementById("input-data-renovacao").value = db.dataRenovacao || "";
-    document.getElementById("check-liberar-acrescimo-mesas-admin").checked = Boolean(db.acrescimoMesasLiberadoAdmin && l.acrescimoMesasLiberado);
+    document.getElementById("input-valor-mesa-extra-admin").value = String(l.valorMesaExtra ?? 2.5);
+    document.getElementById("input-data-renovacao").value = l.dataRenovacao || "";
+    document.getElementById("check-liberar-acrescimo-mesas-admin").checked = Boolean(l.acrescimoMesasLiberado);
+
+    const mensalTotal = Number(planoInfo.valorMensal) + cobrancaExtra;
     document.getElementById("resumo-cobranca-mesas-admin").innerHTML = `
-      <span>Plano: <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)}) • Mesas extras ativas: <strong>+${Number(l.mesasExtras || 0)}</strong> (pacote de 10 mesas = R$ 20,00)</span>
-      <strong>Total extras: ${escapeHtml(formatarMoeda(cobrancaExtra))}</strong>
+      <span>Plano: <strong>${escapeHtml(planoInfo.nome)}</strong> (${escapeHtml(planoInfo.valorTexto)}) + Mesas extras: <strong>+${Number(l.mesasExtras || 0)}</strong> (${escapeHtml(formatarMoeda(cobrancaExtra))}) • Vencimento: <strong>${escapeHtml(vencTexto)}</strong></span>
+      <strong>Total mensal estimado: ${escapeHtml(formatarMoeda(mensalTotal))}</strong>
     `;
+
+    const inpNovoRenov = document.getElementById("input-novo-estab-renovacao");
+    if (inpNovoRenov && !inpNovoRenov.value) {
+      inpNovoRenov.value = somarDiasOuMesesISO("", { dias: 30 });
+    }
   }
 
   renderCarrinhoCliente();
@@ -2077,6 +2127,29 @@ function registrarAtividadeUsuario() {
 }
 
 function bindEventos() {
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const acao = btn.getAttribute("data-action");
+    if (acao === "add-carrinho") {
+      adicionarAoCarrinho(btn.getAttribute("data-item-id"));
+    } else if (acao === "remover-carrinho") {
+      removerDoCarrinho(Number(btn.getAttribute("data-idx")));
+    } else if (acao === "selecionar-mesa") {
+      definirMesa(btn.getAttribute("data-mesa"));
+    } else if (acao === "toggle-cancelamento") {
+      alternarCancelamentoItem(btn.getAttribute("data-mesa"), Number(btn.getAttribute("data-idx")));
+    } else if (acao === "status-cozinha") {
+      atualizarStatusCozinha(
+        btn.getAttribute("data-mesa"),
+        Number(btn.getAttribute("data-idx")),
+        btn.getAttribute("data-status")
+      );
+    } else if (acao === "remover-funcionario") {
+      removerFuncionario(btn.getAttribute("data-func-id"));
+    }
+  });
+
   document.getElementById("btn-alternar-modo").addEventListener("click", () => {
     selecionarModoPainel(db.modoPainel === "cliente" ? "quiosque" : "cliente");
   });
@@ -2087,6 +2160,27 @@ function bindEventos() {
   document.getElementById("btn-voltar-cliente").addEventListener("click", () => selecionarModoPainel("cliente"));
   document.getElementById("btn-admin-topo").addEventListener("click", () => selecionarModoPainel("admin"));
   document.getElementById("btn-sair-admin-geral").addEventListener("click", () => selecionarModoPainel("quiosque"));
+
+  document.getElementById("btn-abrir-conta-demo").addEventListener("click", async () => {
+    db.idEstabelecimento = LOJA_DEMO_ID;
+    db.modoPainel = "quiosque";
+    salvarCacheOffline();
+    await carregarDadosLojaDoSupabase(LOJA_DEMO_ID);
+    mostrarToast("Conta Demo (Quiosque Beira Mar) aberta.");
+  });
+
+  document.getElementById("btn-renovar-30d").addEventListener("click", () => {
+    const inp = document.getElementById("input-data-renovacao");
+    inp.value = somarDiasOuMesesISO(inp.value, { dias: 30 });
+  });
+  document.getElementById("btn-renovar-6m").addEventListener("click", () => {
+    const inp = document.getElementById("input-data-renovacao");
+    inp.value = somarDiasOuMesesISO(inp.value, { meses: 6 });
+  });
+  document.getElementById("btn-renovar-1a").addEventListener("click", () => {
+    const inp = document.getElementById("input-data-renovacao");
+    inp.value = somarDiasOuMesesISO(inp.value, { meses: 12 });
+  });
 
   document.getElementById("btn-sair-sessao-topo").addEventListener("click", encerrarSessaoOperador);
   document.getElementById("btn-sair-sessao-supabase").addEventListener("click", encerrarSessaoOperador);
@@ -2102,7 +2196,7 @@ function bindEventos() {
     const chip = e.target.closest("[data-cat-chip]");
     if (!chip) return;
     db.categoriaAtiva = chip.getAttribute("data-cat-chip") || "Todas";
-    salvarLocal();
+    salvarCacheOffline();
     renderTudo();
   });
 
@@ -2187,25 +2281,25 @@ function bindEventos() {
   document.getElementById("btn-salvar-config-quiosque").addEventListener("click", salvarDadosQuiosque);
   document.getElementById("btn-salvar-rascunho-quiosque").addEventListener("click", () => {
     loja().rascunhoQuiosque = document.getElementById("textarea-rascunho-quiosque").value || "";
-    salvarLocal();
+    salvarCacheOffline();
     mostrarToast("Rascunho do quiosque salvo.");
   });
   document.getElementById("btn-limpar-rascunho-quiosque").addEventListener("click", () => {
     loja().rascunhoQuiosque = "";
     document.getElementById("textarea-rascunho-quiosque").value = "";
-    salvarLocal();
+    salvarCacheOffline();
     mostrarToast("Rascunho limpo.");
   });
 
   document.getElementById("btn-slide-anterior").addEventListener("click", () => {
     db.slideAtual = (Number(db.slideAtual || 0) - 1 + SLIDES_APRESENTACAO.length) % SLIDES_APRESENTACAO.length;
-    salvarLocal();
+    salvarCacheOffline();
     renderApresentacaoVendas();
   });
 
   document.getElementById("btn-slide-proximo").addEventListener("click", () => {
     db.slideAtual = (Number(db.slideAtual || 0) + 1) % SLIDES_APRESENTACAO.length;
-    salvarLocal();
+    salvarCacheOffline();
     renderApresentacaoVendas();
   });
 
@@ -2242,7 +2336,7 @@ function bindEventos() {
   document.querySelectorAll(".select-intensidade-som").forEach((sel) => {
     sel.addEventListener("change", (e) => {
       loja().intensidadeSom = e.target.value;
-      salvarLocal();
+      salvarCacheOffline();
     });
   });
 
@@ -2252,7 +2346,7 @@ function bindEventos() {
     const rotulo = `Som: ${l.somAlertaAtivo ? "Ligado" : "Desligado"}`;
     document.getElementById("btn-toggle-som-alerta").textContent = rotulo;
     document.getElementById("btn-som-quiosque-painel").textContent = rotulo;
-    salvarLocal();
+    salvarCacheOffline();
   };
   document.getElementById("btn-toggle-som-alerta").addEventListener("click", alternarSom);
   document.getElementById("btn-som-quiosque-painel").addEventListener("click", alternarSom);
@@ -2264,7 +2358,7 @@ function bindEventos() {
     const novoId = sanitizarIdLoja(e.target.value);
     if (!novoId) return;
     db.idEstabelecimento = novoId;
-    salvarLocal();
+    salvarCacheOffline();
     await carregarDadosLojaDoSupabase(novoId);
   });
 
