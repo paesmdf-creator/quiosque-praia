@@ -1,4 +1,4 @@
-const CACHE_NAME = "quiosque-pwa-supabase-v11";
+const CACHE_NAME = "quiosque-pwa-supabase-v15";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -15,9 +15,7 @@ self.addEventListener("install", (event) => {
       for (const asset of CORE_ASSETS) {
         try {
           await cache.add(asset);
-        } catch {
-          // Ignora apenas assets opcionais ausentes sem abortar a instalação do SW
-        }
+        } catch {}
       }
     })
   );
@@ -47,10 +45,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-
-  // Não intercepta rotas de autenticação ou APIs dinâmicas
   if (url.pathname.includes("/auth/") || url.pathname.includes("/rest/")) return;
-
   if (!ehAssetBase(url.pathname)) return;
 
   event.respondWith(
