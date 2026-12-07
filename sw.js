@@ -1,4 +1,4 @@
-const CACHE_NAME = "quiosque-pwa-supabase-v16";
+const CACHE_NAME = "quiosque-pwa-supabase-v17";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -15,7 +15,9 @@ self.addEventListener("install", (event) => {
       for (const asset of CORE_ASSETS) {
         try {
           await cache.add(asset);
-        } catch {}
+        } catch {
+          // Ignora asset opcional ausente durante instalação inicial
+        }
       }
     })
   );
