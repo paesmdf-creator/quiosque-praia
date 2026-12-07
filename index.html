@@ -3,627 +3,411 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quiosque Praia — Cardápio Digital e Comanda</title>
   <meta name="theme-color" content="#0c3b52" />
+  <title>Quiosque Praia — Cardápio Digital, Comandas e Gestão</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-praia">
   <div class="overlay-praia">
     <header class="topo-quiosque">
       <div class="marca-quiosque">
-        <div id="logo-quiosque-box" class="logo-box">
-          <span id="sigla-quiosque">QP</span>
-        </div>
+        <div class="logo-box" aria-hidden="true">QP</div>
         <div>
-          <h1 id="nome-quiosque-titulo">Quiosque Beira Mar</h1>
+          <h1 id="titulo-quiosque">Quiosque Praia</h1>
           <p id="subtitulo-quiosque">Cardápio digital e comanda compartilhada da mesa</p>
         </div>
       </div>
 
       <div class="controles-topo">
-        <div id="selo-nuvem-status" class="selo-nuvem-status">
-          <span id="texto-nuvem-status">Nuvem: Aguardando</span>
-        </div>
+        <span id="status-nuvem" class="selo-nuvem-status">Nuvem: verificando...</span>
+        <span id="status-sessao" class="selo-sessao-status">Visitante da mesa</span>
+        <span id="selo-mesa-cliente" class="selo-mesa-cliente">Mesa 01</span>
 
-        <div id="selo-sessao-status" class="selo-sessao-status">
-          <span id="texto-sessao-status">Sessão: Visitante</span>
-        </div>
-
-        <div id="selo-mesa-cliente" class="selo-mesa-cliente">
-          <span id="label-mesa-topo">Mesa 01</span>
-        </div>
-
-        <button type="button" id="btn-instalar-app" class="btn btn-principal">
-          Instalar Aplicativo
-        </button>
-
-        <button type="button" id="btn-abrir-cozinha-topo" class="btn btn-destaque">
-          🍳 Cozinha (<span id="badge-fila-cozinha-topo">0</span>)
-        </button>
-
-        <button type="button" id="btn-alternar-modo" class="btn btn-destaque">
-          Painel do Quiosque
-        </button>
-
-        <button type="button" id="btn-sair-sessao-topo" class="btn btn-sm btn-perigo painel-oculto">
-          Sair
-        </button>
-
-        <button type="button" id="btn-admin-topo" class="btn btn-principal oculto-adm" data-admin-only>
-          ADM Master
-        </button>
+        <button id="btn-alternar-som" type="button" class="btn btn-sm">Som: Ligado</button>
+        <button id="btn-abrir-cozinha" type="button" class="btn btn-sm">Cozinha</button>
+        <button id="btn-abrir-login" type="button" class="btn btn-sm btn-principal">Entrar (Equipe / ADM)</button>
+        <button id="btn-sair-sessao" type="button" class="btn btn-sm btn-perigo painel-oculto">Sair</button>
       </div>
     </header>
 
-    <div id="banner-servico-bloqueado" class="banner-bloqueio painel-oculto" role="alert">
-      Serviço temporariamente bloqueado/suspenso por pendência de pagamento do ciclo mensal.
-    </div>
-
-    <div id="banner-tolerancia-assinatura" class="banner-tolerancia painel-oculto" role="status">
-      Assinatura em período de tolerância de 5 dias após vencimento.
-    </div>
-
+    <div id="banner-bloqueio-assinatura" class="banner-bloqueio painel-oculto" role="alert"></div>
+    <div id="banner-tolerancia-assinatura" class="banner-tolerancia painel-oculto" role="status"></div>
     <div id="banner-novo-pedido-quiosque" class="banner-alerta-pedido painel-oculto" role="status">
-      <span id="texto-novo-pedido-quiosque">Novo pedido recebido!</span>
-      <div class="form-linha">
-        <select class="select-intensidade-som" aria-label="Intensidade do som de alerta" style="height: 32px;">
-          <option value="normal">Som: Normal</option>
-          <option value="alto">Som: Alto</option>
-          <option value="maximo">Som: Máximo</option>
-        </select>
-        <button type="button" id="btn-toggle-som-alerta" class="btn btn-sm">Som: Ligado</button>
-        <button type="button" id="btn-limpar-alerta-pedido" class="btn btn-sm">Dispensar</button>
-      </div>
+      <span id="texto-novo-pedido-quiosque">Novo pedido recebido na mesa!</span>
+      <button id="btn-limpar-alerta-pedido" type="button" class="btn btn-sm btn-principal">Marcar como visto</button>
     </div>
 
-    <main class="container-principal">
-      <!-- VISÃO DO CLIENTE -->
-      <section id="visao-cliente" class="painel-ativo">
-        <div id="box-escolha-mesa-sem-qr" class="cartao-bloco painel-oculto">
-          <h2>Confirmar Mesa de Atendimento</h2>
-          <p class="dica-transparencia" style="margin: 0 0 10px;">
-            Este link não veio com mesa fixa na URL. Selecione a mesa em que você está para enviar pedidos à comanda correta:
-          </p>
+    <!-- VISÃO EXCLUSIVA DA COZINHA -->
+    <section id="visao-cozinha" class="container-principal painel-oculto" aria-label="Painel da Cozinha">
+      <div class="cartao-bloco">
+        <div class="form-linha" style="justify-content: space-between;">
+          <div>
+            <h2>Painel da Cozinha — Pedidos em Tempo Real</h2>
+            <span id="cozinha-resumo-contadores" class="dica-transparencia">Na fila: 0 • Em preparo: 0 • Prontos: 0</span>
+          </div>
           <div class="form-linha">
-            <select id="select-mesa-cliente-livre"></select>
-            <button type="button" id="btn-confirmar-mesa-cliente" class="btn btn-principal btn-sm">Confirmar Mesa</button>
+            <button id="btn-cozinha-som" type="button" class="btn btn-sm">Som: Ligado</button>
+            <button id="btn-cozinha-voltar-quiosque" type="button" class="btn btn-sm btn-principal">Voltar ao Quiosque</button>
+          </div>
+        </div>
+        <div id="lista-pedidos-cozinha" class="lista-simples" style="margin-top: 12px;"></div>
+      </div>
+    </section>
+
+    <!-- VISÃO PRINCIPAL (CLIENTE / QUIOSQUE / ADM MASTER) -->
+    <main id="visao-principal" class="container-principal">
+      <!-- PAINEL DO QUIOSQUE (RESTRITO A EQUIPE / ADM) -->
+      <section id="painel-quiosque" class="cartao-bloco painel-oculto" aria-label="Gestão do Quiosque">
+        <div class="form-linha" style="justify-content: space-between;">
+          <h2>Painel Operacional do Quiosque</h2>
+          <div class="form-linha">
+            <button id="btn-painel-ir-cozinha" type="button" class="btn btn-sm btn-destaque">Abrir Cozinha</button>
+            <button id="btn-painel-som" type="button" class="btn btn-sm">Som: Ligado</button>
+            <select id="select-intensidade-som" style="width: auto;">
+              <option value="normal">Som: Normal</option>
+              <option value="alto">Som: Alto</option>
+              <option value="maximo">Som: Máximo</option>
+            </select>
           </div>
         </div>
 
-        <div class="cartao-bloco">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <div>
-              <h2 style="margin: 0 0 4px;">QR Code Direto da Mesa — <span id="label-qr-cardapio-mesa">Mesa 01</span></h2>
-              <p class="dica-transparencia" style="margin: 0;">
-                Compartilhe ou escaneie para abrir o cardápio já vinculado à mesa escolhida neste quiosque.
-              </p>
-            </div>
-            <div class="form-linha">
-              <select id="select-mesa-qr-cardapio" style="height: 34px;"></select>
-              <button type="button" id="btn-copiar-qr-cardapio" class="btn btn-sm btn-destaque">Copiar Link</button>
-              <a id="link-abrir-mesa-cardapio" href="#" class="btn btn-sm btn-principal">Abrir Mesa</a>
-            </div>
+        <h3>Configuração da Unidade e Mesas</h3>
+        <div class="form-grid">
+          <input id="input-nome-estabelecimento" type="text" placeholder="Nome do quiosque" />
+          <input id="input-subtitulo-estabelecimento" type="text" placeholder="Subtítulo / mensagem da mesa" />
+          <input id="input-qtd-mesas" type="number" min="1" max="200" placeholder="Qtd. de mesas" />
+          <button id="btn-salvar-config" type="button" class="btn btn-principal">Salvar Unidade</button>
+        </div>
+
+        <h3>Lançamento Rápido na Comanda</h3>
+        <div class="form-grid">
+          <select id="select-mesa-lancamento"></select>
+          <select id="select-item-lancamento"></select>
+          <input id="input-qtd-lancamento" type="number" min="1" value="1" placeholder="Qtd" />
+          <input id="input-responsavel-lancamento" type="text" placeholder="Garçom / Responsável" />
+          <label class="form-linha" style="font-size: 0.84rem; font-weight: 700;">
+            <input id="check-pago-na-hora" type="checkbox" style="width: auto;" />
+            Pago na hora
+          </label>
+          <button id="btn-lancar-item-mesa" type="button" class="btn btn-destaque">Lançar Item</button>
+        </div>
+
+        <h3>Cadastrar / Atualizar Item do Cardápio</h3>
+        <div class="form-grid">
+          <input id="input-nome-item" type="text" placeholder="Nome do prato, porção ou bebida" />
+          <input id="input-categoria-item" type="text" placeholder="Categoria (ex.: Porções, Bebidas)" />
+          <input id="input-preco-item" type="number" step="0.01" min="0" placeholder="Preço (R$)" />
+          <select id="select-insumo-item"></select>
+          <input id="input-baixa-item" type="number" step="0.01" min="0" placeholder="Baixa por venda (ex.: 0.25)" />
+          <button id="btn-adicionar-item-cardapio" type="button" class="btn btn-principal">Salvar no Cardápio</button>
+        </div>
+
+        <div class="box-foto-cardapio">
+          <div id="preview-foto-item" class="foto-preview-box">Sem foto</div>
+          <div style="flex: 1; min-width: 200px;">
+            <label for="input-foto-item" class="dica-transparencia" style="display: block; margin-bottom: 6px; font-weight: 700;">
+              Foto do item do cardápio (opcional)
+            </label>
+            <input id="input-foto-item" type="file" accept="image/*" />
           </div>
-          <div class="qr-visual-box" style="margin-top: 12px;">
-            <div class="qr-quadro" style="position: relative; min-width: 132px; min-height: 132px; display: flex; align-items: center; justify-content: center;">
-              <img id="img-qr-cardapio-mesa" alt="QR Code da mesa no cardápio" style="width: 124px; height: 124px; display: block;" />
-              <canvas id="canvas-qr-cardapio-fallback" width="124" height="124" style="display: none;"></canvas>
+          <button id="btn-limpar-foto-item" type="button" class="btn btn-sm">Remover foto</button>
+        </div>
+
+        <h3>Equipe e Garçons</h3>
+        <div class="form-grid">
+          <input id="input-nome-funcionario" type="text" placeholder="Nome do colaborador" />
+          <input id="input-funcao-funcionario" type="text" placeholder="Função (ex.: Garçom, Caixa)" />
+          <input id="input-pin-funcionario" type="text" maxlength="10" placeholder="PIN / Senha" />
+          <input id="input-comissao-funcionario" type="number" step="0.5" min="0" max="100" placeholder="Comissão %" />
+          <button id="btn-adicionar-funcionario" type="button" class="btn btn-principal">Salvar Colaborador</button>
+        </div>
+        <div id="lista-funcionarios" class="lista-simples" style="margin-top: 10px;"></div>
+
+        <h3>Insumos e Estoque</h3>
+        <div class="form-grid">
+          <input id="input-nome-insumo" type="text" placeholder="Nome do insumo" />
+          <input id="input-categoria-insumo" type="text" placeholder="Categoria (Bebidas, Cozinha)" />
+          <input id="input-unidade-insumo" type="text" placeholder="Unidade (un, kg, L)" />
+          <input id="input-saldo-insumo" type="number" step="0.01" min="0" placeholder="Saldo inicial" />
+          <input id="input-minimo-insumo" type="number" step="0.01" min="0" placeholder="Estoque mínimo" />
+          <button id="btn-adicionar-insumo" type="button" class="btn btn-principal">Salvar Insumo</button>
+          <button id="btn-carregar-prelista-insumos" type="button" class="btn">Carregar Pré-lista Praia</button>
+        </div>
+        <div id="lista-insumos" class="lista-simples" style="margin-top: 10px;"></div>
+
+        <h3>Despesas do Dia e Fechamento de Expediente</h3>
+        <div class="form-grid">
+          <input id="input-descricao-despesa" type="text" placeholder="Descrição da despesa (ex.: Gelo, Carvão)" />
+          <input id="input-valor-despesa" type="number" step="0.01" min="0" placeholder="Valor (R$)" />
+          <button id="btn-adicionar-despesa" type="button" class="btn btn-perigo">Registrar Despesa</button>
+          <button id="btn-encerrar-expediente" type="button" class="btn btn-principal">Encerrar Expediente</button>
+        </div>
+        <div id="lista-despesas" class="lista-simples" style="margin-top: 10px;"></div>
+        <div id="lista-fechamentos" class="lista-simples" style="margin-top: 10px;"></div>
+
+        <h3>QR Code das Mesas</h3>
+        <div class="box-qr">
+          <div class="qr-visual-box">
+            <div class="qr-quadro">
+              <img id="img-qr-mesa" alt="QR Code da mesa selecionada" />
             </div>
             <div style="flex: 1; min-width: 220px;">
-              <code id="texto-link-qr-cardapio" style="display: block; word-break: break-all; font-size: 12px; color: var(--azul-mar); margin-bottom: 6px;"></code>
-              <span class="dica-transparencia">
-                Cada mesa possui link direto com parâmetros <code>loja</code> e <code>mesa</code> para pedidos idempotentes na comanda.
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Categorias</h2>
-          <div id="barra-categorias" class="barra-categorias"></div>
-        </div>
-
-        <div class="grade-conteudo">
-          <div class="coluna-cardapio">
-            <h2>Cardápio — <span id="label-mesa-cardapio">Mesa 01</span></h2>
-            <div id="lista-cardapio" class="lista-itens"></div>
-          </div>
-
-          <div class="coluna-comanda">
-            <div class="cartao-bloco">
-              <h2>Meu Pedido Atual</h2>
-              <div id="carrinho-cliente" class="lista-simples"></div>
-              <button type="button" id="btn-enviar-pedido-qr" class="btn btn-principal btn-cheio" style="margin-top: 10px;">
-                Enviar Pedido para a Comanda da Mesa
-              </button>
-            </div>
-
-            <div class="cartao-bloco">
-              <h2>Comanda Compartilhada da Mesa</h2>
-              <div id="comanda-cliente-lista" class="lista-simples"></div>
-              <div class="resumo-comanda-valores">
-                <div class="box-valor-comanda">
-                  <span>Já pago na hora</span>
-                  <strong id="comanda-cliente-pago-hora" style="color: var(--verde-acao);">R$ 0,00</strong>
-                </div>
-                <div class="box-valor-comanda">
-                  <span>Pendente na comanda</span>
-                  <strong id="comanda-cliente-pendente">R$ 0,00</strong>
-                </div>
-                <div class="box-valor-comanda">
-                  <span>Total consumido</span>
-                  <strong id="comanda-cliente-total">R$ 0,00</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VISÃO EXCLUSIVA DA COZINHA -->
-      <section id="visao-cozinha" class="painel-oculto">
-        <div class="cartao-bloco">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <div>
-              <h2 style="margin: 0;">🍳 Tela Exclusiva do Setor Cozinha</h2>
-              <p class="dica-transparencia" style="margin: 4px 0 0;">
-                Exibe apenas os pedidos enviados para preparo na cozinha desta loja em tempo real.
-              </p>
-            </div>
-            <div class="form-linha">
-              <button type="button" id="btn-voltar-quiosque-cozinha" class="btn btn-sm btn-destaque">Painel do Quiosque</button>
-              <button type="button" id="btn-voltar-cliente-cozinha" class="btn btn-sm">Voltar ao Cardápio</button>
-            </div>
-          </div>
-
-          <div class="resumo-financeiro-grid" style="margin-top: 14px;">
-            <div class="card-resumo">
-              <span>Na Fila</span>
-              <strong id="cozinha-qtd-fila">0</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Em Preparo</span>
-              <strong id="cozinha-qtd-preparo">0</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Prontos</span>
-              <strong id="cozinha-qtd-prontos">0</strong>
-            </div>
-          </div>
-
-          <div id="lista-pedidos-cozinha" class="lista-simples" style="margin-top: 14px;"></div>
-        </div>
-      </section>
-
-      <!-- PAINEL DO QUIOSQUE -->
-      <section id="visao-quiosque" class="painel-oculto">
-        <div class="cartao-bloco">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 0;">Mapa de Mesas e Comanda (<span id="label-mesa-quiosque">Mesa 01</span>)</h2>
-            <div class="form-linha">
-              <input type="text" id="input-busca-mesa-mapa" placeholder="Buscar mesa (ex.: 12)" style="width: 155px; height: 32px;" />
-              <select id="seletor-mesa" style="height: 32px;"></select>
-              <input type="number" id="input-mesa-manual" min="1" max="200" placeholder="Nº manual" style="width: 90px; height: 32px;" />
-              <select class="select-intensidade-som" aria-label="Intensidade do som no painel" style="height: 32px;">
-                <option value="normal">Som: Normal</option>
-                <option value="alto">Som: Alto</option>
-                <option value="maximo">Som: Máximo</option>
-              </select>
-              <button type="button" id="btn-som-quiosque-painel" class="btn btn-sm">Som: Ligado</button>
-              <button type="button" id="btn-ir-cozinha-painel" class="btn btn-sm btn-destaque">🍳 Abrir Cozinha</button>
-              <button type="button" id="btn-voltar-cliente" class="btn btn-sm">Voltar ao Cardápio</button>
-              <button type="button" id="btn-fechar-comanda-mesa" class="btn btn-perigo btn-sm">Fechar / Arquivar Comanda</button>
-            </div>
-          </div>
-
-          <div class="legenda-mapa-mesas">
-            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #1a8f54;"></span> Verde: Mesa vaga</span>
-            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #ffd43b;"></span> Amarelo: Recém-cadastrada (até 30 min)</span>
-            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #f76707;"></span> Laranja: Ativa</span>
-            <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #d91e2a;"></span> Vermelho (piscando): Sem consumo há mais de 1h</span>
-          </div>
-
-          <div id="grade-mapa-mesas" class="grade-mapa-mesas"></div>
-
-          <div id="resumo-mesa-selecionada" class="resumo-mesa-selecionada"></div>
-
-          <div id="comanda-quiosque-lista" class="lista-simples" style="margin-top: 12px;"></div>
-
-          <div class="resumo-comanda-valores">
-            <div class="box-valor-comanda">
-              <span>Já pago na hora</span>
-              <strong id="comanda-quiosque-pago-hora" style="color: var(--verde-acao);">R$ 0,00</strong>
-            </div>
-            <div class="box-valor-comanda">
-              <span>Pendente na comanda</span>
-              <strong id="comanda-quiosque-pendente">R$ 0,00</strong>
-            </div>
-            <div class="box-valor-comanda">
-              <span>Total consumido</span>
-              <strong id="comanda-quiosque-total">R$ 0,00</strong>
-            </div>
-          </div>
-
-          <div class="barra-divisao-conta">
-            <div class="form-linha">
-              <label for="input-qtd-pessoas-conta"><strong>Dividir conta por:</strong></label>
-              <input type="number" id="input-qtd-pessoas-conta" min="1" max="50" value="2" style="width: 72px; height: 32px;" />
-              <span>pessoa(s)</span>
-            </div>
-            <div id="resultado-divisao-conta">
-              <strong>Pendente por pessoa: R$ 0,00</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Lançamento Manual / Direto na Comanda</h2>
-          <div class="form-grid">
-            <select id="select-item-lancamento">
-              <option value="">Carregando itens...</option>
-            </select>
-            <input type="number" id="input-qtd-lancamento" min="1" value="1" placeholder="Qtd" />
-            <input type="text" id="input-responsavel-lancamento" placeholder="Responsável (ex.: João / Garçom)" />
-            <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;">
-              <input type="checkbox" id="check-pago-na-hora-lancamento" />
-              Pago na hora (não soma no pendente)
-            </label>
-            <button type="button" id="btn-lancar-item-comanda" class="btn btn-principal">Lançar na Comanda</button>
-          </div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Financeiro do Expediente e Caixa</h2>
-          <div class="resumo-financeiro-grid">
-            <div class="card-resumo">
-              <span>Faturamento Bruto</span>
-              <strong id="fin-faturamento-bruto">R$ 0,00</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Total de Despesas</span>
-              <strong id="fin-total-despesas">R$ 0,00</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Saldo Líquido</span>
-              <strong id="fin-saldo-liquido">R$ 0,00</strong>
-            </div>
-            <div class="card-resumo">
-              <span>Comandas Fechadas</span>
-              <strong id="fin-qtd-comandas">0</strong>
-            </div>
-          </div>
-
-          <div class="box-balanco-circular">
-            <div class="balanco-topo">
-              <h3 style="margin: 0;">Balanço Circular do Expediente</h3>
-              <span id="fin-balanco-resumo-perc" class="dica-transparencia">Liquidez: 100% • Despesas: 0%</span>
-            </div>
-            <div class="balanco-corpo">
-              <div class="rosca-wrap">
-                <svg id="grafico-rosca-financeiro" width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="Gráfico circular do balanço financeiro">
-                  <circle cx="110" cy="110" r="82" fill="none" stroke="rgba(14, 107, 136, 0.16)" stroke-width="26"></circle>
-                  <circle id="rosca-liquido" cx="110" cy="110" r="82" fill="none" stroke="#198754" stroke-width="26" stroke-dasharray="0 515.22" stroke-dashoffset="0" transform="rotate(-90 110 110)"></circle>
-                  <circle id="rosca-despesas" cx="110" cy="110" r="82" fill="none" stroke="#e39b18" stroke-width="26" stroke-dasharray="0 515.22" stroke-dashoffset="0" transform="rotate(-90 110 110)"></circle>
-                </svg>
-                <div class="rosca-centro">
-                  <strong id="rosca-valor-central">R$ 0,00</strong>
-                  <span id="rosca-legenda-central">Saldo Líquido</span>
-                </div>
-              </div>
-
-              <div class="legenda-rosca-lista">
-                <div class="legenda-rosca-item">
-                  <span class="cor-legenda" style="background: #198754;"></span>
-                  <span id="legenda-rosca-liquido">Saldo Líquido: R$ 0,00 (100%)</span>
-                </div>
-                <div class="legenda-rosca-item">
-                  <span class="cor-legenda" style="background: #e39b18;"></span>
-                  <span id="legenda-rosca-despesas">Despesas do Expediente: R$ 0,00 (0%)</span>
-                </div>
-                <div class="legenda-rosca-item">
-                  <span class="cor-legenda" style="background: #0e6b88;"></span>
-                  <span id="legenda-rosca-bruto">Faturamento Bruto: R$ 0,00</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-linha" style="margin-bottom: 12px;">
-            <input type="text" id="input-descricao-despesa" placeholder="Descrição da despesa (ex.: Gelo / Carvão / Limpeza)" style="flex: 2; min-width: 220px;" />
-            <input type="number" id="input-valor-despesa" step="0.01" min="0.01" placeholder="Valor (R$)" style="width: 140px;" />
-            <button type="button" id="btn-registrar-despesa" class="btn btn-destaque">Registrar Despesa</button>
-            <button type="button" id="btn-encerrar-expediente" class="btn btn-principal">Encerrar Expediente e Salvar</button>
-          </div>
-
-          <h3>Despesas do Expediente Atual</h3>
-          <div id="lista-despesas-expediente" class="lista-simples"></div>
-
-          <h3>Comandas Fechadas no Expediente Atual</h3>
-          <div id="lista-comandas-fechadas" class="lista-simples"></div>
-
-          <h3>Histórico de Fechamentos Salvos</h3>
-          <div id="lista-fechamentos-salvos" class="lista-simples"></div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Gestão de Cardápio (Categorias e Itens)</h2>
-          <div class="form-linha" style="margin-bottom: 12px;">
-            <input type="text" id="input-nova-categoria" placeholder="Nova categoria (ex.: Caldos / Drinks)" />
-            <button type="button" id="btn-adicionar-categoria" class="btn btn-sm btn-destaque">Adicionar Categoria</button>
-          </div>
-
-          <div class="form-grid">
-            <input type="text" id="input-nome-item" placeholder="Nome do item (ex.: Camarão Alho e Óleo)" />
-            <select id="select-categoria-item">
-              <option value="">Categoria</option>
-            </select>
-            <input type="number" id="input-preco-item" step="0.01" min="0.01" placeholder="Preço (R$)" />
-            <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;">
-              <input type="checkbox" id="check-vai-cozinha-item" checked />
-              🍳 Vai para a cozinha
-            </label>
-            <button type="button" id="btn-salvar-item-cardapio" class="btn btn-principal">Salvar no Cardápio</button>
-          </div>
-
-          <div class="box-foto-cardapio">
-            <div id="preview-foto-item-box" class="foto-preview-box">
-              <span>Sem foto selecionada</span>
-            </div>
-            <div style="flex: 1; min-width: 220px;">
-              <strong style="display: block; margin-bottom: 6px; font-size: 14px;">Foto do Item no Cardápio (Opcional)</strong>
-              <p class="dica-transparencia" style="margin: 0 0 8px;">
-                Escolha uma imagem (JPG, PNG ou WebP até 1,5 MB) para exibir no cardápio.
-              </p>
+              <div id="texto-link-qr-mesa" class="dica-transparencia" style="word-break: break-all; margin-bottom: 8px;"></div>
               <div class="form-linha">
-                <input type="file" id="input-foto-item-cardapio" accept="image/jpeg,image/png,image/webp" style="height: auto; padding: 6px; max-width: 260px;" />
-                <button type="button" id="btn-limpar-foto-item" class="btn btn-sm">Limpar Foto</button>
+                <button id="btn-copiar-link-qr" type="button" class="btn btn-sm btn-principal">Copiar Link da Mesa</button>
+                <button id="btn-abrir-link-qr" type="button" class="btn btn-sm">Abrir Visão do Cliente</button>
               </div>
             </div>
           </div>
-
-          <div id="lista-cardapio-admin" class="lista-simples" style="margin-top: 12px;"></div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>Cadastro de Funcionários / Equipe e Setor Cozinha</h2>
-          <div class="form-grid" style="margin-bottom: 12px;">
-            <input type="text" id="input-nome-funcionario" placeholder="Nome do funcionário / setor" />
-            <select id="select-cargo-funcionario">
-              <option value="Cozinha">🍳 Cozinha</option>
-              <option value="Garçom">🍽️ Garçom</option>
-              <option value="Atendente">🏖️ Atendente</option>
-              <option value="Caixa">💳 Caixa</option>
-              <option value="Gerente">📋 Gerente</option>
-            </select>
-            <input type="text" id="input-identificador-funcionario" placeholder="Matrícula / Código (ex.: CZ-01)" />
-            <button type="button" id="btn-adicionar-funcionario" class="btn btn-principal">Cadastrar Funcionário</button>
-          </div>
-          <div id="lista-funcionarios-quiosque" class="lista-simples"></div>
-        </div>
-
-        <div class="cartao-bloco">
-          <h2>QR Code por Mesa para o Cliente</h2>
-          <div class="box-qr">
-            <div class="qr-visual-box">
-              <div class="qr-quadro">
-                <img id="img-qr-code-mesa" alt="QR Code da mesa selecionada" />
-              </div>
-              <div>
-                <p style="margin: 0 0 6px; font-weight: 800;">Link direto da <span id="label-qr-mesa">Mesa 01</span>:</p>
-                <code id="texto-link-qr" style="display: block; word-break: break-all; font-size: 12px; color: var(--azul-mar); margin-bottom: 8px;"></code>
-                <span class="dica-transparencia">
-                  Aponte a câmera do celular para o QR Code ou copie o link para abrir o cardápio direto na mesa.
-                </span>
-              </div>
-            </div>
-            <div class="form-linha">
-              <button type="button" id="btn-copiar-link-qr" class="btn btn-sm btn-destaque">Copiar Link da Mesa</button>
-              <button type="button" id="btn-baixar-qr-mesa" class="btn btn-sm">Baixar QR Code</button>
-            </div>
-          </div>
-
           <div id="grade-qr-mesas" class="grade-qr-mesas"></div>
         </div>
-
-        <div class="cartao-bloco">
-          <h2>Configurações do Quiosque</h2>
-          <div class="form-grid" style="margin-bottom: 10px;">
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Nome do quiosque</label>
-              <input type="text" id="input-nome-quiosque" placeholder="Nome do quiosque" class="btn-cheio" />
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Subtítulo</label>
-              <input type="text" id="input-subtitulo-quiosque" placeholder="Subtítulo" class="btn-cheio" />
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Mesas base do plano</label>
-              <input type="number" id="input-qtd-mesas" min="1" max="100" placeholder="100" class="btn-cheio" />
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Acréscimo de mesas extras (+)</label>
-              <input type="number" id="input-mesas-extras-quiosque" min="0" max="100" placeholder="0" class="btn-cheio" />
-            </div>
-          </div>
-          <div id="info-controle-mesas-quiosque" class="dica-transparencia" style="margin-bottom: 10px;"></div>
-          <div class="form-linha">
-            <button type="button" id="btn-salvar-config-quiosque" class="btn btn-principal">Salvar Dados do Quiosque</button>
-            <button type="button" id="btn-bloquear-sessao-quiosque" class="btn btn-sm">Bloquear / Sair do Painel</button>
-          </div>
-
-          <div class="box-rascunho-quiosque">
-            <h3 style="margin: 0 0 6px;">Rascunho Livre do Quiosque</h3>
-            <p class="dica-transparencia" style="margin: 0 0 8px;">
-              Anote aqui promoções, escalas da equipe, recados de turno ou ideias do quiosque.
-            </p>
-            <textarea id="textarea-rascunho-quiosque" placeholder="Escreva aqui o rascunho do quiosque..."></textarea>
-            <div class="form-linha" style="margin-top: 8px;">
-              <button type="button" id="btn-salvar-rascunho-quiosque" class="btn btn-sm btn-destaque">Salvar Rascunho do Quiosque</button>
-              <button type="button" id="btn-limpar-rascunho-quiosque" class="btn btn-sm">Limpar Rascunho</button>
-            </div>
-          </div>
-
-          <div class="box-apresentacao-vendas">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <div>
-                <h3 style="margin: 0;">Tabela de Planos, Mesas, Cargos e Valores</h3>
-                <p class="dica-transparencia" style="margin: 2px 0 0;">
-                  Tolerância de 5 dias no vencimento • Módulo de mesas adicionais flexível.
-                </p>
-              </div>
-              <div class="form-linha">
-                <button type="button" id="btn-slide-anterior" class="btn btn-sm">Anterior</button>
-                <span id="indicador-slide-vendas" style="font-size: 13px; font-weight: 800; color: var(--texto-escuro);">Slide 1 / 6</span>
-                <button type="button" id="btn-slide-proximo" class="btn btn-sm btn-destaque">Próximo</button>
-                <button type="button" id="btn-auto-apresentacao" class="btn btn-sm btn-principal">Auto-Apresentar: Desligado</button>
-              </div>
-            </div>
-
-            <div id="card-slide-apresentacao" class="slide-vitrine-card"></div>
-
-            <div class="lista-planos-detalhe">
-              <div class="card-plano-desc">
-                <strong>Essencial — R$ 149,90 / mês</strong>
-                <p><strong>Mesas:</strong> Até 50 mesas.<br /><strong>Acessos:</strong> 7 acessos (1 ADM titular + 1 caixa + 5 equipe/cozinha).</p>
-              </div>
-              <div class="card-plano-desc">
-                <strong>Profissional — R$ 249,90 / mês</strong>
-                <p><strong>Mesas:</strong> Até 100 mesas.<br /><strong>Acessos:</strong> 12 acessos (1 ADM titular + 1 caixa + até 10 equipe/cozinha).</p>
-              </div>
-              <div class="card-plano-desc">
-                <strong>Rede / Multi-Quiosque — R$ 399,90 / mês (base até 2 unidades)</strong>
-                <p><strong>Unidades:</strong> Mais de 1 estabelecimento (configurável por unidade).<br /><strong>Acessos:</strong> Por unidade conforme pacote contratado.</p>
-              </div>
-              <div class="card-plano-desc">
-                <strong>Módulo Mesas Adicionais — R$ 2,50 / mesa extra (ou 10 mesas por R$ 20,00)</strong>
-                <p><strong>Mesas:</strong> Pacote avulso de mesas extras.<br /><strong>Acessos:</strong> Sem alteração de acessos base.</p>
-              </div>
-            </div>
-
-            <div class="form-linha">
-              <button type="button" id="btn-copiar-roteiro-vendas" class="btn btn-sm btn-principal">Copiar Tabela e Roteiro de Planos</button>
-            </div>
-          </div>
-        </div>
       </section>
 
-      <!-- PAINEL ADM MASTER -->
-      <section id="visao-admin-geral" class="painel-oculto oculto-adm" data-admin-only>
-        <div class="cartao-bloco">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <div>
-              <h2 style="margin: 0;">Painel ADM Master (Assinaturas, Planos e Conta Demo)</h2>
-              <p class="dica-transparencia" style="margin: 2px 0 0;">
-                Conta Demo integrada: <strong>quiosque-beira-mar</strong> • Tolerância automática de 5 dias após o vencimento.
-              </p>
-            </div>
-            <div class="form-linha">
-              <button type="button" id="btn-abrir-conta-demo" class="btn btn-sm btn-destaque">Abrir Conta Demo</button>
-              <button type="button" id="btn-sair-sessao-supabase" class="btn btn-sm btn-perigo">Encerrar Sessão</button>
-              <button type="button" id="btn-sair-admin-geral" class="btn btn-sm">Voltar ao Quiosque</button>
-            </div>
+      <!-- PAINEL DO ADM MASTER (EXCLUSIVO ADMIN_MASTER) -->
+      <section id="painel-admin-master" class="cartao-bloco painel-oculto" data-admin-only="true" aria-label="ADM Master">
+        <h2>ADM Master — Estabelecimentos, Planos e Assinaturas</h2>
+
+        <div class="form-grid">
+          <div>
+            <label for="select-loja-admin" class="dica-transparencia">Estabelecimento ativo</label>
+            <select id="select-loja-admin"></select>
           </div>
-
-          <div class="lista-planos-detalhe" style="margin-top: 12px;">
-            <div class="card-plano-desc">
-              <strong>Plano 1 • Essencial (Até 50 mesas)</strong>
-              <p>R$ 149,90/mês • 7 acessos • Excedente opcional: R$ 2,50/mesa ou 10 por R$ 20,00.</p>
-            </div>
-            <div class="card-plano-desc">
-              <strong>Plano 2 • Profissional (Até 100 mesas)</strong>
-              <p>R$ 249,90/mês • 12 acessos • Excedente opcional: R$ 2,50/mesa ou 10 por R$ 20,00.</p>
-            </div>
-            <div class="card-plano-desc">
-              <strong>Plano 3 • Rede / Multi-Quiosque</strong>
-              <p>R$ 399,90/mês (base até 2 unidades) • Mesas excedentes opcionais por unidade.</p>
-            </div>
-          </div>
-
-          <div class="form-grid" style="margin-bottom: 12px;">
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Estabelecimento ativo</label>
-              <select id="select-estabelecimento-admin" class="btn-cheio"></select>
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Plano da loja</label>
-              <select id="select-plano-admin" class="btn-cheio">
-                <option value="Essencial">Essencial (até 50 mesas • 7 acessos • R$ 149,90/mês)</option>
-                <option value="Profissional">Profissional (até 100 mesas • 12 acessos • R$ 249,90/mês)</option>
-                <option value="Rede / Multi-Quiosque">Rede / Multi-Quiosque (base até 2 unid. • R$ 399,90/mês)</option>
-              </select>
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Status da assinatura</label>
-              <select id="select-status-assinatura" class="btn-cheio">
-                <option value="ativo">Ativo (liberado)</option>
-                <option value="cortesia">Cortesia / Demo</option>
-                <option value="pendente">Pendente (em tolerância)</option>
-                <option value="bloqueado">Bloqueado / Suspenso</option>
-              </select>
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Mesas extras opcionais (+)</label>
-              <input type="number" id="input-mesas-extras-admin" min="0" max="100" value="0" class="btn-cheio" />
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Valor por mesa extra (R$)</label>
-              <input type="number" id="input-valor-mesa-extra-admin" step="0.01" min="0" value="2.50" class="btn-cheio" />
-            </div>
-            <div>
-              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Prazo / Próxima renovação</label>
-              <input type="date" id="input-data-renovacao" class="btn-cheio" />
-            </div>
-          </div>
-
-          <div class="form-linha" style="margin-bottom: 12px;">
-            <button type="button" id="btn-renovar-30d" class="btn btn-sm">+30 dias</button>
-            <button type="button" id="btn-renovar-6m" class="btn btn-sm">+6 meses</button>
-            <button type="button" id="btn-renovar-1a" class="btn btn-sm">+1 ano</button>
-            <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;">
-              <input type="checkbox" id="check-liberar-acrescimo-mesas-admin" checked />
-              Permitir mesas extras opcionais (10 mesas = R$ 20,00 ou R$ 2,50/mesa)
-            </label>
-            <button type="button" id="btn-salvar-assinatura" class="btn btn-principal">Salvar Assinatura e Prazo</button>
-          </div>
-
-          <div id="resumo-cobranca-mesas-admin" class="card-resumo" style="margin-bottom: 14px;"></div>
-
-          <h3>Cadastrar Novo Quiosque / Estabelecimento Direto no App</h3>
-          <div class="form-grid">
-            <input type="text" id="input-novo-estab-id" placeholder="ID / loja_id (ex.: quiosque-sol)" />
-            <input type="text" id="input-novo-estab-nome" placeholder="Nome (ex.: Quiosque Sol)" />
-            <select id="select-novo-estab-plano">
-              <option value="Essencial">Essencial (até 50 mesas • R$ 149,90)</option>
-              <option value="Profissional" selected>Profissional (até 100 mesas • R$ 249,90)</option>
-              <option value="Rede / Multi-Quiosque">Rede / Multi-Quiosque (R$ 399,90)</option>
+          <div>
+            <label for="select-plano-admin" class="dica-transparencia">Plano contratado</label>
+            <select id="select-plano-admin">
+              <option value="Essencial (Até 50 mesas)">Essencial (Até 50 mesas)</option>
+              <option value="Profissional (100 mesas + extras)">Profissional (100 mesas + extras)</option>
+              <option value="Rede / Multi-Quiosque">Rede / Multi-Quiosque</option>
             </select>
-            <input type="number" id="input-novo-estab-extras" min="0" max="100" value="0" placeholder="Mesas extras (+)" />
-            <input type="date" id="input-novo-estab-renovacao" />
-            <input type="email" id="input-novo-estab-titular-email" placeholder="E-mail do titular (opcional)" />
-            <button type="button" id="btn-criar-estabelecimento" class="btn btn-destaque">Cadastrar Estabelecimento</button>
+          </div>
+          <div>
+            <label for="select-status-assinatura" class="dica-transparencia">Status da assinatura</label>
+            <select id="select-status-assinatura">
+              <option value="ativo">Ativo</option>
+              <option value="cortesia">Cortesia</option>
+              <option value="pendente">Pendente</option>
+              <option value="bloqueado">Bloqueado</option>
+            </select>
+          </div>
+          <div>
+            <label for="input-data-renovacao" class="dica-transparencia">Data de renovação / vencimento</label>
+            <input id="input-data-renovacao" type="date" />
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 10px;">
+          <div>
+            <label for="input-mesas-extras" class="dica-transparencia">Mesas extras</label>
+            <input id="input-mesas-extras" type="number" min="0" max="100" value="0" />
+          </div>
+          <div>
+            <label for="input-valor-mesa-extra" class="dica-transparencia">Valor por mesa extra (R$)</label>
+            <input id="input-valor-mesa-extra" type="number" step="0.50" min="0" value="2.50" />
+          </div>
+          <div>
+            <label class="form-linha" style="margin-top: 18px; font-size: 0.84rem; font-weight: 700;">
+              <input id="check-liberar-acrescimo-mesas" type="checkbox" checked style="width: auto;" />
+              Liberar acréscimo de mesas extras
+            </label>
+          </div>
+          <div>
+            <label for="input-titular-email-admin" class="dica-transparencia">E-mail do titular (opcional)</label>
+            <input id="input-titular-email-admin" type="email" placeholder="dono@quiosque.com.br" />
+          </div>
+        </div>
+
+        <div class="form-linha" style="margin-top: 12px;">
+          <button id="btn-renovacao-30d" type="button" class="btn btn-sm">+30 dias</button>
+          <button id="btn-renovacao-6m" type="button" class="btn btn-sm">+6 meses</button>
+          <button id="btn-renovacao-1a" type="button" class="btn btn-sm">+1 ano</button>
+          <button id="btn-salvar-assinatura-admin" type="button" class="btn btn-sm btn-principal">Salvar Assinatura</button>
+        </div>
+
+        <h3>Cadastrar Novo Estabelecimento</h3>
+        <div class="form-grid">
+          <input id="input-novo-estabelecimento-id" type="text" placeholder="ID da loja (ex.: quiosque-sol-mar)" />
+          <input id="input-novo-estabelecimento-nome" type="text" placeholder="Nome comercial do quiosque" />
+          <button id="btn-criar-estabelecimento" type="button" class="btn btn-destaque">Criar Estabelecimento</button>
+        </div>
+
+        <h3>Tabela de Planos e Valores Comerciais</h3>
+        <div class="lista-planos-detalhe">
+          <div class="card-plano-desc">
+            <strong>Essencial — R$ 149,90/mês</strong>
+            <p>Até 50 mesas, cardápio digital por QR Code, comanda compartilhada, cozinha com alerta sonoro e até 7 acessos.</p>
+          </div>
+          <div class="card-plano-desc">
+            <strong>Profissional — R$ 249,90/mês</strong>
+            <p>Até 100 mesas + mesas extras, controle de insumos/estoque, despesas, fechamento de expediente e até 12 acessos.</p>
+          </div>
+          <div class="card-plano-desc">
+            <strong>Rede / Multi-Quiosque — R$ 399,90/mês</strong>
+            <p>Base até 2 unidades com gestão centralizada, multi-equipe, relatórios completos e suporte prioritário.</p>
+          </div>
+          <div class="card-plano-desc">
+            <strong>Mesas Adicionais</strong>
+            <p>R$ 2,50 por mesa extra avulsa ou pacote promocional de 10 mesas por R$ 20,00 mediante liberação do ADM Master.</p>
+          </div>
+        </div>
+
+        <div class="box-apresentacao-vendas">
+          <h3>Roteiro de Demonstração Comercial</h3>
+          <div class="slide-vitrine-card">
+            <strong id="vitrine-slide-titulo">1. Pedido na Mesa via QR Code sem Instalar App</strong>
+            <p id="vitrine-slide-texto" style="margin: 0; font-size: 0.85rem; color: var(--texto-mutado);">
+              O cliente escaneia o QR Code da mesa, monta o pedido e acompanha a comanda compartilhada em tempo real.
+            </p>
+          </div>
+          <div class="form-linha">
+            <button id="btn-vitrine-anterior" type="button" class="btn btn-sm">Slide Anterior</button>
+            <span id="vitrine-slide-contador" class="dica-transparencia">Slide 1 de 4</span>
+            <button id="btn-vitrine-proximo" type="button" class="btn btn-sm">Próximo Slide</button>
+          </div>
+        </div>
+
+        <div class="box-rascunho-quiosque">
+          <label for="textarea-rascunho-quiosque" class="dica-transparencia" style="display: block; margin-bottom: 6px; font-weight: 700;">
+            Anotações internas / rascunho de implantação comercial
+          </label>
+          <textarea id="textarea-rascunho-quiosque" placeholder="Registre negociações, customizações de clientes, datas de entrega ou observações..."></textarea>
+        </div>
+      </section>
+
+      <!-- MAPA DE MESAS E RESUMO FINANCEIRO (OPERADOR / ADM) -->
+      <section id="secao-mapa-mesas" class="cartao-bloco painel-oculto" aria-label="Mapa de Mesas">
+        <h2>Mapa de Mesas em Tempo Real</h2>
+        <div class="legenda-mapa-mesas">
+          <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #cbd5e1;"></span> Livre</span>
+          <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #1a8f54;"></span> Ativa</span>
+          <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #f76707;"></span> Aviso (15+ min)</span>
+          <span class="item-legenda-mapa"><span class="amostra-cor-mapa" style="background: #d91e2a;"></span> Crítico (30+ min)</span>
+        </div>
+        <div id="grade-mapa-mesas" class="grade-mapa-mesas"></div>
+        <div id="resumo-mesa-selecionada" class="resumo-mesa-selecionada"></div>
+      </section>
+
+      <section id="secao-financeiro" class="cartao-bloco painel-oculto" aria-label="Resumo Financeiro">
+        <h2>Balanço e Fechamento do Dia</h2>
+        <div class="resumo-financeiro-grid">
+          <div class="card-resumo">
+            <span>Comandas Abertas</span>
+            <strong id="fin-comandas-abertas">R$ 0,00</strong>
+          </div>
+          <div class="card-resumo">
+            <span>Comandas Fechadas</span>
+            <strong id="fin-comandas-fechadas">R$ 0,00</strong>
+          </div>
+          <div class="card-resumo">
+            <span>Despesas do Dia</span>
+            <strong id="fin-despesas">R$ 0,00</strong>
+          </div>
+          <div class="card-resumo">
+            <span>Saldo Líquido</span>
+            <strong id="fin-saldo-liquido">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="box-balanco-circular">
+          <div class="balanco-topo">
+            <strong>Distribuição Visual do Movimento</strong>
+            <span class="dica-transparencia">Abertas vs. Fechadas vs. Despesas</span>
+          </div>
+          <div class="balanco-corpo">
+            <div class="rosca-wrap">
+              <svg id="grafico-rosca-balanco" width="220" height="220" viewBox="0 0 220 220" aria-label="Gráfico de balanço"></svg>
+              <div class="rosca-centro">
+                <strong id="rosca-valor-central">R$ 0,00</strong>
+                <span id="rosca-subtitulo-central">Movimento total</span>
+              </div>
+            </div>
+            <div id="legenda-rosca-balanco" class="legenda-rosca-lista"></div>
           </div>
         </div>
       </section>
+
+      <!-- CARDÁPIO E COMANDA COMPARTILHADA -->
+      <div class="grade-conteudo">
+        <section class="coluna-cardapio" aria-label="Cardápio Digital">
+          <h2>Cardápio Digital</h2>
+          <div id="barra-categorias" class="barra-categorias" style="margin-bottom: 12px;"></div>
+          <div id="lista-cardapio" class="lista-itens"></div>
+        </section>
+
+        <aside class="coluna-comanda" aria-label="Comanda Compartilhada">
+          <div class="cartao-bloco">
+            <h2>Comanda da Mesa</h2>
+            <div class="form-grid" style="margin-bottom: 10px;">
+              <div>
+                <label for="select-mesa" class="dica-transparencia">Mesa</label>
+                <select id="select-mesa"></select>
+              </div>
+              <div>
+                <label for="input-cliente-nome" class="dica-transparencia">Seu nome (opcional)</label>
+                <input id="input-cliente-nome" type="text" placeholder="Ex.: Ana / Mesa 01" />
+              </div>
+            </div>
+
+            <div id="lista-itens-comanda" class="lista-simples"></div>
+
+            <div class="resumo-comanda-valores">
+              <div class="box-valor-comanda">
+                <span>Subtotal</span>
+                <strong id="comanda-subtotal">R$ 0,00</strong>
+              </div>
+              <div class="box-valor-comanda">
+                <span>Serviço (<span id="comanda-comissao-pct">10</span>%)</span>
+                <strong id="comanda-comissao">R$ 0,00</strong>
+              </div>
+              <div class="box-valor-comanda">
+                <span>Total</span>
+                <strong id="comanda-total">R$ 0,00</strong>
+              </div>
+            </div>
+
+            <div class="barra-divisao-conta">
+              <div class="form-linha">
+                <label for="input-qtd-pessoas-divisao" class="dica-transparencia" style="font-weight: 700;">Dividir por:</label>
+                <input id="input-qtd-pessoas-divisao" type="number" min="1" max="50" value="1" style="width: 74px;" />
+              </div>
+              <div>
+                <span class="dica-transparencia">Por pessoa: </span>
+                <strong id="comanda-valor-pessoa">R$ 0,00</strong>
+              </div>
+            </div>
+
+            <div class="form-linha" style="margin-top: 12px;">
+              <button id="btn-enviar-pedido-cliente" type="button" class="btn btn-destaque btn-cheio">Enviar Pedido da Mesa</button>
+              <button id="btn-fechar-comanda" type="button" class="btn btn-principal btn-cheio painel-oculto">Fechar e Pagar Comanda</button>
+            </div>
+          </div>
+
+          <div id="bloco-comandas-fechadas" class="cartao-bloco painel-oculto">
+            <h2>Comandas Fechadas Hoje</h2>
+            <div id="lista-comandas-fechadas" class="lista-simples"></div>
+          </div>
+        </aside>
+      </div>
     </main>
   </div>
 
-  <div id="modal-login-operador" class="modal-backdrop" aria-hidden="true">
+  <!-- MODAL DE LOGIN -->
+  <div id="modal-login" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-login">
     <div class="modal-box">
-      <h3 style="margin: 0;">Acesso ao Painel Operacional / ADM Master</h3>
-      <p class="dica-transparencia">
-        Entre com sua conta autenticada do Supabase para acessar o painel administrativo da loja ou gerenciar estabelecimentos.
-      </p>
-      <input type="email" id="input-login-email" placeholder="E-mail da conta" autocomplete="username" />
-      <input type="password" id="input-login-senha" placeholder="Senha" autocomplete="current-password" />
-      <div class="form-linha" style="justify-content: flex-end; margin-top: 4px;">
-        <button type="button" id="btn-cancelar-login" class="btn btn-sm">Cancelar</button>
-        <button type="button" id="btn-confirmar-login" class="btn btn-sm btn-principal">Entrar</button>
+      <div class="form-linha" style="justify-content: space-between;">
+        <h2 id="titulo-modal-login" style="margin: 0; font-size: 1.06rem; color: var(--azul-mar);">Acesso da Equipe / ADM</h2>
+        <button id="btn-fechar-modal-login" type="button" class="btn btn-sm">Fechar</button>
       </div>
+      <p class="dica-transparencia" style="margin: 0;">
+        Entre com seu e-mail e senha cadastrados para gerenciar o quiosque, cozinha ou administração.
+      </p>
+      <input id="input-login-email" type="email" autocomplete="email" placeholder="E-mail de acesso" />
+      <input id="input-login-senha" type="password" autocomplete="current-password" placeholder="Senha" />
+      <button id="btn-confirmar-login" type="button" class="btn btn-principal btn-cheio">Entrar</button>
     </div>
   </div>
 
+  <!-- TOAST -->
   <div id="aviso-toast" class="aviso-toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./app.js"></script>
