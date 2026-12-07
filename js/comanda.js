@@ -52,7 +52,7 @@ export function adicionarMesesISO(dataBaseISO, meses = CARENCIA_MINIMA_MESES) {
 
 export function avaliarAssinatura(statusAssinatura, dataRenovacaoISO) {
   const statusNorm = String(statusAssinatura || "ativo").toLowerCase();
-  if (statusNorm === "bloqueado" || statusNorm === "inativo") {
+  if (statusNorm === "bloqueado" || statusNorm === "inativo" || statusNorm === "suspenso" || statusNorm === "cancelado") {
     return {
       permitida: false,
       emTolerancia: false,
@@ -151,16 +151,28 @@ export async function verificarAcessoAdminSupabase(clienteSupabase = sb, lojaId 
 
   let isSuperAdmin = Boolean(emailMatch && idMatch);
   try {
-    const { data: adminRow } = await clienteSupabase
-      .from("platform_admins")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (adminRow?.user_id) {
+    const { data: rpcAdmin } = await clienteSupabase.rpc("eh_admin_master");
+    if (rpcAdmin === true) {
       isSuperAdmin = true;
     }
   } catch {
-    // Mantém verificação fallback caso tabela não exista ou RLS bloqueie
+    // Fallback para verificação direta caso RPC não seja invocável no contexto
+  }
+
+  if (!isSuperAdmin) {
+    try {
+      const { data: perfilRow } = await clienteSupabase
+        .from("perfis_acesso")
+        .select("role, ativo")
+        .eq("user_id", user.id)
+        .eq("role", "admin_master")
+        .maybeSingle();
+      if (perfilRow && perfilRow.ativo !== false) {
+        isSuperAdmin = true;
+      }
+    } catch {
+      // Ignora erro de consulta de perfil
+    }
   }
 
   if (isSuperAdmin) {
@@ -168,18 +180,33 @@ export async function verificarAcessoAdminSupabase(clienteSupabase = sb, lojaId 
   }
 
   if (lojaId) {
+    const lojaLimpa = sanitizarLojaId(lojaId);
+    try {
+      const { data: membroRow } = await clienteSupabase
+        .from("membros_loja")
+        .select("loja_id, ativo")
+        .eq("user_id", user.id)
+        .eq("loja_id", lojaLimpa)
+        .maybeSingle();
+      if (membroRow && membroRow.ativo !== false) {
+        return { user, isSuperAdmin: false, autorizado: true };
+      }
+    } catch {
+      // Ignora erro de consulta
+    }
+
     try {
       const { data: donoRow } = await clienteSupabase
         .from("estabelecimentos")
         .select("id")
-        .eq("id", sanitizarLojaId(lojaId))
+        .eq("id", lojaLimpa)
         .eq("dono_user_id", user.id)
         .maybeSingle();
       if (donoRow?.id) {
         return { user, isSuperAdmin: false, autorizado: true };
       }
     } catch {
-      // Ignora erro de consulta e mantém não autorizado
+      // Ignora erro de consulta
     }
   }
 
@@ -321,7 +348,7 @@ export function estornarInsumoPorCancelamento(itemCancelado, cardapio = [], insu
 export function calcularTotaisComanda(itensMesa = [], cfgComissaoMesa = null) {
   const ativos = (Array.isArray(itensMesa) ? itensMesa : []).filter((x) => x.status !== "cancelado");
   const subtotal = ativos.reduce(
-    (acc, it) => acc + Number(it.preco || 0) * Number(it.qtd || it.quantidade || 1),
+    (acc, it) => acc + Number(it.preco ?? it.preco_unitario ?? 0) * Number(it.qtd ?? it.quantidade ?? 1),
     0
   );
   const ativa = cfgComissaoMesa ? cfgComissaoMesa.ativa !== false : true;
@@ -356,13 +383,13 @@ export async function sincronizarEventoSupabase(evento, dbState) {
       id_evento: `${idEvento}_${idx}`,
       loja_id: lojaId,
       mesa: p.mesa,
-      item_nome: it.nome,
-      categoria_nome: it.categoria || "Geral",
-      preco_unitario: Number(it.preco || 0),
-      qtd: Number(it.qtd || it.quantidade || 1),
+      item_nome: it.nome || it.item_nome,
+      categoria_nome: it.categoria || it.categoria_nome || "Geral",
+      preco_unitario: Number(it.preco ?? it.preco_unitario ?? 0),
+      qtd: Number(it.qtd ?? it.quantidade ?? 1),
       responsavel: it.responsavel || (evento.tipo === "pedido_qr" ? "Cliente QR" : "Equipe"),
       pago_na_hora: Boolean(it.pagoNaHora),
-      status: "ativo"
+      status: it.status === "aberta" ? "aberta" : "ativo"
     }));
 
     const { error } = await sb.from("comandas_itens").upsert(rows, { onConflict: "id_evento" });
@@ -427,7 +454,7 @@ export async function sincronizarEventoSupabase(evento, dbState) {
   if (evento.tipo === "item_cardapio") {
     const row = {
       loja_id: lojaId,
-      categoria_nome: p.categoria || "Geral",
+      categoria_nome: p.categoria || p.categoria_nome || "Geral",
       nome: p.nome,
       preco: Number(p.preco || 0),
       insumo_id: p.insumoId || null,
@@ -438,7 +465,7 @@ export async function sincronizarEventoSupabase(evento, dbState) {
     if (p.id && !String(p.id).startsWith("item-")) {
       row.id = String(p.id);
     }
-    const { error } = await sb.from("itens_cardapio").upsert([row], { onConflict: "id" });
+    const { error } = await sb.from("cardapio").upsert([row], { onConflict: "id" });
     if (error) throw error;
     return true;
   }
@@ -469,7 +496,7 @@ export async function sincronizarEventoSupabase(evento, dbState) {
   if (evento.tipo === "equipe_upsert") {
     const col = p.colaborador;
     if (!col?.id) return true;
-    const { error } = await sb.from("equipe_quiosque").upsert(
+    const { error } = await sb.from("funcionarios_loja").upsert(
       [
         {
           id: String(col.id),
@@ -512,32 +539,32 @@ export async function sincronizarEventoSupabase(evento, dbState) {
 
 export async function carregarLojaSupabase(lojaId) {
   const idLimpo = sanitizarLojaId(lojaId);
-  const [estRes, itensRes, fechadasRes, despRes, fechExpRes, insRes, eqRes] = await Promise.all([
+  const [estRes, cardRes, fechadasRes, despRes, fechExpRes, insRes, eqRes] = await Promise.all([
     sb.from("estabelecimentos").select("*").eq("id", idLimpo).maybeSingle(),
-    sb.from("itens_cardapio").select("*").eq("loja_id", idLimpo).eq("ativo", true),
+    sb.from("cardapio").select("*").eq("loja_id", idLimpo).eq("ativo", true),
     sb.from("comandas_fechadas").select("*").eq("loja_id", idLimpo).order("fechado_em", { ascending: true }),
     sb.from("despesas").select("*").eq("loja_id", idLimpo).order("criado_em", { ascending: true }),
     sb.from("fechamentos_expediente").select("*").eq("loja_id", idLimpo).order("criado_em", { ascending: true }),
     sb.from("insumos").select("*").eq("loja_id", idLimpo),
-    sb.from("equipe_quiosque").select("*").eq("loja_id", idLimpo)
+    sb.from("funcionarios_loja").select("*").eq("loja_id", idLimpo)
   ]);
 
-  if (estRes.error || itensRes.error || fechadasRes.error || despRes.error || fechExpRes.error) {
-    throw new Error("Erro ao consultar dados da loja no Supabase.");
+  if (estRes.error || cardRes.error) {
+    throw new Error("Erro ao consultar dados públicos da loja no Supabase.");
   }
 
   const assinaturaAvaliada = avaliarAssinatura(
     estRes.data?.status_assinatura,
-    estRes.data?.data_renovacao
+    estRes.data?.data_renovacao || estRes.data?.data_vencimento
   );
 
   return {
     estabelecimento: estRes.data || null,
     assinaturaAvaliada,
-    itensCardapio: itensRes.data || [],
-    comandasFechadas: fechadasRes.data || [],
-    despesas: despRes.data || [],
-    fechamentosExpediente: fechExpRes.data || [],
+    itensCardapio: cardRes.data || [],
+    comandasFechadas: fechadasRes.error ? [] : fechadasRes.data || [],
+    despesas: despRes.error ? [] : despRes.data || [],
+    fechamentosExpediente: fechExpRes.error ? [] : fechExpRes.data || [],
     insumos: insRes.error ? [] : insRes.data || [],
     equipe: eqRes.error ? [] : eqRes.data || []
   };
